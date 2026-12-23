@@ -11,6 +11,8 @@ const HATS = ["top", "duck", "viking", "party", "cone", "crown", "propeller", "c
 const STAND_INS = ["Doris", "Nigel", "Pam", "Keith"].map(id => ({ id, isStandIn: true }));
 const LINES = ["Looks innocent", "Too quiet", "Shifty eyes", "Was seen nearby", "Has no alibi", "Smiling too much"];
 
+const LABELS = ["Possibly a duke", "Mostly original", "Do not touch", "Used as a doorstop", "Found in a skip", "Worth nine pounds"];
+
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const face = player => player.photo ? h("img", { src: player.photo, alt: "" }) : illustration(player);
 
@@ -33,13 +35,15 @@ export function createMenu(root) {
       count: h("p", { class: "count" }),
       seats: h("div", { class: "seats" }, Array.from({ length: SEATS }, () => h("div", { class: "seat" }))),
       screen: h("div", { class: "screen" }),
+      bust: h("div", { class: "bust" }),
       riders: h("div", { class: "field" }),
       posters: {}
     };
     parts.posters.broadcast = h("section", { class: "poster broadcast" }, studio(parts.screen), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     parts.posters.derby = h("section", { class: "poster derby" }, meadow(parts.riders), h("div", { class: "words" }, h("h2", {}), h("p", {})));
+    parts.posters.museum = h("section", { class: "poster museum" }, gallery(parts.bust), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     root.replaceChildren(
-      h("div", { class: "rays" }), h("div", { class: "tint broadcast" }), h("div", { class: "tint derby" }), bulbs("top"), bulbs("bottom"),
+      h("div", { class: "rays" }), h("div", { class: "tint broadcast" }), h("div", { class: "tint derby" }), h("div", { class: "tint museum" }), bulbs("top"), bulbs("bottom"),
       h("header", {}, title("Games Night"), h("div", { class: "join" }, h("div", {}, h("p", {}, "Scan to join"), parts.url, h("p", { class: "wifi" }, "on this Wi-Fi")), parts.code)),
       h("div", { class: "posters" }, Object.values(parts.posters)),
       h("footer", {}, parts.seats, parts.count));
@@ -67,7 +71,7 @@ export function createMenu(root) {
     parts.count.textContent = countLine();
     seatPlayers(before?.players ?? view.players, isNew);
     if (!isNew && view.gameChoice && view.gameChoice !== before.gameChoice) {
-      play(view.gameChoice === "derby" ? "bugle" : "reveal");
+      play({ derby: "bugle", museum: "gong" }[view.gameChoice] ?? "reveal");
     }
     setMusic(view.musicOff ? null : view.gameChoice ? `menu-${view.gameChoice}` : "menu", "menu");
   }
@@ -153,6 +157,8 @@ export function createMenu(root) {
     const field = view?.players.length ? view.players : STAND_INS;
     const player = field[suspect++ % field.length];
     parts?.screen.replaceChildren(h("div", { class: "mugshot" }, face(player)), h("span", {}, LINES[suspect % LINES.length]), h("i", { class: "snow" }));
+    const other = field[(suspect + 1) % field.length];
+    parts?.bust.replaceChildren(h("div", { class: "carved" }, h("div", { class: "oval" }, face(other))), h("span", {}, LABELS[suspect % LABELS.length]));
   }
 
   // ---------- The curtain ----------
@@ -193,6 +199,10 @@ export function createMenu(root) {
 const studio = screen => h("div", { class: "scene", "aria-hidden": "true" },
   h("div", { class: "stripes" }), h("div", { class: "beam one" }), h("div", { class: "beam two" }), h("div", { class: "beam three" }),
   h("div", { class: "floor" }), h("div", { class: "telly" }, h("div", { class: "aerial" }), h("div", { class: "case" }, screen, h("div", { class: "dials" }, h("i", {}), h("i", {}), h("u", {})))));
+
+/** A bust on a plinth in a dark hall, with somebody's face on it. */
+const gallery = bust => h("div", { class: "scene", "aria-hidden": "true" },
+  h("div", { class: "pillar" }), h("div", { class: "pillar right" }), h("div", { class: "lamp" }), h("div", { class: "tiles" }), h("div", { class: "rope" }), bust);
 
 const HILLS = "M0 90Q80 10 200 60T400 50T600 40T800 90V200H0z";
 const layer = (name, colour, extra = "") => {

@@ -1,0 +1,489 @@
+using TheHaunting.Game;
+
+namespace TheHaunting.Museum;
+
+/// <summary>The rules of the museum: everyone writes one true answer about themselves and two fakes about other people, then guesses which are real. It knows nothing about the web, and players are borrowed from the lobby.</summary>
+public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster, GameHistory history, Random random, Func<DateTime>? clock = null)
+{
+    public const int MinPlayers = 3;
+    public const int MaxLetters = 70;
+    /// <summary>With fewer, there would hardly be anyone left to suspect.</summary>
+    public const int MinPlayersForMystery = 4;
+    private const int FakesEach = 2;
+
+    private const double WritingSeconds = 180;
+    private const double GuessSeconds = 30;
+    private const double MysterySeconds = 40;
+    private const double StatueSeconds = 11;
+
+    private readonly Func<DateTime> now = clock ?? (() => DateTime.UtcNow);
+
+    public MuseumState State { get; set; } = state;
+    public IReadOnlyList<Player> Players => roster();
+    public Exhibit? Current => State.Exhibits.FirstOrDefault(e => e.Id == State.CurrentId);
+    public string Step => $"{State.Phase}:{State.Half}:{State.CurrentId}:{(State.Phase == MuseumPhase.Statues ? State.Shown : IsRevealed)}";
+
+    public static MuseumEngine Start(Func<IReadOnlyList<Player>> roster, GameHistory history, Random random, Func<DateTime>? clock = null)
+    {
+        var engine = new MuseumEngine(new MuseumState(), roster, history, random, clock);
+        engine.Enter(MuseumPhase.Welcome, null);
+        return engine;
+    }
+
+    // ---------- Moving on ----------
+
+    public string? Next()
+    {
+        switch (State.Phase)
+        {
+            case MuseumPhase.Welcome: BeginWriting(1); break;
+            case MuseumPhase.Writing: return OpenExhibits();
+            case MuseumPhase.Perform: Enter(MuseumPhase.Guess, GuessSeconds); break;
+            case MuseumPhase.Guess: BeginReveal(); break;
+            case MuseumPhase.Reveal when !IsRevealed: FinishReveal(); break;
+            case MuseumPhase.Reveal: ShowNextExhibit(); break;
+            case MuseumPhase.Scores: BeginWriting(2); break;
+            case MuseumPhase.Statues when State.Shown < State.Statues.Count: ShowStatue(State.Shown + 1); break;
+            case MuseumPhase.Statues: Finish(); break;
+            case MuseumPhase.Finish:
+                State = new MuseumState();
+                Enter(MuseumPhase.Welcome, null);
+                break;
+        }
+        return null;
+    }
+
+    /// <summary>Reveals and the statue tour run by themselves. Returns true if something changed.</summary>
+    public bool Tick()
+    {
+        // Writing and guessing wait for the host, however long they've had.
+        if (IsPaused || State.Limit == null || Elapsed < State.Limit)
+        {
+            return false;
+        }
+        if (State.Phase == MuseumPhase.Statues && State.Shown < State.Statues.Count)
+        {
+            ShowStatue(State.Shown + 1);
+            return true;
+        }
+        if (State.Phase == MuseumPhase.Reveal && !IsRevealed)
+        {
+            RevealOne();
+            return true;
+        }
+        return false;
+    }
+
+    private void Enter(MuseumPhase phase, double? limit)
+    {
+        State.Phase = phase;
+        State.Limit = limit;
+        RestartClock();
+    }
+
+    // ---------- The clock ----------
+
+    public bool IsPaused => State.RunningSince == null;
+
+    public double Elapsed => State.Elapsed + (State.RunningSince is { } since ? (now() - since).TotalSeconds : 0);
+
+    public bool HasTimer => State.Phase is MuseumPhase.Writing or MuseumPhase.Guess;
+
+    public double SecondsLeft => Math.Max(0, (State.Limit ?? 0) - Elapsed);
+
+    public void TogglePause()
+    {
+        if (IsPaused)
+        {
+            State.RunningSince = now();
+        }
+        else
+        {
+            Pause();
+        }
+    }
+
+    public void Pause()
+    {
+        State.Elapsed = Elapsed;
+        State.RunningSince = null;
+    }
+
+    public void AddTime(int seconds)
+    {
+        if (HasTimer)
+        {
+            State.Limit = Math.Max(State.Limit ?? 0, Elapsed) + seconds;
+        }
+    }
+
+    public void RestartClock()
+    {
+        State.Elapsed = 0;
+        State.RunningSince = now();
+    }
+
+    // ---------- Writing ----------
+
+    private void BeginWriting(int half)
+    {
+        State.Half = half;
+        State.CurrentId = null;
+        var stars = Players.ToArray();
+        random.Shuffle(stars);
+        var used = new List<string>();
+        var sketches = half == 1 || stars.Length < 4 ? 0 : 2;
+        for (var i = 0; i < stars.Length; i++)
+        {
+            var isDrawing = i < sketches;
+            var pool = isDrawing ? Questions.Sketches : half == 1 ? Questions.Facts : Questions.WhatIfs;
+            var question = history.Pick(pool, q => "museum:" + q.Text, used, random);
+            var stock = question.Stock.ToArray();
+            random.Shuffle(stock);
+            State.Exhibits.Add(new Exhibit
+            {
+                Id = GameState.NewId(),
+                PlayerId = stars[i].Id,
+                Name = stars[i].Name,
+                Half = half,
+                ToThem = question.ToThem,
+                Text = question.About(stars[i].Name),
+                IsDrawing = isDrawing,
+                Stock = [.. stock],
+                Fakers = Enumerable.Range(1, FakesEach).Select(n => stars[(i + n) % stars.Length].Id).ToList()
+            });
+        }
+        Exhibit? mystery = null;
+        if (stars.Length >= MinPlayersForMystery)
+        {
+            // Somebody different each half. Only they know they've been asked.
+            var star = stars.OrderBy(s => State.Exhibits.Any(e => e.IsMystery && e.PlayerId == s.Id)).ThenBy(_ => random.Next()).First();
+            var question = history.Pick(half == 1 ? Questions.Facts : Questions.WhatIfs, q => "museum:" + q.Text, used, random);
+            mystery = new Exhibit { Id = GameState.NewId(), PlayerId = star.Id, Name = star.Name, Half = half, ToThem = question.ToThem, Text = question.About("this person"), IsMystery = true };
+        }
+        foreach (var key in used)
+        {
+            history.Uses[key] = history.Uses.GetValueOrDefault(key) + 1;
+        }
+        // The drawings are more fun once everyone has warmed up.
+        var newOnes = State.Exhibits.Where(e => e.Half == half).ToArray();
+        State.Exhibits.RemoveAll(e => e.Half == half);
+        random.Shuffle(newOnes);
+        State.Exhibits.AddRange(newOnes);
+        if (mystery != null)
+        {
+            State.Exhibits.Insert(State.Exhibits.Count - newOnes.Length / 2, mystery);
+        }
+        Enter(MuseumPhase.Writing, WritingSeconds);
+    }
+
+    /// <summary>What one player has been asked to write: the truth about themselves first, then their fakes, then possibly a secret.</summary>
+    public IEnumerable<Exhibit> TasksFor(string playerId) => State.Exhibits
+        .Where(e => e.Half == State.Half && IsHere(e.PlayerId) && (e.PlayerId == playerId || e.Fakers.Contains(playerId)))
+        .OrderBy(e => e.IsMystery ? 2 : e.PlayerId == playerId ? 0 : 1);
+
+    public bool IsHere(string playerId) => Players.Any(p => p.Id == playerId);
+
+    public string? SubmitText(Player player, string exhibitId, string? text)
+    {
+        text = Tidy(text ?? "");
+        if (text.Length is 0 or > MaxLetters)
+        {
+            return text.Length == 0 ? "Write something first." : "That's a bit long.";
+        }
+        return Submit(player, exhibitId, false, new Answer { Text = text });
+    }
+
+    public string? SubmitDrawing(Player player, string exhibitId, List<List<int>> strokes) =>
+        Challenges.IsValidDrawing(strokes) ? Submit(player, exhibitId, true, new Answer { Strokes = strokes }) : "That drawing is too complicated. Try something simpler.";
+
+    private string? Submit(Player player, string exhibitId, bool isDrawing, Answer answer)
+    {
+        var exhibit = TasksFor(player.Id).FirstOrDefault(e => e.Id == exhibitId);
+        if (State.Phase != MuseumPhase.Writing || exhibit == null || exhibit.IsDrawing != isDrawing)
+        {
+            return "Too late, the museum has opened.";
+        }
+        answer.Id = GameState.NewId();
+        answer.IsTrue = exhibit.PlayerId == player.Id;
+        answer.AuthorIds = [player.Id];
+        exhibit.Drafts[player.Id] = answer;
+        return null;
+    }
+
+    /// <summary>Makes everybody's typing look alike, so capitals and full stops don't give anything away.</summary>
+    private static string Tidy(string text)
+    {
+        text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.', ' ');
+        return text.Length == 0 ? "" : char.ToUpper(text[0]) + text[1..];
+    }
+
+    private static string Bare(string text) => string.Concat(text.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+
+    public bool HasFinishedWriting(string playerId) => TasksFor(playerId).All(e => e.Drafts.ContainsKey(playerId));
+
+    /// <summary>Takes down anything that goes too far. During writing they get another go. After that, the museum fills the gap.</summary>
+    public string? Remove(string answerId)
+    {
+        var exhibit = State.Exhibits.FirstOrDefault(e => e.Drafts.Values.Any(a => a.Id == answerId));
+        if (exhibit == null || exhibit.IsFinished || State.Phase == MuseumPhase.Reveal && exhibit == Current)
+        {
+            return "That one is already on show.";
+        }
+        var (author, answer) = exhibit.Drafts.First(d => d.Value.Id == answerId);
+        exhibit.Drafts.Remove(author);
+        if (State.Phase == MuseumPhase.Writing)
+        {
+            return null;
+        }
+        if (answer.IsTrue || exhibit == Current)
+        {
+            exhibit.IsSkipped = true;
+            if (exhibit == Current)
+            {
+                ShowNextExhibit();
+            }
+        }
+        return null;
+    }
+
+    // ---------- Exhibits ----------
+
+    private string? OpenExhibits()
+    {
+        if (State.Exhibits.All(e => e.Half != State.Half || !CanShow(e)))
+        {
+            return "Nobody has written enough yet.";
+        }
+        ShowNextExhibit();
+        return null;
+    }
+
+    private bool CanShow(Exhibit exhibit) => !exhibit.IsSkipped && !exhibit.IsFinished && IsHere(exhibit.PlayerId)
+        && exhibit.Drafts.Values.Any(a => a.IsTrue) && (exhibit.IsMystery ? Players.Count >= MinPlayersForMystery : exhibit.Stock.Count > 0 || exhibit.Drafts.Count > 1);
+
+    private void ShowNextExhibit()
+    {
+        var next = State.Exhibits.FirstOrDefault(e => e.Half == State.Half && CanShow(e));
+        State.Shown = 0;
+        if (next == null)
+        {
+            State.CurrentId = null;
+            if (State.Half == 1)
+            {
+                Enter(MuseumPhase.Scores, null);
+            }
+            else
+            {
+                BeginStatues();
+            }
+            return;
+        }
+        Hang(next);
+        State.CurrentId = next.Id;
+        if (next.IsMystery)
+        {
+            Enter(MuseumPhase.Guess, MysterySeconds);
+        }
+        else
+        {
+            Enter(MuseumPhase.Perform, null);
+        }
+    }
+
+    /// <summary>The real answer, the fakes, and enough of the museum's own to make at least four.</summary>
+    private void Hang(Exhibit exhibit)
+    {
+        if (exhibit.IsMystery)
+        {
+            exhibit.Answers = Players.Select(p => new Answer { Id = GameState.NewId(), IsTrue = p.Id == exhibit.PlayerId, SuspectId = p.Id, Text = p.Name }).ToList();
+            return;
+        }
+        var truth = exhibit.Drafts.Values.First(a => a.IsTrue);
+        List<Answer> answers = [truth];
+        foreach (var fake in exhibit.Drafts.Values.Where(a => !a.IsTrue))
+        {
+            var twin = fake.Text == null ? null : answers.FirstOrDefault(a => Bare(a.Text!) == Bare(fake.Text));
+            if (twin == null)
+            {
+                answers.Add(fake);
+            }
+            else if (!twin.IsTrue)
+            {
+                twin.AuthorIds.AddRange(fake.AuthorIds);
+            }
+        }
+        foreach (var stock in exhibit.Stock)
+        {
+            if (answers.Count < FakesEach + 2 && answers.All(a => Bare(a.Text!) != Bare(stock)))
+            {
+                answers.Add(new Answer { Id = GameState.NewId(), Text = stock });
+            }
+        }
+        var shuffled = answers.ToArray();
+        random.Shuffle(shuffled);
+        exhibit.Answers = [.. shuffled];
+    }
+
+    /// <summary>In a mystery the star guesses too, because sitting it out would give them away.</summary>
+    public bool CanGuess(string playerId) => Current is { } exhibit && (exhibit.IsMystery || exhibit.PlayerId != playerId) && IsHere(playerId);
+
+    public string? Guess(Player player, string answerId)
+    {
+        if (State.Phase != MuseumPhase.Guess || !CanGuess(player.Id))
+        {
+            return "The guessing has finished.";
+        }
+        var answer = Current!.Answers.FirstOrDefault(a => a.Id == answerId);
+        if (answer == null || answer.SuspectId == player.Id || !answer.IsTrue && answer.AuthorIds.Contains(player.Id))
+        {
+            return "You can't pick your own.";
+        }
+        Current.Guesses[player.Id] = answerId;
+        return null;
+    }
+
+    public string? Skip()
+    {
+        if (State.Phase is not (MuseumPhase.Perform or MuseumPhase.Guess))
+        {
+            return "There's nothing to skip.";
+        }
+        Current!.IsSkipped = true;
+        ShowNextExhibit();
+        return null;
+    }
+
+    // ---------- The reveal ----------
+
+    public bool IsRevealed => State.Phase == MuseumPhase.Reveal && State.Shown >= Current!.RevealOrder.Count;
+
+    public static List<string> Believers(Exhibit exhibit, string answerId) => exhibit.Guesses.Where(g => g.Value == answerId).Select(g => g.Key).ToList();
+
+    private void BeginReveal()
+    {
+        // The least believed go first, so the best fake is still standing next to the truth at the end.
+        Current!.RevealOrder = Current.Answers.OrderBy(a => a.IsTrue).ThenBy(a => Believers(Current, a.Id).Count).ThenBy(_ => random.Next()).Select(a => a.Id).ToList();
+        State.Shown = 0;
+        Enter(MuseumPhase.Reveal, 2.5);
+    }
+
+    private void RevealOne()
+    {
+        State.Shown++;
+        if (IsRevealed)
+        {
+            FinishReveal();
+            return;
+        }
+        var hadBelievers = Believers(Current!, Current!.RevealOrder[State.Shown - 1]).Count > 0;
+        var isTruthNext = State.Shown == Current.RevealOrder.Count - 1;
+        Enter(MuseumPhase.Reveal, isTruthNext ? 5.5 : Current.IsMystery ? hadBelievers ? 2.5 : 0.9 : hadBelievers ? 4.5 : 3);
+    }
+
+    private void FinishReveal()
+    {
+        State.Shown = Current!.RevealOrder.Count;
+        Current.IsFinished = true;
+        Enter(MuseumPhase.Reveal, null);
+    }
+
+    // ---------- Points ----------
+
+    /// <summary>100 for spotting the truth, 50 for each person your fake fools, and 50 to the star for each person who's right, unless they all are.</summary>
+    public static Dictionary<string, int> Points(Exhibit exhibit)
+    {
+        var points = new Dictionary<string, int>();
+        void Give(string playerId, int amount) => points[playerId] = points.GetValueOrDefault(playerId) + amount * exhibit.Half;
+        var truth = exhibit.Answers.First(a => a.IsTrue);
+        foreach (var (guesser, answerId) in exhibit.Guesses)
+        {
+            var answer = exhibit.Answers.First(a => a.Id == answerId);
+            if (answer.IsTrue)
+            {
+                Give(guesser, 100);
+            }
+            foreach (var author in answer.IsTrue ? [] : answer.AuthorIds)
+            {
+                Give(author, 50);
+            }
+        }
+        var right = Believers(exhibit, truth.Id).Count;
+        if (right > 0 && right < RealGuesses(exhibit))
+        {
+            Give(exhibit.PlayerId, 50 * right);
+        }
+        return points;
+    }
+
+    /// <summary>The star of a mystery only pretends to guess.</summary>
+    private static int RealGuesses(Exhibit exhibit) => exhibit.Guesses.Keys.Count(id => id != exhibit.PlayerId);
+
+    /// <summary>Everybody who's still here, best first. A tie goes to whoever spotted the truth most often.</summary>
+    public List<(Player Player, int Score)> Standings()
+    {
+        var totals = State.Exhibits.Where(e => e.IsFinished).SelectMany(Points).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value));
+        return Players.Select(p => (p, totals.GetValueOrDefault(p.Id))).OrderByDescending(x => x.Item2)
+            .ThenByDescending(x => State.Exhibits.Count(e => e.IsFinished && e.Guesses.TryGetValue(x.p.Id, out var guess) && e.Answers.Any(a => a.Id == guess && a.IsTrue))).ToList();
+    }
+
+    // ---------- The end ----------
+
+    /// <summary>500 years on, the museum has everybody down as whatever the most people believed.</summary>
+    private void BeginStatues()
+    {
+        var notes = Questions.Notes.ToArray();
+        random.Shuffle(notes);
+        // Counting up to the winner.
+        State.Statues = Standings().AsEnumerable().Reverse().Select((s, i) => new Statue(s.Player.Id, s.Player.Name, notes[i % notes.Length],
+            State.Exhibits.Where(e => e.PlayerId == s.Player.Id && e.IsFinished && !e.IsMystery).Select(WronglyRemembered).OfType<Fact>().ToList())).ToList();
+        Enter(MuseumPhase.Statues, StatueSeconds);
+        ShowStatue(1);
+    }
+
+    private Fact? WronglyRemembered(Exhibit exhibit) => exhibit.Answers.Where(a => !a.IsTrue)
+        .OrderByDescending(a => Believers(exhibit, a.Id).Count).ThenByDescending(a => a.AuthorIds.Count).ThenBy(_ => random.Next())
+        .Select(a => new Fact(exhibit.Text, a.Text, a.Strokes)).FirstOrDefault();
+
+    private void ShowStatue(int number)
+    {
+        State.Shown = number;
+        Enter(MuseumPhase.Statues, StatueSeconds);
+    }
+
+    private void Finish()
+    {
+        State.Prizes = GivePrizes();
+        Enter(MuseumPhase.Finish, null);
+    }
+
+    private List<Prize> GivePrizes()
+    {
+        var finished = State.Exhibits.Where(e => e.IsFinished).ToList();
+        int Fooled(string id) => finished.Sum(e => e.Answers.Where(a => !a.IsTrue && a.AuthorIds.Contains(id)).Sum(a => Believers(e, a.Id).Count));
+        int Right(string id) => finished.Count(e => e.Guesses.TryGetValue(id, out var g) && e.Answers.Any(a => a.Id == g && a.IsTrue));
+        int Wrong(string id) => finished.Count(e => e.PlayerId != id && e.Guesses.ContainsKey(id)) - Right(id);
+        int KnownBy(string id) => finished.Where(e => e.PlayerId == id).Sum(e => Believers(e, e.Answers.First(a => a.IsTrue).Id).Count);
+        int MissedBy(string id) => finished.Where(e => e.PlayerId == id).Sum(RealGuesses) - KnownBy(id);
+        List<(Func<string, int> Score, string Title, Func<int, string> Why)> prizes =
+        [
+            (Fooled, "Best Forger", n => $"fooled people {Times(n)}"),
+            (Right, "Head of Research", n => $"spotted the truth {Times(n)}"),
+            (Wrong, "Will Believe Anything", n => $"fell for a fake {Times(n)}"),
+            (MissedBy, "Total Mystery", n => $"baffled people {Times(n)}"),
+            (KnownBy, "Open Book", n => $"was guessed right {Times(n)}")
+        ];
+        var given = new List<Prize>();
+        foreach (var (score, title, why) in prizes)
+        {
+            var best = Players.Where(p => given.All(g => g.PlayerId != p.Id)).OrderByDescending(p => score(p.Id)).ThenBy(_ => random.Next()).FirstOrDefault();
+            if (best != null && given.Count < 4 && score(best.Id) > 0)
+            {
+                given.Add(new Prize(best.Id, title, why(score(best.Id))));
+            }
+        }
+        return given;
+    }
+
+    private static string Times(int n) => n switch { 1 => "once", 2 => "twice", _ => $"{n} times" };
+}

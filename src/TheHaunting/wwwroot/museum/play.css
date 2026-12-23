@@ -1,0 +1,26 @@
+body.museum { --set: #26324f; --off-air: #0b0d15; --panel: #171c2c; --set-light: #35446b; --faded: #b4bbcf; --mustard: #d6a54a; background: linear-gradient(#26324f, #0b0d15 26rem) fixed #0b0d15; }
+.museum h1 { font-family: Alegreya, serif; font-weight: 700; font-size: 2.1rem; }
+.museum h1.truth { color: #ffd466; }
+.museum .ivory { background: #f1e8d3; color: #241c12; border-radius: .2rem; box-shadow: inset 0 0 0 .2rem #c9b88f; padding: 1.2rem; font-size: 1.15rem; }
+.museum .ivory ol { margin: 0; padding-left: 1.5rem; display: grid; gap: .4rem; }
+.museum .ask { font-size: 1.5rem; line-height: 1.2; font-weight: 700; }
+.museum .writing { display: grid; gap: .8rem; }
+.museum textarea { font-size: 1.35rem; background: #0b0d15; }
+.museum .museum-time { font-size: 1.6rem; font-weight: 700; color: var(--mustard); font-variant-numeric: tabular-nums; }
+.museum .museum-time:empty { display: none; }
+.guesses { display: grid; gap: .8rem; }
+.guess { display: grid; grid-template-columns: 2rem 1fr auto; gap: .8rem; align-items: center; text-align: left; min-height: 4.2rem; padding: .7rem 1rem; border: .25rem solid #c9b88f; border-radius: .2rem; background: #f1e8d3; color: #241c12; font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; }
+.guess b { font-size: 1.6rem; color: #8d6a26; }
+.guess[aria-pressed="true"] { background: #ffd466; border-color: #fff3cf; box-shadow: 0 0 1.4rem #ffd46688; }
+.guess:disabled { opacity: .5; cursor: default; }
+.guesses.sketches .guess { grid-template-columns: 1.6rem 1fr; }
+div.guess { min-height: 3.6rem; }
+.museum .secret { color: #ffd466; font-weight: 700; }
+.suspects { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
+.suspect { display: grid; justify-items: center; align-content: start; gap: .4rem; padding: .7rem .3rem; border: .2rem solid #0000; border-radius: .2rem; background: #171c2c; color: inherit; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.suspect .face { width: 4.6rem; height: 4.6rem; border-radius: 50%; overflow: hidden; border: .2rem solid #d6a54a; }
+.suspect .face > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+.suspect[aria-pressed="true"] { border-color: #ffd466; background: #4a3d18; }
+.museum .earned { font-size: 2.4rem; font-weight: 700; color: #ffd466; line-height: 1.1; }
+.museum .message { color: #ffb59c; font-weight: 700; }
+.museum .drawing { border-radius: 0; }

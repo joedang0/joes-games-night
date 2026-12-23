@@ -4,6 +4,7 @@ Party games for up to 10 players and a host. The Steam Deck runs them and shows 
 
 - **The Last Broadcast**, 7 to 10 players: find the murderers before the show ends.
 - **The Derby**, 2 to 10 players: ridiculous 3D races, with everyone's selfie on the riders.
+- **The Museum of You**, 3 to 10 players: spot the real answer about each person, and fool everyone with your fakes.
 
 ## Setting up the Steam Deck
 
@@ -53,10 +54,30 @@ Before each race, everyone picks their ride, hat and victory dance on their phon
 There are ten tracks, and each gets a turn before any comes round again. The middle of a track is shuffled every time. Everybody has the same chance, whatever they're riding.
 
 - **Pick a track** while the riders are lining up, or leave it to the game.
-- **Turn the music off** or on at any time, here or on the main menu. It applies to both. Every track has its own tune, which speeds up near the finish.
+- **Turn the music off** or on at any time, here or on the main menu. It applies to every game. Every track has its own tune, which speeds up near the finish.
 - **Release the geese**, once per race: they attack one to three riders at random.
 
 If the TV struggles to keep up, the picture gets softer by itself to stay smooth.
+
+## The Museum of You
+
+It's the year 2526, and everyone is an exhibit with the wrong labels.
+
+1. Everyone writes one true answer about themselves and two fakes about other people.
+2. Each person goes on show in turn. They read out every answer as if it's true, while the others ask awkward questions. Press **Start the guessing** when you've heard enough, and everyone picks the one they think is real.
+3. The fakes come down one at a time, showing who wrote them and who fell for them. Then the real answer is revealed.
+4. After everyone has had a turn, a second half has dafter questions, some drawing, and double points.
+5. The museum unveils a statue of each person, based on the fakes people believed.
+
+You score 100 for spotting the truth and 50 for each person your fake fools. The person on show scores 50 for each correct guess, but nothing if everyone gets it right. The second half doubles all of these.
+
+With 4 or more players, each half also has a **mystery exhibit**: a real answer with no name on it, and everyone guesses whose it is. Whoever wrote it is told in secret, and picks somebody else so nobody suspects them. It scores the same way.
+
+There are 150 questions, and none come back until the rest have been used.
+
+- **Take down** removes anything you'd rather not have on the TV. You see every answer before the room does.
+- **Skip this exhibit** moves on without scoring.
+- **Show secrets** shows who wrote what, and which answer is real.
 
 ## Good to know
 

@@ -1,0 +1,68 @@
+namespace TheHaunting.Museum;
+
+public enum MuseumPhase { Welcome, Writing, Perform, Guess, Reveal, Scores, Statues, Finish }
+
+/// <summary>Everything about the museum that is saved. The players themselves belong to the lobby.</summary>
+public class MuseumState
+{
+    public MuseumPhase Phase { get; set; }
+    /// <summary>1 is true things, 2 is what-ifs and drawings for double points.</summary>
+    public int Half { get; set; } = 1;
+    /// <summary>Both halves, in the order they're shown.</summary>
+    public List<Exhibit> Exhibits { get; set; } = [];
+    public string? CurrentId { get; set; }
+    /// <summary>How many answers have been revealed, or which statue the tour has got to.</summary>
+    public int Shown { get; set; }
+    public List<Statue> Statues { get; set; } = [];
+    public List<Prize> Prizes { get; set; } = [];
+
+    /// <summary>Seconds already counted in this step, not including any since RunningSince.</summary>
+    public double Elapsed { get; set; }
+    /// <summary>Null while paused.</summary>
+    public DateTime? RunningSince { get; set; }
+    public double? Limit { get; set; }
+}
+
+/// <summary>One question about one player: their real answer, and everybody's fakes.</summary>
+public class Exhibit
+{
+    public string Id { get; set; } = "";
+    public string PlayerId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Half { get; set; }
+    public string ToThem { get; set; } = "";
+    public string Text { get; set; } = "";
+    public bool IsDrawing { get; set; }
+    /// <summary>A real answer with no name on it. Its Answers are the people it could be.</summary>
+    public bool IsMystery { get; set; }
+    public List<string> Stock { get; set; } = [];
+    public List<string> Fakers { get; set; } = [];
+    /// <summary>What's been handed in so far, by player id.</summary>
+    public Dictionary<string, Answer> Drafts { get; set; } = [];
+    /// <summary>What goes on the wall. Empty until everyone has finished writing.</summary>
+    public List<Answer> Answers { get; set; } = [];
+    /// <summary>Answer ids, by the player who picked them.</summary>
+    public Dictionary<string, string> Guesses { get; set; } = [];
+    /// <summary>The order the TV gives them away. The real one is always last.</summary>
+    public List<string> RevealOrder { get; set; } = [];
+    public bool IsFinished { get; set; }
+    public bool IsSkipped { get; set; }
+}
+
+public class Answer
+{
+    public string Id { get; set; } = "";
+    public bool IsTrue { get; set; }
+    /// <summary>Who this stands for, in a mystery exhibit.</summary>
+    public string? SuspectId { get; set; }
+    /// <summary>Empty when the museum made it up.</summary>
+    public List<string> AuthorIds { get; set; } = [];
+    public string? Text { get; set; }
+    public List<List<int>>? Strokes { get; set; }
+}
+
+public record Fact(string Question, string? Text, List<List<int>>? Strokes);
+
+public record Statue(string PlayerId, string Name, string Note, List<Fact> Facts);
+
+public record Prize(string PlayerId, string Title, string Why);

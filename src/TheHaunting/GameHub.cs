@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.SignalR;
 using TheHaunting.Derby;
 using TheHaunting.Game;
+using TheHaunting.Museum;
 
 namespace TheHaunting;
 
@@ -104,6 +105,17 @@ public class GameHub(GameService game) : Hub
             ? game.ChangeDerby(playerId, change)
             : "Your phone has lost its seat. Refresh the page.";
 
+    public string? SubmitLabel(string exhibitId, string text) => AsVisitor((museum, player) => museum.SubmitText(player, exhibitId, text));
+
+    public string? SubmitSketch(string exhibitId, List<List<int>> strokes) => AsVisitor((museum, player) => museum.SubmitDrawing(player, exhibitId, strokes));
+
+    public string? GuessLabel(string answerId) => AsVisitor((museum, player) => museum.Guess(player, answerId));
+
+    private string? AsVisitor(Func<MuseumEngine, Player, string?> change) =>
+        game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
+            ? game.ChangeMuseum(playerId, change)
+            : "Your phone has lost its seat. Refresh the page.";
+
     // ---------- Host ----------
 
     public string? ChooseGame(string? gameId) => AsHost(() => game.ChooseGame(gameId));
@@ -113,6 +125,10 @@ public class GameHub(GameService game) : Hub
     public string? ToggleMusic() => AsHost(() => game.ToggleMusic());
 
     public string? ReleaseGeese() => AsHost(() => game.ChangeDerby(derby => derby.ReleaseGeese()));
+
+    public string? RemoveLabel(string answerId) => AsHost(() => game.ChangeMuseum(museum => museum.Remove(answerId)));
+
+    public string? SkipExhibit() => AsHost(() => game.ChangeMuseum(museum => museum.Skip()));
 
     public string? Next(string expected) => AsHost(() => game.Next(expected));
 

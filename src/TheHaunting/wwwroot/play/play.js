@@ -1,6 +1,7 @@
 import { h, byId, card, capital, connect, createTimer, clock, title } from "/shared/common.js";
 import { wake, play } from "/tv/sound.js";
 import { derbyScreen } from "/derby/play.js";
+import { museumContent, museumScreen } from "/museum/play.js";
 import { canSpeak, allowSpeech, speakAs, hush } from "./speech.js";
 
 const app = document.getElementById("app");
@@ -72,8 +73,9 @@ function receive(newView) {
 
 function show(newView) {
   document.body.classList.toggle("derby", newView.game === "derby");
-  if (newView.game === "derby") {
-    showDerby(newView);
+  document.body.classList.toggle("museum", newView.game === "museum");
+  if (newView.game) {
+    showOtherGame(newView);
     return;
   }
   const previousPhase = view?.phase;
@@ -120,12 +122,18 @@ function show(newView) {
   setFuse(view.fuse);
 }
 
-function showDerby(newView) {
-  const moved = view?.phase !== newView.phase || view?.raceNumber !== newView.raceNumber;
+/** The Derby and the museum look after their own screens. */
+function showOtherGame(newView) {
+  const moved = view?.phase !== newView.phase || view?.raceNumber !== newView.raceNumber || view?.exhibit?.id !== newView.exhibit?.id;
+  const tasksLeft = v => v?.tasks?.filter(t => !t.sent).length;
+  const nextTask = tasksLeft(view) !== tasksLeft(newView);
   view = newView;
   draftKey = "";
   hush();
-  const content = JSON.stringify(view);
+  const content = view.game === "museum" ? museumContent(view) : JSON.stringify(view);
+  if (moved || nextTask) {
+    strokes = [];
+  }
   if (content !== previousContent) {
     previousContent = content;
     render();
@@ -133,8 +141,10 @@ function showDerby(newView) {
   if (moved) {
     scrollTo(0, 0);
     navigator.vibrate?.(200);
+  } else if (nextTask) {
+    scrollTo(0, 0);
   }
-  setTimer(null);
+  setTimer(view.timer);
   setFuse(null);
 }
 
@@ -188,14 +198,14 @@ function arriveOnce(screen) {
 
 function render() {
   const inLobby = view?.phase === "Lobby";
-  arriveOnce(!view ? `join ${usingSeatCode}` : inLobby ? photo ? "photo" : "lobby" : view.phase);
+  arriveOnce(!view ? `join ${usingSeatCode}` : inLobby ? photo ? "photo" : "lobby" : `${view.phase} ${view.exhibit?.id ?? view.tasks?.filter(t => !t.sent).length ?? ""}`);
   if (!view) {
     app.replaceChildren(...joinScreen());
   } else if (view.phase === "Resume") {
     app.replaceChildren(h("h1", {}, "One moment"), h("p", {}, "The host is deciding whether to carry on with the last game."));
   } else {
     const me = byId(view, view.you.id);
-    const needsPhoto = view.you.retakeRequested || (view.phase === "Lobby" || view.game === "derby") && !me.photo && !photoSkipped;
+    const needsPhoto = view.you.retakeRequested || (view.phase === "Lobby" || view.game) && !me.photo && !photoSkipped;
     if (needsPhoto || photo) {
       // Redrawing would remove the file input while the phone's camera is still open.
       const screen = photo?.url ?? "camera";
@@ -205,8 +215,9 @@ function render() {
       }
       return;
     }
-    if (view.game === "derby") {
-      app.replaceChildren(...derbyScreen(view, send, render).flat().filter(Boolean));
+    if (view.game) {
+      const screen = view.game === "derby" ? derbyScreen(view, send, render) : museumScreen(view, { send, redraw: render, pad: drawingPad });
+      app.replaceChildren(...screen.flat().filter(Boolean));
       setTimer(view.timer);
       shownPhotoScreen = null;
       return;
@@ -604,7 +615,8 @@ function lastWords() {
     : [h("p", {}, "Draw something to help the others if you don't wake up. No letters or numbers. It's only shown if you're murdered."), drawingPad()];
 }
 
-function drawingPad() {
+/** @param submit takes the finished strokes and says whether they were accepted */
+function drawingPad(submit = finishDrawing) {
   const canvas = h("canvas", { class: "pad", width: 1000, height: 1000 });
   const pen = canvas.getContext("2d");
   pen.lineWidth = 18;
@@ -644,14 +656,23 @@ function drawingPad() {
     }
   });
   const done = button("Finished", async () => {
-    if (await send("SubmitDrawing", strokes)) {
-      change({ sent: true });
+    done.disabled = true;
+    if (!await submit(strokes)) {
+      done.disabled = false;
     }
   });
   redraw();
   return [canvas, h("div", { class: "pair" },
     button("Undo", () => { strokes.pop(); redraw(); }, { plain: true }),
     button("Clear", () => { strokes = []; redraw(); }, { plain: true })), done];
+}
+
+async function finishDrawing() {
+  const accepted = await send("SubmitDrawing", strokes);
+  if (accepted) {
+    change({ sent: true });
+  }
+  return accepted;
 }
 
 function picker(ids) {

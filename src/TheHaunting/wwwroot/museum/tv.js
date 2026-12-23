@@ -1,0 +1,223 @@
+import { h, clock, createTimer, drawing, illustration } from "/shared/common.js";
+import { play } from "/tv/sound.js";
+import { setMusic } from "/tv/music.js";
+import { createGallery, MYSTERY } from "./gallery.js";
+
+const LETTERS = "ABCDE";
+const FAKE_WORDS = ["Fake", "Forgery", "Nonsense", "Utter fib"];
+
+/** Draws the museum over the top of the normal TV page. Call update with every view, and stop when it's over. */
+export function createMuseum(root) {
+  let view = null;
+  let gallery = null;
+  let frame = null;
+  let lastDraw = 0;
+  let slowFrames = 0;
+  let scene = "";
+  let cards = new Map();
+  let lastTick = null;
+  let excitedUntil = 0;
+  const panel = h("div", { class: "panel-layer" });
+  const timer = h("div", { class: "clock", role: "timer" });
+  const ready = h("div", { class: "ready" });
+
+  const setTimer = createTimer((seconds, paused) => {
+    timer.textContent = seconds === null ? "" : clock(seconds);
+    timer.classList.toggle("urgent", seconds !== null && seconds <= 10);
+    timer.classList.toggle("paused", paused);
+    const whole = seconds === null ? null : Math.ceil(seconds);
+    if (view && whole !== lastTick && !paused && whole !== null && whole <= 5) {
+      play(whole > 0 ? "tick" : lastTick === 1 ? "bell" : "");
+    }
+    lastTick = whole;
+  });
+
+  function update(newView) {
+    const isNew = !view;
+    view = newView;
+    root.hidden = false;
+    if (isNew) {
+      gallery ??= createGallery();
+      root.replaceChildren(gallery.canvas, h("div", { class: "vignette" }), panel, timer, ready);
+      // The brass plates are drawn with the page's fonts, so those have to be ready first.
+      document.fonts.load("700 20px Alegreya").finally(() => { if (view) { gallery.setCast(view.players); arrangeSheets(); } });
+    } else {
+      gallery.setCast(view.players);
+    }
+    root.dataset.phase = view.phase;
+    setTimer(view.timer);
+    showReady();
+    const { exhibit, statue } = view;
+    const latest = [["Perform", "Reveal"].includes(view.phase) ? "Guess" : view.phase, view.half, exhibit?.id, statue?.playerId].join();
+    if (latest !== scene) {
+      scene = latest;
+      cards = new Map();
+      excitedUntil = 0;
+      panel.replaceChildren(...[PANELS[view.phase]?.(view)].flat().filter(Boolean));
+      play({ Welcome: "gong", Writing: "bell", Perform: "whoosh", Guess: "toll", Scores: "fanfare", Statues: "toll", Finish: "cheer" }[view.phase]);
+      if (view.phase === "Finish") {
+        play("fanfare", 0.4);
+      }
+    }
+    arrangeSheets();
+    if (exhibit) {
+      updateLabels(exhibit);
+      const pitch = panel.querySelector(".pitch");
+      if (pitch) {
+        pitch.hidden = view.phase !== "Perform";
+      }
+    }
+    const mood = { Reveal: exhibit?.isRevealed ? "gallery" : "hush", Perform: "hush", Guess: exhibit?.isMystery ? "hush" : "gallery", Finish: "result" }[view.phase] ?? "gallery";
+    setMusic(view.musicOff || view.paused ? null : "museum", mood);
+    frame ??= requestAnimationFrame(draw);
+  }
+
+  function arrangeSheets() {
+    if (view.exhibit?.isMystery) {
+      gallery.unmask(view.exhibit.isRevealed ? view.players.find(p => p.id === view.exhibit.playerId) : null);
+    } else if (view.exhibit) {
+      gallery.uncover(view.exhibit.playerId);
+    }
+    if (view.half === 2 || view.phase === "Scores") {
+      gallery.uncover();
+    }
+    if (view.phase === "Finish") {
+      gallery.crown(view.scores[0].id);
+    }
+  }
+
+  function showReady() {
+    ready.replaceChildren(...view.ready ? view.players.map(p => h("div", { class: `visitor ${view.readyIds.includes(p.id) ? "done" : ""}` }, face(p))) : []);
+  }
+
+  // ---------- The labels on the wall ----------
+
+  const face = player => h("span", { class: "face" }, player.photo ? h("img", { src: player.photo, alt: player.name }) : illustration(player));
+
+  const heading = exhibit => h("p", { class: "number" }, `Exhibit ${exhibit.number} of ${exhibit.total}${view.half === 2 ? ", double points" : ""}`);
+
+  /** One real answer, and everybody it could belong to. */
+  function mysteryPanel({ exhibit }) {
+    const suspects = exhibit.answers.map((answer, i) => {
+      const player = view.players.find(p => p.id === answer.suspectId);
+      const card = h("div", { class: "suspect", style: `--n: ${i}` }, player && face(player), h("p", {}, answer.text), h("div", { class: "believers" }));
+      cards.set(answer.id, card);
+      return card;
+    });
+    return h("section", { class: "exhibit mystery" }, heading(exhibit), h("h1", {}, "Whose answer is this?"),
+      h("div", { class: "clue" }, h("p", {}, exhibit.question), h("b", {}, exhibit.clue)),
+      h("div", { class: "suspects" }, suspects), h("div", { class: "points" }));
+  }
+
+  function exhibitPanel({ exhibit }) {
+    if (exhibit.isMystery) {
+      return mysteryPanel(view);
+    }
+    const labels = exhibit.answers.map((answer, i) => {
+      const card = h("div", { class: "label", style: `--n: ${i}` },
+        h("b", { class: "letter" }, LETTERS[i]),
+        h("div", { class: "words" }, answer.strokes ? drawing(answer.strokes) : h("p", { class: answer.text.length > 42 ? "long" : "" }, answer.text), h("div", { class: "author" })),
+        h("div", { class: "believers" }), h("div", { class: "stamp" }));
+      cards.set(answer.id, card);
+      return card;
+    });
+    return h("section", { class: `exhibit ${exhibit.isDrawing ? "sketches" : ""}` },
+      heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.question), h("div", { class: "labels" }, labels), h("p", { class: "pitch" }, exhibit.isDrawing ? `Explain your art, ${exhibit.name}!` : `Convince us, ${exhibit.name}!`), h("div", { class: "points" }));
+  }
+
+  function updateLabels(exhibit) {
+    for (const answer of exhibit.answers) {
+      const card = cards.get(answer.id);
+      if (answer.isTrue === null || !card || card.classList.contains("shown")) {
+        continue;
+      }
+      card.classList.add("shown", answer.isTrue ? "real" : "fake");
+      card.querySelector(".believers").replaceChildren(...answer.believers.map(id => view.players.find(p => p.id === id)).filter(Boolean).map(face));
+      if (exhibit.isMystery) {
+        play(answer.isTrue ? "crash" : answer.believers.length ? "slam" : "tick");
+        if (answer.isTrue) {
+          play("fanfare", 0.2);
+          play("cheer", 0.3);
+          excitedUntil = performance.now() + 5000;
+        }
+        continue;
+      }
+      card.querySelector(".stamp").textContent = answer.isTrue ? "Genuine" : FAKE_WORDS[[...answer.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % FAKE_WORDS.length];
+      card.querySelector(".author").textContent = answer.isTrue ? "The real answer" : answer.authors.length ? `by ${answer.authors.join(" and ")}` : "by the museum";
+      if (answer.isTrue) {
+        play("crash");
+        play("fanfare", 0.2);
+        play("cheer", 0.3);
+        excitedUntil = performance.now() + 5000;
+      } else {
+        play("slam");
+        play(answer.believers.length ? "wrong" : "", 0.35);
+      }
+    }
+    const isLast = !exhibit.isRevealed && view.phase === "Reveal" && exhibit.answers.filter(a => a.isTrue === null).length === 1;
+    const section = panel.querySelector(".exhibit");
+    if (isLast && !section.classList.contains("suspense")) {
+      play("drumroll", 3.8);
+    }
+    section?.classList.toggle("suspense", isLast);
+    if (exhibit.isRevealed && !section.classList.contains("finished")) {
+      section.classList.add("finished");
+      section.querySelector(".points").replaceChildren(...exhibit.points.map((p, i) => h("span", { style: `--n: ${i}` }, `${p.name} `, h("b", {}, `+${p.amount}`))));
+    }
+  }
+
+  // ---------- Everything else ----------
+
+  const standings = (scores, title) => h("section", { class: "standings" }, h("h1", {}, title),
+    h("ol", {}, scores.map((s, i) => h("li", { style: `--n: ${scores.length - i}` }, face(view.players.find(p => p.id === s.id)), h("span", {}, s.name), h("b", {}, s.score.toLocaleString("en-GB"))))));
+
+  const PANELS = {
+    Welcome: () => h("section", { class: "welcome" }, h("p", {}, "The year is 2526"), h("h1", {}, "The Museum of You"),
+      h("ol", {}, h("li", {}, "Write one true answer about yourself."), h("li", {}, "Write two fakes about other people."), h("li", {}, "Spot the real label, and fool everyone with yours."))),
+    Writing: v => h("section", { class: "welcome" }, h("p", {}, v.half === 1 ? "The first collection" : "The second collection, for double points"), h("h1", {}, "Write your labels"),
+      h("p", { class: "lead" }, "One truth about you. Two fakes about other people.")),
+    Perform: exhibitPanel,
+    Guess: exhibitPanel,
+    Reveal: exhibitPanel,
+    Scores: v => standings(v.scores, "Half time"),
+    Statues: ({ statue }) => h("section", { class: "plaque" }, h("p", { class: "number" }, "On permanent display"), h("h1", {}, statue.name), h("p", { class: "note" }, statue.note),
+      statue.facts.map((fact, i) => h("div", { class: "fact", style: `--n: ${i}` }, h("p", {}, fact.question), fact.strokes ? drawing(fact.strokes) : h("b", {}, fact.text)))),
+    Finish: v => [h("section", { class: "winner" }, h("p", {}, "The star attraction"), h("h1", {}, v.scores[0].name)),
+      h("section", { class: "prizes" }, v.prizes.map((p, i) => h("div", { style: `--n: ${i}` }, face(v.players.find(x => x.id === p.playerId)), h("div", {}, h("b", {}, p.title), h("p", {}, `${v.players.find(x => x.id === p.playerId).name} ${p.why}`))))),
+      h("p", { class: "final" }, v.scores.map(s => h("span", {}, `${s.name} `, h("b", {}, s.score.toLocaleString("en-GB")))))]
+  };
+
+  function draw(now) {
+    frame = requestAnimationFrame(draw);
+    const delta = Math.min(0.1, Math.max(0.001, (now - lastDraw) / 1000));
+    lastDraw = now;
+    if (!document.hidden && delta < 0.1) {
+      slowFrames = delta > 1 / 36 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+      if (slowFrames > 40) {
+        slowFrames = 0;
+        gallery.ease();
+      }
+    }
+    const { phase, exhibit, statue, scores } = view;
+    gallery.draw({
+      shot: phase === "Finish" ? "star" : exhibit || statue ? "exhibit" : "hall",
+      playerId: exhibit?.isMystery ? MYSTERY : exhibit?.playerId ?? statue?.playerId ?? (phase === "Finish" ? scores[0].id : null),
+      clock: now / 1000, delta, isExcited: now < excitedUntil || phase === "Finish"
+    });
+  }
+
+  function stop() {
+    if (view) {
+      cancelAnimationFrame(frame);
+      setMusic(null);
+      setTimer(null);
+      gallery.clear();
+      root.hidden = true;
+      root.replaceChildren();
+      view = frame = null;
+      scene = "";
+    }
+  }
+
+  return { update, stop };
+}

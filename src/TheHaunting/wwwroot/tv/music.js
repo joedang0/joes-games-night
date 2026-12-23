@@ -21,6 +21,12 @@ const TUNES = {
   // Hooves, hats and a lost sense of dignity.
   "menu-derby": { bpm: 150, key: 62, scale: MAJOR, lead: "square", chords: [0, 0, 3, 4, 0, 5, 4, 0], bass: "oompah", drums: ["x.x.x.xx", "..x...x.", "xxxxxxxx"],
     a: "0 0 0 2 4 - 2 4 7 - 4 2 0 - . .", b: "3 3 3 5 7 - 5 3 6 - 4 2 1 - . .", c: "7 7 6 5 4 4 3 2 1 3 6 4 0 - . 0" },
+  // Someone tiptoeing round a gallery in very shiny shoes.
+  "menu-museum": { bpm: 96, key: 62, scale: MAJOR, lead: "triangle", chords: [0, 4, 5, 2, 3, 0, 3, 4], bass: "walk", drums: ["x...x...", "......x.", "x.x.x.x."],
+    a: "7 6 5 4 3 2 3 4 5 - 4 2 4 - . .", b: "5 4 3 2 1 0 1 2 3 - 5 4 4 - . .", c: "9 8 7 6 5 7 6 5 4 5 6 4 7 - . ." },
+  // A harpsichord, wound up five hundred years ago and still going.
+  museum: { bpm: 88, key: 57, scale: SPOOKY, lead: "sawtooth", chords: [0, 3, 6, 2, 5, 3, 4, 0], bass: "walk", drums: ["x.......", "........", "..x...x."],
+    a: "7 4 2 4 7 4 3 5 8 6 4 6 9 - 8 .", b: "7 5 4 2 5 4 3 1 4 2 1 -1 0 - . .", c: "4 5 6 7 8 6 7 8 9 7 5 4 7 - . ." },
   // An end-of-the-pier organ.
   pier: { bpm: 152, key: 60, scale: MAJOR, lead: "square", chords: [0, 0, 4, 0, 3, 0, 4, 0], bass: "oompah", drums: ["x...x...", "..x...x.", "x.x.x.x."],
     a: "4 - 2 4 7 - 4 - 6 5 4 5 6 - . .", b: "5 - 3 5 8 - 5 - 7 6 4 2 0 - . .", c: "8 7 6 5 4 3 2 1 0 - 4 - 0 - . ." },
@@ -64,6 +70,8 @@ const MOODS = {
   race: { speed: 1, shift: 0, drums: true, loud: 0.8 },
   final: { speed: 1.22, shift: 2, drums: true, loud: 1 },
   replay: { speed: 0.5, shift: -12, drums: false, loud: 0.9 },
+  gallery: { speed: 1, shift: 0, drums: true, loud: 0.45 },
+  hush: { speed: 0.55, shift: -12, drums: false, loud: 0.6 },
   result: { speed: 1.05, shift: 0, drums: true, loud: 1 }
 };
 

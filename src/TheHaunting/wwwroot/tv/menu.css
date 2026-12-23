@@ -5,10 +5,12 @@
 #menu .tint { position: absolute; inset: 0; opacity: 0; transition: opacity 1s; }
 #menu .tint.broadcast { background: radial-gradient(circle at 35% 60%, #7c2338, #2a0f22 75%); }
 #menu .tint.derby { background: radial-gradient(circle at 65% 60%, #2c9a5a, #0f4a35 75%); }
-#menu[data-choice="broadcast"] .tint.broadcast, #menu[data-choice="derby"] .tint.derby { opacity: .82; }
+#menu .tint.museum { background: radial-gradient(circle at 80% 60%, #3d5190, #10152a 75%); }
+#menu[data-choice="museum"] .tint.museum, #menu[data-choice="broadcast"] .tint.broadcast, #menu[data-choice="derby"] .tint.derby { opacity: .82; }
 /* The bulbs and riders keep time with each tune. */
 #menu[data-choice="broadcast"] { --beat: .577s; }
 #menu[data-choice="derby"] { --beat: .4s; }
+#menu[data-choice="museum"] { --beat: .625s; }
 @keyframes menu-turn { to { transform: rotate(1turn); } }
 
 .bulbs { position: absolute !important; left: 1rem; right: 1rem; display: flex; justify-content: space-between; }
@@ -27,18 +29,20 @@
 #menu .qr { width: 12.6rem; background: #fff; padding: .5rem; border-radius: .9rem; animation: menu-nudge 7s 4s infinite; }
 @keyframes menu-nudge { 0%, 8%, 100% { transform: none; } 2% { transform: rotate(-4deg) scale(1.05); } 5% { transform: rotate(4deg) scale(1.05); } }
 
-/* The two posters */
+/* The posters */
 #menu .posters { display: flex; gap: 2rem; min-height: 0; }
 #menu .poster { position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 1.6rem; border: .45rem solid #ffe9c4; box-shadow: 0 .9rem 0 #0006; isolation: isolate; transition: flex-grow .8s cubic-bezier(.3, 1.3, .5, 1), opacity .6s, border-color .4s; animation: menu-rise .8s .5s cubic-bezier(.2, 1.3, .5, 1) backwards; }
 #menu .poster.derby { animation-delay: .65s; }
+#menu .poster.museum { animation-delay: .8s; }
 @keyframes menu-rise { from { transform: translateY(60vh) rotate(4deg); } }
 #menu .poster.chosen { flex-grow: 1.9; border-color: #ffce4f; }
 #menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) { opacity: .5; }
 #menu .words { position: absolute; left: 0; right: 0; bottom: 0; padding: 4rem 1.8rem 1.1rem; background: linear-gradient(#0000, #000c 55%); z-index: 3; white-space: nowrap; }
-#menu .words h2 { font-size: 3.6rem; text-shadow: .2rem .2rem 0 #000a; }
+#menu .words h2 { font-size: 3rem; text-shadow: .2rem .2rem 0 #000a; }
 #menu .words p { font-size: 1.8rem; }
-#menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) h2 { font-size: 2.8rem; }
-#menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) p { font-size: 1.55rem; }
+#menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) h2 { font-size: 2.2rem; }
+#menu .poster.chosen h2 { font-size: 3.6rem; }
+#menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) p { font-size: 1.35rem; line-height: 1.1; white-space: normal; }
 #menu .scene { position: absolute; inset: 0; }
 #menu .scene > * { position: absolute; }
 
@@ -87,6 +91,22 @@
 #menu .lane svg { display: block; width: 100%; transform-origin: 50% 100%; animation: menu-bounce var(--beat) calc(var(--n) * -.17s) ease-in-out infinite; }
 @keyframes menu-gallop { from { transform: translateX(-13rem); } to { transform: translateX(62rem); } }
 @keyframes menu-bounce { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translateY(-1rem) rotate(4deg); } }
+
+/* The Museum of You */
+#menu .museum .scene { background: linear-gradient(#141a2d, #2b3a63 70%); }
+#menu .pillar { left: 6%; top: 0; bottom: 24%; width: 3.6rem; background: repeating-linear-gradient(90deg, #555d78 0 .5rem, #767e9b .5rem 1rem); border-bottom: 1.2rem solid #8b92ac; }
+#menu .pillar.right { left: auto; right: 6%; }
+#menu .lamp { top: -2rem; left: 50%; width: 26rem; height: 40rem; margin-left: -13rem; background: linear-gradient(#ffe3a888, #ffe3a811); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+#menu .tiles { left: 0; right: 0; bottom: 0; height: 24%; background: repeating-linear-gradient(90deg, #14151c 0 4rem, #30323d 4rem 8rem); }
+#menu .bust { left: 50%; top: 3%; width: 13rem; height: 21rem; margin-left: -6.5rem; transform: scale(.8); transform-origin: 50% 0; z-index: 1; }
+#menu .carved { position: absolute; left: 0; right: 0; top: 0; height: 12.4rem; animation: menu-carve 2.8s both; }
+#menu .carved::before { content: ""; position: absolute; left: 1rem; right: 1rem; bottom: -.6rem; height: 4.4rem; background: #e6dfcf; border-radius: 5.5rem 5.5rem .4rem .4rem; }
+#menu .oval { position: absolute; left: 1.6rem; right: 1.6rem; top: 0; height: 9.8rem; border-radius: 50%; overflow: hidden; border: .7rem solid #f2ecdf; box-shadow: inset 0 0 0 .2rem #c8973f, 0 .3rem 1.4rem #0009; }
+#menu .oval > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes menu-carve { 0% { transform: translateY(-120%); } 14% { transform: none; } 18% { transform: scale(1.05, .93); } 22%, 100% { transform: none; } }
+#menu .bust span { position: absolute; left: -1.5rem; right: -1.5rem; top: 13rem; height: 2.7rem; display: grid; place-items: center; background: #c8973f; color: #2b1b05; font: 700 1.6rem Alegreya, serif; border: .15rem solid #7a5414; z-index: 1; }
+#menu .bust::after { content: ""; position: absolute; left: 0; right: 0; top: 13rem; height: 22rem; background: linear-gradient(90deg, #4a4e60, #6b7088 30%, #3a3d4a); }
+#menu .rope { left: -4%; right: -4%; bottom: 14%; height: 5rem; border-bottom: .9rem solid #a3262b; border-radius: 0 0 50% 50%; z-index: 2; }
 
 /* Who's here */
 #menu footer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; }

@@ -2,6 +2,7 @@ import { h, byId, card, capital, drawing, connect, createTimer, clock } from "/s
 import { picture } from "./pictures.js";
 import { drawScene } from "./scenes.js";
 import { createDerby } from "/derby/tv.js";
+import { createMuseum } from "/museum/tv.js";
 import { createMenu } from "./menu.js";
 import { createVoteShow } from "./vote.js";
 import { wake, play, setDrone, toggleMute, setVolume } from "./sound.js";
@@ -38,7 +39,7 @@ let challengeStarted = 0;
 let lastTick = null;
 let pinWasAskedFor = false;
 
-const derby = createDerby($("derby"));
+const others = { derby: createDerby($("derby")), museum: createMuseum($("museum")) };
 const menu = createMenu($("menu"));
 const voteShow = createVoteShow({ stage: $("stage"), onProgress: () => { $("where").textContent = voteShow.progress(); } });
 
@@ -108,15 +109,19 @@ function receive(view) {
   if (view.phase !== "Lobby") {
     menu.stop();
   }
-  if (view.game === "derby") {
+  for (const [id, game] of Object.entries(others)) {
+    if (id !== view.game) {
+      game.stop();
+    }
+  }
+  if (view.game) {
     current = null;
     previousContent = previousPhase = "";
     voteShow.stop();
     setTimer(null);
-    derby.update(view);
+    others[view.game].update(view);
     return;
   }
-  derby.stop();
   if (view.phase === "Resume") {
     current = null;
     previousContent = "";

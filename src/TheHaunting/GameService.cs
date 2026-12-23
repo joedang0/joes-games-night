@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using TheHaunting.Derby;
 using TheHaunting.Game;
+using TheHaunting.Museum;
 
 namespace TheHaunting;
 
@@ -19,11 +20,13 @@ public class GameService : BackgroundService
 {
     private const string MurderId = "broadcast";
     private const string DerbyId = "derby";
+    private const string MuseumId = "museum";
 
     private static readonly MenuItem[] Menu =
     [
         new(MurderId, "The Last Broadcast", "Find the murderers before the show ends.", GameEngine.MinPlayers),
-        new(DerbyId, "The Derby", "Ridiculous races on ridiculous tracks.", DerbyEngine.MinPlayers)
+        new(DerbyId, "The Derby", "Ridiculous races on ridiculous tracks.", DerbyEngine.MinPlayers),
+        new(MuseumId, "The Museum of You", "Spot the truth. Fake the rest.", MuseumEngine.MinPlayers)
     ];
 
     private const int MaxWrongPins = 5;
@@ -47,6 +50,8 @@ public class GameService : BackgroundService
     private List<string> undo;
     /// <summary>Null unless the derby is being played. The players always belong to the lobby.</summary>
     private DerbyEngine? derby;
+    /// <summary>Null unless the museum is open.</summary>
+    private MuseumEngine? museum;
     private bool awaitingResume;
     private bool hostHasConnected;
     private int volume = 70;
@@ -76,6 +81,11 @@ public class GameService : BackgroundService
             {
                 derby = new DerbyEngine(savedDerby, () => engine.State.Players, new Random());
                 derby.Pause();
+            }
+            if (Load<MuseumState>("museum.json") is { } savedMuseum)
+            {
+                museum = new MuseumEngine(savedMuseum, () => engine.State.Players, history, new Random());
+                museum.Pause();
             }
         }
     }
@@ -225,13 +235,22 @@ public class GameService : BackgroundService
         {
             return NextInDerby(derby, expected);
         }
+        if (museum != null)
+        {
+            return NextInMuseum(museum, expected);
+        }
         if (expected != e.Step)
         {
             return null;
         }
         if (e.State.Phase == Phase.Lobby && e.State.GameChoice != MurderId)
         {
-            return e.State.GameChoice == DerbyId ? StartDerby(e) : "Choose a game first.";
+            return e.State.GameChoice switch
+            {
+                DerbyId => StartDerby(e),
+                MuseumId => StartMuseum(e),
+                _ => "Choose a game first."
+            };
         }
         var before = JsonSerializer.Serialize(e.State, Json);
         var error = e.Next();
@@ -266,9 +285,43 @@ public class GameService : BackgroundService
         return race.Next();
     }
 
+    private string? StartMuseum(GameEngine e)
+    {
+        if (e.State.Players.Count < MuseumEngine.MinPlayers)
+        {
+            return $"You need at least {MuseumEngine.MinPlayers} players.";
+        }
+        museum = MuseumEngine.Start(() => engine.State.Players, history, new Random());
+        undo.Clear();
+        return null;
+    }
+
+    private string? NextInMuseum(MuseumEngine visit, string expected)
+    {
+        if (expected != visit.Step)
+        {
+            return null;
+        }
+        var before = JsonSerializer.Serialize(visit.State, Json);
+        var error = visit.Next();
+        if (error == null)
+        {
+            undo.Add(before);
+            undo = undo.TakeLast(15).ToList();
+            Save("history.json", history);
+        }
+        return error;
+    }
+
+    public string? ChangeMuseum(string playerId, Func<MuseumEngine, Player, string?> change) => ChangePlayer(playerId, (_, player) => museum == null ? MuseumClosed : change(museum, player));
+
+    public string? ChangeMuseum(Func<MuseumEngine, string?> change) => Change(_ => museum == null ? MuseumClosed : change(museum));
+
+    private const string MuseumClosed = "The museum has closed.";
+
     public string? ChooseGame(string? gameId) => Change(e =>
     {
-        if (e.State.Phase != Phase.Lobby || derby != null)
+        if (e.State.Phase != Phase.Lobby || derby != null || museum != null)
         {
             return "Finish this game first.";
         }
@@ -286,6 +339,10 @@ public class GameService : BackgroundService
         {
             derby.TogglePause();
         }
+        else if (museum != null)
+        {
+            museum.TogglePause();
+        }
         else
         {
             e.TogglePause();
@@ -295,7 +352,11 @@ public class GameService : BackgroundService
 
     public string? AddTime(int seconds) => Change(e =>
     {
-        if (derby == null)
+        if (museum != null)
+        {
+            museum.AddTime(seconds);
+        }
+        else if (derby == null)
         {
             e.AddTime(seconds);
         }
@@ -325,6 +386,13 @@ public class GameService : BackgroundService
             derby.RestartClock();
             return null;
         }
+        if (museum != null)
+        {
+            museum.State = JsonSerializer.Deserialize<MuseumState>(undo[^1], Json)!;
+            undo.RemoveAt(undo.Count - 1);
+            museum.RestartClock();
+            return null;
+        }
         var earlier = JsonSerializer.Deserialize<GameState>(undo[^1], Json)!;
         undo.RemoveAt(undo.Count - 1);
         foreach (var player in earlier.Players)
@@ -342,9 +410,10 @@ public class GameService : BackgroundService
 
     public string? NewGame() => Change(e =>
     {
-        if (derby != null)
+        if (derby != null || museum != null)
         {
             derby = null;
+            museum = null;
             undo.Clear();
             e.State.GameChoice = null;
             return null;
@@ -366,7 +435,7 @@ public class GameService : BackgroundService
         e.RemovePlayer(playerId);
         if (inLobby)
         {
-            if (derby == null)
+            if (derby == null && museum == null)
             {
                 undo.Clear();
             }
@@ -395,6 +464,7 @@ public class GameService : BackgroundService
             }
             engine.State = new GameState();
             derby = null;
+            museum = null;
             undo.Clear();
             seatCodes.Clear();
             awaitingResume = false;
@@ -570,16 +640,18 @@ public class GameService : BackgroundService
         switch (connection.Screen)
         {
             case Screen.Host:
-                var hostView = derby != null ? new DerbyViews(derby).ForHost(connectedIds, undo.Count > 0) : WithMenu(views.ForHost(connectedIds, undo.Count > 0));
+                var hostView = derby != null ? new DerbyViews(derby).ForHost(connectedIds, undo.Count > 0)
+                    : museum != null ? new MuseumViews(museum).ForHost(connectedIds, undo.Count > 0)
+                    : WithMenu(views.ForHost(connectedIds, undo.Count > 0));
                 hostView["awaitingResume"] = awaitingResume;
                 hostView["volume"] = volume;
                 hostView["musicOff"] = musicOff;
                 return hostView;
             case Screen.Player:
                 var player = engine.Find(connection.PlayerId);
-                return player == null ? null : derby != null ? new DerbyViews(derby).ForPlayer(player) : WithMenu(views.ForPlayer(player));
+                return player == null ? null : derby != null ? new DerbyViews(derby).ForPlayer(player) : museum != null ? new MuseumViews(museum).ForPlayer(player) : WithMenu(views.ForPlayer(player));
             default:
-                var tvView = derby != null ? new DerbyViews(derby).Tv() : WithMenu(views.Tv());
+                var tvView = derby != null ? new DerbyViews(derby).Tv() : museum != null ? new MuseumViews(museum).Tv() : WithMenu(views.Tv());
                 tvView["joinUrl"] = JoinUrl;
                 tvView["volume"] = volume;
                 tvView["musicOff"] = musicOff;
@@ -617,6 +689,7 @@ public class GameService : BackgroundService
                 revealed = !awaitingResume && DateTime.UtcNow - changedAt >= RevealPause && engine.RevealNext();
                 revealed |= !awaitingResume && engine.TickBomb();
                 revealed |= !awaitingResume && derby?.Tick() == true;
+                revealed |= !awaitingResume && museum?.Tick() == true;
                 if (revealed)
                 {
                     SaveSession();
@@ -635,6 +708,7 @@ public class GameService : BackgroundService
     {
         Save("session.json", engine.State);
         Save("derby.json", derby?.State);
+        Save("museum.json", museum?.State);
         Save("undo.json", undo);
     }
 
