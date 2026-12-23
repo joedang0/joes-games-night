@@ -4,7 +4,7 @@ import { setMusic } from "/tv/music.js";
 import { countUp, fadeAway, pop } from "/shared/motion.js";
 import { createGallery, MYSTERY } from "./gallery.js";
 
-const LETTERS = "ABCDE";
+const LETTERS = "ABCDEFGHIJ";
 const FAKE_WORDS = ["Fake", "Forgery", "Nonsense", "Utter fib"];
 
 /** Draws the museum over the top of the normal TV page. Call update with every view, and stop when it's over. */
@@ -53,19 +53,22 @@ export function createMuseum(root) {
     coach.hidden = !view.tutorial?.tip;
     coach.replaceChildren(...view.tutorial?.tip ? [h("b", {}, "Practice"), h("span", {}, view.tutorial.tip)] : []);
     const { exhibit, statue } = view;
-    const latest = [["Perform", "Reveal"].includes(view.phase) ? "Guess" : view.phase, view.half, exhibit?.id, statue?.playerId].join();
+    const latest = [["Perform", "Duel", "Reveal"].includes(view.phase) ? "Guess" : view.phase, view.half, exhibit?.id, statue?.playerId].join();
     if (latest !== scene) {
       scene = latest;
       cards = new Map();
       excitedUntil = 0;
       fadeAway(panel);
       panel.replaceChildren(...[PANELS[view.phase]?.(view)].flat().filter(Boolean));
-      play({ Welcome: "gong", Writing: "bell", Perform: "whoosh", Guess: "toll", Scores: "fanfare", Statues: "toll", Finish: "cheer", PracticeOver: "fanfare" }[view.phase]);
+      play({ Welcome: "gong", Writing: "bell", Perform: "whoosh", Guess: "toll", Sketch: "bell", Duel: "warning", Heist: "powerDown", HeistReveal: "snap", Scores: "fanfare", Statues: "toll", Finish: "cheer", PracticeOver: "fanfare" }[view.phase]);
       if (view.phase === "Finish") {
         play("fanfare", 0.4);
       }
     }
     arrangeSheets();
+    if (view.heist) {
+      updateHeist(view.heist);
+    }
     if (exhibit) {
       updateLabels(exhibit);
       const pitch = panel.querySelector(".pitch");
@@ -73,7 +76,7 @@ export function createMuseum(root) {
         pitch.hidden = view.phase !== "Perform";
       }
     }
-    const mood = { Reveal: exhibit?.isRevealed ? "gallery" : "hush", Perform: "hush", Guess: exhibit?.isMystery ? "hush" : "gallery", Finish: "result" }[view.phase] ?? "gallery";
+    const mood = { Reveal: exhibit?.isRevealed ? "gallery" : "hush", Perform: "hush", Duel: "hush", Heist: "hush", HeistReveal: "hush", Guess: exhibit?.isMystery ? "hush" : "gallery", Finish: "result" }[view.phase] ?? "gallery";
     setMusic(view.musicOff || view.paused ? null : "museum", mood);
     frame ??= requestAnimationFrame(draw);
   }
@@ -81,7 +84,7 @@ export function createMuseum(root) {
   function arrangeSheets() {
     if (view.exhibit?.isMystery) {
       gallery.unmask(view.exhibit.isRevealed ? view.players.find(p => p.id === view.exhibit.playerId) : null);
-    } else if (view.exhibit) {
+    } else if (view.exhibit && view.phase !== "Sketch") {
       gallery.uncover(view.exhibit.playerId);
     }
     if (view.half === 2 || view.phase === "Scores") {
@@ -107,6 +110,59 @@ export function createMuseum(root) {
 
   const heading = exhibit => h("p", { class: "number" }, `Exhibit ${exhibit.number} of ${exhibit.total}${view.half === 2 ? ", double points" : ""}`);
 
+  const playerOf = id => view.players.find(p => p.id === id);
+  const faces = ids => ids.map(playerOf).filter(Boolean).map(face);
+
+  /** Two people, what each of them chose, and who thought they'd agree. */
+  function duelPanel({ exhibit }) {
+    const person = ({ id, name }) => h("div", { class: "person", "data-id": id }, playerOf(id) && face(playerOf(id)), h("h2", {}, name), h("div", { class: "choice" }, "?"));
+    const [one, two] = exhibit.pair.people;
+    return h("section", { class: "duel" }, heading(exhibit), h("h1", {}, exhibit.question),
+      h("div", { class: "pair" }, person(one), h("div", { class: "verdict" }, h("b", {}, "Will they agree?")), person(two)),
+      h("div", { class: "bets" }), h("div", { class: "points" }));
+  }
+
+  function updateDuel(exhibit) {
+    const { pair } = exhibit;
+    const section = panel.querySelector(".duel");
+    for (const { id, choice } of pair.people) {
+      const person = section.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (choice && !person.classList.contains("shown")) {
+        person.classList.add("shown");
+        const chosen = playerOf(choice);
+        person.querySelector(".choice").replaceChildren(...[chosen && face(chosen), h("span", {}, "says ", h("b", {}, pair.people.find(p => p.id === choice).name))].filter(Boolean));
+        play("slam");
+        play(exhibit.isRevealed ? "" : "drumroll", 2.4);
+      }
+    }
+    if (exhibit.isRevealed && !section.classList.contains("finished")) {
+      section.classList.add("finished", pair.isMatch ? "matched" : "clashed");
+      section.querySelector(".verdict b").textContent = pair.isMatch ? "They agree!" : "They don't agree!";
+      const bet = (text, ids, isRight) => h("div", { class: isRight ? "right" : "" }, h("p", {}, text), h("div", {}, ids.length ? faces(ids) : "Nobody"));
+      section.querySelector(".bets").replaceChildren(bet("Said they'd agree", pair.saidMatch, pair.isMatch), bet("Said they wouldn't", pair.saidClash, !pair.isMatch));
+      showPoints(section, exhibit);
+      play(pair.isMatch ? "fanfare" : "wrong", 0.3);
+      play("cheer", 0.4);
+      excitedUntil = performance.now() + 5000;
+    }
+  }
+
+  const showPoints = (section, exhibit) => section.querySelector(".points").replaceChildren(...exhibit.points.map((p, i) => h("span", { style: `--n: ${i}` }, `${p.name} `, h("b", {}, `+${p.amount}`))));
+
+  function updateHeist({ robberies }) {
+    const list = panel.querySelector(".robberies");
+    for (const robbery of robberies.slice(list.childElementCount)) {
+      const names = robbery.thiefIds.map(playerOf).filter(Boolean).map(p => p.name);
+      const target = playerOf(robbery.targetId);
+      const isBump = robbery.thiefIds.length > 1;
+      const thieves = names.length > 2 ? `${names.length} people` : names.length > 1 ? names.join(" and ") : names[0] ?? "Somebody";
+      const text = isBump ? `${thieves} ${names.length === 2 ? "both" : "all"} tried ${target.name}` : robbery.amount ? `${thieves} robbed ${target.name}` : `${thieves} robbed ${target.name}, who had nothing`;
+      list.append(h("li", { class: robbery.amount ? "success" : "bump" }, h("div", { class: "thieves" }, faces(robbery.thiefIds)), h("p", {}, text), h("b", {}, robbery.amount ? `+${robbery.amount}` : "0"), face(target)));
+      play(robbery.amount ? "whoosh" : "boing");
+      play(robbery.amount ? "pop" : "wrong", 0.35);
+    }
+  }
+
   /** One real answer, and everybody it could belong to. */
   function mysteryPanel({ exhibit }) {
     const suspects = exhibit.answers.map((answer, i) => {
@@ -121,6 +177,9 @@ export function createMuseum(root) {
   }
 
   function exhibitPanel({ exhibit }) {
+    if (exhibit.pair) {
+      return duelPanel(view);
+    }
     if (exhibit.isMystery) {
       return mysteryPanel(view);
     }
@@ -132,11 +191,18 @@ export function createMuseum(root) {
       cards.set(answer.id, card);
       return card;
     });
-    return h("section", { class: `exhibit ${exhibit.isDrawing ? "sketches sketching" : ""}` },
-      heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.question), h("div", { class: "labels" }, labels), h("p", { class: "pitch" }, exhibit.isDrawing ? `Explain your art, ${exhibit.name}!` : `Convince us, ${exhibit.name}!`), h("div", { class: "points" }));
+    return h("section", { class: `exhibit ${exhibit.isDrawing ? "sketches sketching" : ""} ${exhibit.isForgery ? "forgery" : ""} ${labels.length > 6 ? "crowded" : ""}` },
+      heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.isForgery ? `Which did ${exhibit.name} draw?` : exhibit.question), h("div", { class: "labels" }, labels), h("p", { class: "pitch" }, exhibit.isDrawing ? `Explain your art, ${exhibit.name}!` : `Convince us, ${exhibit.name}!`), h("div", { class: "points" }));
   }
 
   function updateLabels(exhibit) {
+    if (exhibit.pair) {
+      updateDuel(exhibit);
+      return;
+    }
+    if (view.phase === "Sketch") {
+      return;
+    }
     for (const answer of exhibit.answers) {
       const card = cards.get(answer.id);
       if (answer.isTrue === null || !card || card.classList.contains("shown")) {
@@ -154,7 +220,7 @@ export function createMuseum(root) {
         continue;
       }
       card.querySelector(".stamp").textContent = answer.isTrue ? "Genuine" : FAKE_WORDS[[...answer.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % FAKE_WORDS.length];
-      card.querySelector(".author").textContent = answer.isTrue ? "The real answer" : answer.authors.length ? `by ${answer.authors.join(" and ")}` : "by the museum";
+      card.querySelector(".author").textContent = answer.isTrue ? exhibit.isForgery ? `The real ${exhibit.name}` : "The real answer" : answer.authors.length ? `by ${answer.authors.join(" and ")}` : "by the museum";
       if (answer.isTrue) {
         play("crash");
         play("fanfare", 0.2);
@@ -173,7 +239,7 @@ export function createMuseum(root) {
     section?.classList.toggle("suspense", isLast);
     if (exhibit.isRevealed && !section.classList.contains("finished")) {
       section.classList.add("finished");
-      section.querySelector(".points").replaceChildren(...exhibit.points.map((p, i) => h("span", { style: `--n: ${i}` }, `${p.name} `, h("b", {}, `+${p.amount}`))));
+      showPoints(section, exhibit);
     }
   }
 
@@ -196,6 +262,13 @@ export function createMuseum(root) {
     Writing: v => v.tutorial ? h("section", { class: "welcome" }, h("p", {}, "Practice"), h("h1", {}, "Write your label")) : h("section", { class: "welcome" }, h("p", {}, v.half === 1 ? "The first collection" : "The second collection, for double points"), h("h1", {}, "Write your labels"),
       h("p", { class: "lead" }, "One truth about you. Two fakes about other people.")),
     Perform: exhibitPanel,
+    Duel: exhibitPanel,
+    Sketch: ({ exhibit }) => h("section", { class: "exhibit brief" }, heading(exhibit), h("h1", {}, `Everybody draw ${exhibit.name}!`),
+      h("div", { class: "clue" }, h("b", {}, "Do it from memory, on your phone"), h("p", {}, `${exhibit.name} is drawing a self-portrait. Can you spot the real one afterwards?`))),
+    Heist: v => [h("div", { class: "torch" }), h("section", { class: "heist" }, h("p", {}, "Who turned the lights off?"), h("h1", {}, "The Museum Heist"),
+      h("p", { class: "lead" }, `Choose someone to rob on your phone. It's ${v.loot} points, if you're there alone.`),
+      h("ol", {}, v.scores.map(s => h("li", {}, face(playerOf(s.id)), h("span", {}, s.name), h("b", {}, s.score.toLocaleString("en-GB"))))))],
+    HeistReveal: () => h("section", { class: "heist caught" }, h("h1", {}, "Caught on camera"), h("ol", { class: "robberies" })),
     Guess: exhibitPanel,
     Reveal: exhibitPanel,
     PracticeOver: v => h("section", { class: "welcome" }, h("p", {}, "That's how it works"), h("h1", {}, "You're ready"),
@@ -221,8 +294,8 @@ export function createMuseum(root) {
     }
     const { phase, exhibit, statue, scores } = view;
     gallery.draw({
-      shot: phase === "Finish" ? "star" : exhibit || statue ? "exhibit" : "hall",
-      playerId: exhibit?.isMystery ? MYSTERY : exhibit?.playerId ?? statue?.playerId ?? (phase === "Finish" ? scores[0].id : null),
+      shot: phase === "Finish" ? "star" : (exhibit && !exhibit.pair) || statue ? "exhibit" : "hall",
+      playerId: exhibit?.isMystery || phase === "Sketch" ? MYSTERY : exhibit?.playerId ?? statue?.playerId ?? (phase === "Finish" ? scores[0].id : null),
       clock: now / 1000, delta, isExcited: now < excitedUntil || phase === "Finish"
     });
   }

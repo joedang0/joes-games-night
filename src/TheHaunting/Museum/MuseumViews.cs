@@ -24,6 +24,20 @@ public class MuseumViews(MuseumEngine engine)
             view["guess"] = exhibit.Guesses.GetValueOrDefault(player.Id);
             view["yours"] = exhibit.Answers.FirstOrDefault(a => a.SuspectId == player.Id || !a.IsTrue && a.AuthorIds.Contains(player.Id))?.Id;
         }
+        if (State.Phase == MuseumPhase.Sketch)
+        {
+            view["isYou"] = engine.Current!.PlayerId == player.Id;
+            view["sent"] = engine.Current.Drafts.GetValueOrDefault(player.Id)?.Id;
+        }
+        if (State.Phase == MuseumPhase.Duel)
+        {
+            view["isYou"] = MuseumEngine.IsInPair(engine.Current!, player.Id);
+            view["choice"] = engine.Current!.Choices.GetValueOrDefault(player.Id);
+        }
+        if (State.Phase == MuseumPhase.Heist)
+        {
+            view["target"] = State.Targets.GetValueOrDefault(player.Id);
+        }
         return view;
     }
 
@@ -50,13 +64,16 @@ public class MuseumViews(MuseumEngine engine)
     private bool IsWaitingFor(Player player) => State.Phase switch
     {
         MuseumPhase.Writing => !engine.HasFinishedWriting(player.Id),
+        MuseumPhase.Sketch => !engine.Current!.Drafts.ContainsKey(player.Id),
+        MuseumPhase.Duel => !engine.Current!.Choices.ContainsKey(player.Id),
+        MuseumPhase.Heist => !State.Targets.ContainsKey(player.Id),
         MuseumPhase.Guess => engine.CanGuess(player.Id) && !engine.Current!.Guesses.ContainsKey(player.Id),
         _ => false
     };
 
     private Dictionary<string, object?> Public()
     {
-        var isWaitingPhase = State.Phase is MuseumPhase.Writing or MuseumPhase.Guess;
+        var isWaitingPhase = engine.HasTimer;
         var takingPart = State.Phase == MuseumPhase.Guess ? engine.Players.Where(p => engine.CanGuess(p.Id)).ToList() : engine.Players;
         return new Dictionary<string, object?>
         {
@@ -69,8 +86,10 @@ public class MuseumViews(MuseumEngine engine)
             ["timer"] = engine.HasTimer ? new { Seconds = engine.SecondsLeft, Paused = engine.IsPaused } : null,
             ["ready"] = isWaitingPhase ? new { Done = takingPart.Count(p => !IsWaitingFor(p)), Total = takingPart.Count } : null,
             ["readyIds"] = isWaitingPhase ? takingPart.Where(p => !IsWaitingFor(p)).Select(p => p.Id) : null,
-            ["exhibit"] = State.Phase is MuseumPhase.Perform or MuseumPhase.Guess or MuseumPhase.Reveal ? ExhibitView(engine.Current!) : null,
-            ["scores"] = State.Phase is MuseumPhase.Scores or MuseumPhase.Finish ? engine.Standings().Select(s => new { s.Player.Id, s.Player.Name, s.Score }) : null,
+            ["exhibit"] = State.Phase is MuseumPhase.Perform or MuseumPhase.Sketch or MuseumPhase.Duel or MuseumPhase.Guess or MuseumPhase.Reveal ? ExhibitView(engine.Current!) : null,
+            ["scores"] = State.Phase is MuseumPhase.Scores or MuseumPhase.Heist or MuseumPhase.Finish ? engine.Standings().Select(s => new { s.Player.Id, s.Player.Name, s.Score }) : null,
+            ["loot"] = MuseumEngine.Loot,
+            ["heist"] = State.Phase == MuseumPhase.HeistReveal ? new { Robberies = State.Robberies.Take(State.Shown).Where(r => engine.IsHere(r.TargetId)), IsOver = engine.IsHeistOver } : null,
             ["statue"] = State.Phase == MuseumPhase.Statues && State.Statues.Count > 0 ? State.Statues[Math.Min(State.Shown, State.Statues.Count) - 1] : null,
             ["prizes"] = State.Phase == MuseumPhase.Finish ? State.Prizes.Where(p => engine.IsHere(p.PlayerId)) : null
         };
@@ -79,7 +98,7 @@ public class MuseumViews(MuseumEngine engine)
     private object ExhibitView(Exhibit exhibit)
     {
         var shown = State.Phase == MuseumPhase.Reveal ? exhibit.RevealOrder.Take(State.Shown).ToList() : [];
-        var inHalf = State.Exhibits.Where(e => e.Half == State.Half && !e.IsSkipped && engine.IsHere(e.PlayerId) && (e.IsFinished || e.Drafts.Values.Any(a => a.IsTrue))).ToList();
+        var inHalf = State.Exhibits.Where(e => e.Half == State.Half && !e.IsSkipped && engine.IsHere(e.PlayerId) && (e.IsFinished || e.IsSpecial || e.Drafts.Values.Any(a => a.IsTrue))).ToList();
         var isAnonymous = exhibit.IsMystery && !engine.IsRevealed;
         return new
         {
@@ -87,6 +106,15 @@ public class MuseumViews(MuseumEngine engine)
             PlayerId = isAnonymous ? null : exhibit.PlayerId,
             Name = isAnonymous ? null : exhibit.Name,
             exhibit.IsMystery,
+            exhibit.IsForgery,
+            Pair = exhibit.PartnerId == null ? null : new
+            {
+                People = new[] { new { Id = exhibit.PlayerId, exhibit.Name }, new { Id = exhibit.PartnerId, Name = exhibit.PartnerName! } }
+                    .Select(p => new { p.Id, p.Name, Choice = shown.Contains(p.Id) ? exhibit.Choices[p.Id] : null }),
+                IsMatch = engine.IsRevealed ? MuseumEngine.DoTheyMatch(exhibit) : (bool?)null,
+                SaidMatch = engine.IsRevealed ? Bets(exhibit, MuseumEngine.Match) : null,
+                SaidClash = engine.IsRevealed ? Bets(exhibit, MuseumEngine.Clash) : null
+            },
             Clue = exhibit.IsMystery ? exhibit.Drafts.Values.FirstOrDefault()?.Text : null,
             Question = exhibit.Text,
             exhibit.IsDrawing,
@@ -109,11 +137,13 @@ public class MuseumViews(MuseumEngine engine)
         };
     }
 
+    private IEnumerable<string> Bets(Exhibit exhibit, string choice) => exhibit.Choices.Where(c => c.Value == choice && engine.IsHere(c.Key)).Select(c => c.Key);
+
     private static readonly string[] StillToCome =
     [
-        "Everyone goes on show twice, and writes two fakes each time",
+        "More to write, and everyone goes on show",
         "Mystery exhibits, where you guess whose answer it is",
-        "Dafter questions, some drawing and double points in the second half",
+        "Dafter questions, more drawing and double points in the second half",
         "A statue of each of you, based on the fakes people believed"
     ];
 
@@ -122,6 +152,12 @@ public class MuseumViews(MuseumEngine engine)
         MuseumPhase.Welcome => "Everything you need will appear on your phone. Points don't count in the practice.",
         MuseumPhase.Writing => "Look at your phone. If it's about you, tell the truth. If it's about someone else, make it up.",
         MuseumPhase.Perform => $"{engine.Current!.Name} reads out every answer as if it's true. The rest of you, ask awkward questions.",
+        MuseumPhase.Sketch => $"Everyone draws {engine.Current!.Name} on their phone. Only {engine.Current.Name}'s own drawing is the real one.",
+        MuseumPhase.Duel => "The two on show score if they pick the same person. Everyone else scores for guessing whether they will.",
+        MuseumPhase.Heist => $"Pick someone to rob on your phone. You get up to {MuseumEngine.Loot} points, but nothing if anyone else picks them too.",
+        MuseumPhase.HeistReveal => "In the real game, this can change who wins.",
+        MuseumPhase.Reveal when engine.Current!.PartnerId != null => "Matching scores for both of them. Betting right scores for you.",
+        MuseumPhase.Guess when engine.Current!.IsForgery => "Pick the one you think is the real self-portrait. You score if anybody falls for yours.",
         MuseumPhase.Guess => "Pick the answer you think is real on your phone. You can change your mind until the reveal.",
         MuseumPhase.Reveal when engine.IsRevealed => "You score for spotting the real one, and for each person your fake fools.",
         MuseumPhase.Reveal => "The faces show who fell for each fake.",
@@ -139,6 +175,12 @@ public class MuseumViews(MuseumEngine engine)
         MuseumPhase.Welcome => "Start writing",
         MuseumPhase.Writing => "Open the exhibits",
         MuseumPhase.Perform => "Start the guessing",
+        MuseumPhase.Sketch => "Hang the portraits",
+        MuseumPhase.Duel => "Reveal their answers",
+        MuseumPhase.Heist => "Turn the lights back on",
+        MuseumPhase.HeistReveal when !engine.IsHeistOver => "Skip to the end of the heist",
+        MuseumPhase.HeistReveal => State.IsPractice ? "Finish the practice" : "See the statues",
+        MuseumPhase.Reveal when !engine.IsRevealed && engine.Current!.PartnerId != null => "Skip to the result",
         MuseumPhase.Guess when engine.Current!.IsMystery => "Reveal who it is",
         MuseumPhase.Guess => "Reveal the answers",
         MuseumPhase.Reveal when !engine.IsRevealed && engine.Current!.IsMystery => "Skip to who it is",
@@ -168,12 +210,37 @@ public class MuseumViews(MuseumEngine engine)
             "Then we'll walk round and try to spot which label is real. You score for spotting the truth, and for every person your fakes fool."
         ],
         MuseumPhase.Writing when State.Half == 1 => ["Phones out. The first one is about you, so tell the truth.", "The other two are about other people. Write something everyone will believe."],
-        MuseumPhase.Writing => ["Second half, and everything is worth double.", "These haven't happened yet, so answer how you think you really would. A couple of you will be drawing."],
+        MuseumPhase.Writing => ["Second half, and everything is worth double.", State.Exhibits.Any(e => e.Half == 2 && e.IsDrawing && !e.IsForgery) ? "These haven't happened yet, so answer how you think you really would. A couple of you will be drawing." : "These haven't happened yet, so answer how you think you really would."],
         MuseumPhase.Perform when engine.Players.Any(p => p.Id == engine.Current!.PlayerId && p.IsPretend) =>
         [
             $"Our next exhibit: {engine.Current!.Name}, who isn't real.",
             "In a real game they'd read these out as if they're all true, so read them out yourself."
         ],
+        MuseumPhase.Sketch =>
+        [
+            $"There's a forger in the building. Everybody draws {engine.Current!.Name}, from memory.",
+            $"{engine.Current.Name}, draw yourself. You've got {(int)(State.Limit ?? 0)} seconds, and no names or writing."
+        ],
+        MuseumPhase.Duel =>
+        [
+            $"It's a double act: {engine.Current!.Name} and {engine.Current.PartnerName}. Stand up, and no conferring.",
+            engine.Current.Text,
+            "You two, choose in secret on your phones. You each score if you agree.",
+            "Everyone else, bet on whether they'll match."
+        ],
+        MuseumPhase.Heist =>
+        [
+            "Somebody has turned the lights out, and the points are unguarded.",
+            $"On your phone, choose one person to rob. If you're the only one there, you steal {MuseumEngine.Loot} points.",
+            "If anyone else picks the same person, you bump into each other and get nothing."
+        ],
+        MuseumPhase.HeistReveal when !engine.IsHeistOver => ["The lights are back on. Let's see who had their hand in whose pocket."],
+        MuseumPhase.HeistReveal when State.IsPractice => ["In the real game, this happens once, just before the end."],
+        MuseumPhase.HeistReveal => ["That's everyone. Check your wallets.", "Now, the museum has something to show you."],
+        MuseumPhase.Guess when engine.Current!.IsForgery => [$"One of these is {engine.Current.Name}'s own self-portrait. The rest are forgeries.", $"Which is the real one? {engine.Current.Name}, say nothing."],
+        MuseumPhase.Reveal when engine.Current!.PartnerId != null => engine.IsRevealed
+            ? [MuseumEngine.DoTheyMatch(engine.Current) ? "They agree! That's points for both of them." : "They don't agree. Discuss it at home."]
+            : ["No going back now. Watch the TV."],
         MuseumPhase.Perform =>
         [
             $"Our next exhibit: {engine.Current!.Name}.",

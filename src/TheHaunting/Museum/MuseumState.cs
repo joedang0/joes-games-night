@@ -1,6 +1,6 @@
 namespace TheHaunting.Museum;
 
-public enum MuseumPhase { Welcome, Writing, Perform, Guess, Reveal, Scores, Statues, Finish, PracticeOver }
+public enum MuseumPhase { Welcome, Writing, Perform, Sketch, Duel, Guess, Reveal, Scores, Heist, HeistReveal, Statues, Finish, PracticeOver }
 
 /// <summary>Everything about the museum that is saved. The players themselves belong to the lobby.</summary>
 public class MuseumState
@@ -13,8 +13,12 @@ public class MuseumState
     /// <summary>Both halves, in the order they're shown.</summary>
     public List<Exhibit> Exhibits { get; set; } = [];
     public string? CurrentId { get; set; }
-    /// <summary>How many answers have been revealed, or which statue the tour has got to.</summary>
+    /// <summary>How many answers or robberies have been revealed, or which statue the tour has got to.</summary>
     public int Shown { get; set; }
+    /// <summary>Who each thief has decided to rob, by thief id.</summary>
+    public Dictionary<string, string> Targets { get; set; } = [];
+    /// <summary>How the robberies went, in the order the TV shows them. Empty until the lights come back on.</summary>
+    public List<Robbery> Robberies { get; set; } = [];
     public List<Statue> Statues { get; set; } = [];
     public List<Prize> Prizes { get; set; } = [];
 
@@ -37,6 +41,13 @@ public class Exhibit
     public bool IsDrawing { get; set; }
     /// <summary>A real answer with no name on it. Its Answers are the people it could be.</summary>
     public bool IsMystery { get; set; }
+    /// <summary>Everybody draws the same person, live, and one of the drawings is a self-portrait.</summary>
+    public bool IsForgery { get; set; }
+    /// <summary>The other half of a double act. Null for everything else.</summary>
+    public string? PartnerId { get; set; }
+    public string? PartnerName { get; set; }
+    /// <summary>In a double act, who each of the pair chose. From everyone else, whether they'd match.</summary>
+    public Dictionary<string, string> Choices { get; set; } = [];
     public List<string> Stock { get; set; } = [];
     public List<string> Fakers { get; set; } = [];
     /// <summary>What's been handed in so far, by player id.</summary>
@@ -47,6 +58,8 @@ public class Exhibit
     public Dictionary<string, string> Guesses { get; set; } = [];
     /// <summary>The order the TV gives them away. The real one is always last.</summary>
     public List<string> RevealOrder { get; set; } = [];
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsSpecial => IsForgery || PartnerId != null;
     public bool IsFinished { get; set; }
     public bool IsSkipped { get; set; }
 }
@@ -62,6 +75,9 @@ public class Answer
     public string? Text { get; set; }
     public List<List<int>>? Strokes { get; set; }
 }
+
+/// <param name="Amount">Nothing if more than one of them turned up.</param>
+public record Robbery(string TargetId, List<string> ThiefIds, int Amount);
 
 public record Fact(string Question, string? Text, List<List<int>>? Strokes);
 

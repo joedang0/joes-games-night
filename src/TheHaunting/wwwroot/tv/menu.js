@@ -2,6 +2,7 @@ import { h, card, illustration, title } from "/shared/common.js";
 import { rider } from "/derby/riders.js";
 import { play } from "./sound.js";
 import { setMusic } from "./music.js";
+import { createLogan } from "./logan.js";
 
 const SEATS = 10;
 const CURTAIN_MS = 750;
@@ -26,6 +27,7 @@ export function createMenu(root) {
   let isWelcoming = false;
   const curtain = h("div", { class: "curtain", "aria-hidden": "true" }, h("i", {}), h("i", {}));
   root.after(curtain);
+  const logan = createLogan(root);
 
   function build() {
     const bulbs = side => h("div", { class: `bulbs ${side}` }, Array.from({ length: 32 }, () => h("i", {})));
@@ -57,6 +59,7 @@ export function createMenu(root) {
       build();
       root.hidden = false;
       openCurtain(true);
+      logan.arrive();
       clearInterval(suspectTimer);
       suspectTimer = setInterval(nextSuspect, 2800);
     }
@@ -177,6 +180,7 @@ export function createMenu(root) {
     }
     view = null;
     queue.length = 0;
+    logan.leave();
     clearInterval(suspectTimer);
     setMusic(null);
     play("curtain");

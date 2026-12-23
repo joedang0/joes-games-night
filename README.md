@@ -50,7 +50,7 @@ The TV screen opens by itself. Press Alt+F4 to stop the game, or close it from t
 3. The host picks a game on the tablet. It shows what to read aloud, and one big button moves things on.
 4. To change game, choose **Quit to the main menu** from Options. Nobody has to join again.
 
-**First time playing?** Pick a game on the tablet and choose its practice underneath: a practice round, a practice race or a practice exhibit. Each one explains itself on the TV and phones, and nothing counts.
+**First time playing?** Pick a game on the tablet and choose its practice underneath: a practice round, a practice race or a practice visit. Each one explains itself on the TV and phones, and nothing counts.
 
 You can run a practice before anyone has joined, to show people how a game works. Made-up players fill the empty seats, then leave when it ends. They never appear in a real game.
 
@@ -100,10 +100,18 @@ You score 100 for spotting the truth and 50 for each person your fake fools. The
 
 With 4 or more players, each half also has a **mystery exhibit**: a real answer with no name on it, and everyone guesses whose it is. Whoever wrote it is told in secret, and picks somebody else so nobody suspects them. It scores the same way.
 
-There are 150 questions, and none come back until the rest have been used.
+Three special rounds take the place of some ordinary exhibits:
+
+- **The Forgery:** everybody draws the same person from memory, while that person draws themselves. Then you all guess which is the real self-portrait. It scores like any other exhibit.
+- **The Double Act** (4 or more players): two people secretly answer a question such as "Who would last longer on a desert island?". They score 100 each if they agree, and everyone else scores 100 for guessing whether they will. The second half doubles this too.
+- **The Museum Heist:** just before the statues, everyone secretly picks someone to rob of 300 points. If two or more people pick the same person, they bump into each other and get nothing.
+
+Every game ends with the heist. With 8 or more players you also get one of each of the others, and smaller groups get one, taking turns from game to game.
+
+There are 150 questions and 28 for the double act, and none come back until the rest have been used.
 
 - **Take down** removes anything you'd rather not have on the TV. You see every answer before the room does.
-- **Skip this exhibit** moves on without scoring.
+- **Skip this exhibit** (or **Skip the heist**) moves on without scoring.
 - **Show secrets** shows who wrote what, and which answer is real.
 
 ## Good to know

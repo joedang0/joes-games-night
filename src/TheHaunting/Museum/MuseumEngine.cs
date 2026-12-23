@@ -9,11 +9,23 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     public const int MaxLetters = 70;
     /// <summary>With fewer, there would hardly be anyone left to suspect.</summary>
     public const int MinPlayersForMystery = 4;
+    /// <summary>A double act needs people left over to bet on it.</summary>
+    public const int MinPlayersForDoubleAct = 4;
+    /// <summary>From here up there are enough ordinary exhibits to swap some for both special rounds.</summary>
+    public const int MinPlayersForBothSpecials = 8;
+    public const int Loot = 300;
+    public const string Match = "match";
+    public const string Clash = "clash";
     private const int FakesEach = 2;
 
     private const double WritingSeconds = 180;
     private const double GuessSeconds = 30;
     private const double MysterySeconds = 40;
+    private const double SketchSeconds = 45;
+    private const double ForgerySeconds = 45;
+    private const double DuelSeconds = 30;
+    private const double HeistSeconds = 30;
+    private const double RobberySeconds = 3.5;
     private const double StatueSeconds = 11;
 
     private readonly Func<DateTime> now = clock ?? (() => DateTime.UtcNow);
@@ -21,7 +33,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     public MuseumState State { get; set; } = state;
     public IReadOnlyList<Player> Players => roster();
     public Exhibit? Current => State.Exhibits.FirstOrDefault(e => e.Id == State.CurrentId);
-    public string Step => $"{State.Phase}:{State.Half}:{State.CurrentId}:{(State.Phase == MuseumPhase.Statues ? State.Shown : IsRevealed)}";
+    public string Step => $"{State.Phase}:{State.Half}:{State.CurrentId}:{(State.Phase == MuseumPhase.Statues ? State.Shown : IsRevealed || IsHeistOver)}";
 
     public static MuseumEngine Start(Func<IReadOnlyList<Player>> roster, GameHistory history, Random random, Func<DateTime>? clock = null, bool isPractice = false)
     {
@@ -39,6 +51,11 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             case MuseumPhase.Welcome when State.IsPractice: BeginPractice(); break;
             case MuseumPhase.Welcome: BeginWriting(1); break;
             case MuseumPhase.Writing: return OpenExhibits();
+            case MuseumPhase.Sketch: return HangPortraits();
+            case MuseumPhase.Duel: return BeginDuelReveal();
+            case MuseumPhase.Heist: BeginHeistReveal(); break;
+            case MuseumPhase.HeistReveal when !IsHeistOver: ShowRobbery(State.Robberies.Count); break;
+            case MuseumPhase.HeistReveal: FinishHeist(); break;
             case MuseumPhase.Perform: Enter(MuseumPhase.Guess, GuessSeconds); break;
             case MuseumPhase.Guess: BeginReveal(); break;
             case MuseumPhase.Reveal when !IsRevealed: FinishReveal(); break;
@@ -72,6 +89,11 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             RevealOne();
             return true;
         }
+        if (State.Phase == MuseumPhase.HeistReveal && !IsHeistOver)
+        {
+            ShowRobbery(State.Shown + 1);
+            return true;
+        }
         return false;
     }
 
@@ -88,7 +110,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
 
     public double Elapsed => State.Elapsed + (State.RunningSince is { } since ? (now() - since).TotalSeconds : 0);
 
-    public bool HasTimer => State.Phase is MuseumPhase.Writing or MuseumPhase.Guess;
+    public bool HasTimer => State.Phase is MuseumPhase.Writing or MuseumPhase.Sketch or MuseumPhase.Duel or MuseumPhase.Guess or MuseumPhase.Heist;
 
     public double SecondsLeft => Math.Max(0, (State.Limit ?? 0) - Elapsed);
 
@@ -139,6 +161,11 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             State.Exhibits.Add(MakeExhibit(people[i], 1, history.Pick(Questions.Facts, q => "museum:" + q.Text, used, random), false,
                 fakers.Where((_, n) => n % starCount == i).Select(p => p.Id)));
         }
+        State.Exhibits.Add(MakeForgery(people[^1], 1));
+        if (people.Length >= MinPlayersForDoubleAct)
+        {
+            State.Exhibits.Add(MakeDoubleAct(people[^2], people[^3], 1, used));
+        }
         MarkUsed(used);
         Enter(MuseumPhase.Writing, WritingSeconds);
     }
@@ -176,10 +203,17 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         var stars = Players.ToArray();
         random.Shuffle(stars);
         var used = new List<string>();
-        var sketches = half == 1 || stars.Length < 4 ? 0 : 2;
+        var special = MakeSpecial(half, stars, used);
+        // Bigger groups have plenty of ordinary exhibits, so the special one replaces theirs.
+        List<string?> excused = special == null || stars.Length < 6 && !special.IsForgery ? [] : [special.PlayerId, special.PartnerId];
+        var sketches = half == 1 || stars.Length < 4 || special?.IsForgery == true ? 0 : 2;
         for (var i = 0; i < stars.Length; i++)
         {
-            var isDrawing = i < sketches;
+            if (excused.Contains(stars[i].Id))
+            {
+                continue;
+            }
+            var isDrawing = sketches-- > 0;
             var pool = isDrawing ? Questions.Sketches : half == 1 ? Questions.Facts : Questions.WhatIfs;
             var question = history.Pick(pool, q => "museum:" + q.Text, used, random);
             State.Exhibits.Add(MakeExhibit(stars[i], half, question, isDrawing, Enumerable.Range(1, FakesEach).Select(n => stars[(i + n) % stars.Length].Id)));
@@ -202,12 +236,44 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         {
             State.Exhibits.Insert(State.Exhibits.Count - newOnes.Length / 2, mystery);
         }
+        if (special != null)
+        {
+            State.Exhibits.Insert(State.Exhibits.Count - newOnes.Length / 4, special);
+        }
         Enter(MuseumPhase.Writing, WritingSeconds);
     }
 
+    /// <summary>A double act or a forgery. Big groups get one in each half, and everyone else takes turns between them from one game to the next.</summary>
+    private Exhibit? MakeSpecial(int half, Player[] stars, List<string> used)
+    {
+        var hasBoth = stars.Length >= MinPlayersForBothSpecials;
+        if (half == 1 && !hasBoth)
+        {
+            return null;
+        }
+        string[] kinds = stars.Length < MinPlayersForDoubleAct || hasBoth && half == 2 ? ["forgery"] : hasBoth ? ["double"] : ["forgery", "double"];
+        // Whoever had a special turn in the first half has an ordinary one in the second.
+        var fresh = stars.Where(s => State.Exhibits.All(e => !e.IsSpecial || e.PlayerId != s.Id && e.PartnerId != s.Id)).ToList();
+        var star = fresh[0];
+        if (history.Pick(kinds, k => "museum-round:" + k, used, random) == "forgery")
+        {
+            return MakeForgery(star, half);
+        }
+        return MakeDoubleAct(star, stars[(Array.IndexOf(stars, star) + stars.Length / 2) % stars.Length], half, used);
+    }
+
+    private static Exhibit MakeForgery(Player star, int half) =>
+        new() { Id = GameState.NewId(), PlayerId = star.Id, Name = star.Name, Half = half, Text = $"What does {star.Name} look like?", IsDrawing = true, IsForgery = true };
+
+    private Exhibit MakeDoubleAct(Player star, Player partner, int half, List<string> used) => new()
+    {
+        Id = GameState.NewId(), PlayerId = star.Id, Name = star.Name, PartnerId = partner.Id, PartnerName = partner.Name, Half = half,
+        Text = history.Pick(Questions.Pairs, q => "museum:" + q, used, random)
+    };
+
     /// <summary>What one player has been asked to write: the truth about themselves first, then their fakes, then possibly a secret.</summary>
     public IEnumerable<Exhibit> TasksFor(string playerId) => State.Exhibits
-        .Where(e => e.Half == State.Half && IsHere(e.PlayerId) && (e.PlayerId == playerId || e.Fakers.Contains(playerId)))
+        .Where(e => e.Half == State.Half && !e.IsSpecial && IsHere(e.PlayerId) && (e.PlayerId == playerId || e.Fakers.Contains(playerId)))
         .OrderBy(e => e.IsMystery ? 2 : e.PlayerId == playerId ? 0 : 1);
 
     public bool IsHere(string playerId) => Players.Any(p => p.Id == playerId);
@@ -223,7 +289,19 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     }
 
     public string? SubmitDrawing(Player player, string exhibitId, List<List<int>> strokes) =>
-        Challenges.IsValidDrawing(strokes) ? Submit(player, exhibitId, true, new Answer { Strokes = strokes }) : "That drawing is too complicated. Try something simpler.";
+        !Challenges.IsValidDrawing(strokes) ? "That drawing is too complicated. Try something simpler."
+        : State.Phase == MuseumPhase.Sketch ? SubmitPortrait(player, exhibitId, strokes)
+        : Submit(player, exhibitId, true, new Answer { Strokes = strokes });
+
+    private string? SubmitPortrait(Player player, string exhibitId, List<List<int>> strokes)
+    {
+        if (Current!.Id != exhibitId)
+        {
+            return "Too late, that one has gone.";
+        }
+        Current.Drafts[player.Id] = new Answer { Id = GameState.NewId(), IsTrue = player.Id == Current.PlayerId, AuthorIds = [player.Id], Strokes = strokes };
+        return null;
+    }
 
     private string? Submit(Player player, string exhibitId, bool isDrawing, Answer answer)
     {
@@ -260,7 +338,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         }
         var (author, answer) = exhibit.Drafts.First(d => d.Value.Id == answerId);
         exhibit.Drafts.Remove(author);
-        if (State.Phase == MuseumPhase.Writing)
+        if (State.Phase == MuseumPhase.Writing || State.Phase == MuseumPhase.Sketch && exhibit == Current)
         {
             return null;
         }
@@ -279,7 +357,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
 
     private string? OpenExhibits()
     {
-        if (State.Exhibits.All(e => e.Half != State.Half || !CanShow(e)))
+        if (State.Exhibits.All(e => e.Half != State.Half || e.IsSpecial || !CanShow(e)))
         {
             return "Nobody has written enough yet.";
         }
@@ -288,7 +366,10 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     }
 
     private bool CanShow(Exhibit exhibit) => !exhibit.IsSkipped && !exhibit.IsFinished && IsHere(exhibit.PlayerId)
-        && exhibit.Drafts.Values.Any(a => a.IsTrue) && (exhibit.IsMystery ? Players.Count >= MinPlayersForMystery : exhibit.Stock.Count > 0 || exhibit.Drafts.Count > 1);
+        && (exhibit.IsForgery ? Players.Count >= MinPlayers : exhibit.PartnerId is { } partner ? IsHere(partner) && Players.Count >= MinPlayersForDoubleAct : HasEnough(exhibit));
+
+    private bool HasEnough(Exhibit exhibit) =>
+        exhibit.Drafts.Values.Any(a => a.IsTrue) && (exhibit.IsMystery ? Players.Count >= MinPlayersForMystery : exhibit.Stock.Count > 0 || exhibit.Drafts.Count > 1);
 
     private void ShowNextExhibit()
     {
@@ -297,22 +378,23 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         if (next == null)
         {
             State.CurrentId = null;
-            if (State.IsPractice)
-            {
-                Enter(MuseumPhase.PracticeOver, null);
-            }
-            else if (State.Half == 1)
+            if (State.Half == 1 && !State.IsPractice)
             {
                 Enter(MuseumPhase.Scores, null);
             }
             else
             {
-                BeginStatues();
+                Enter(MuseumPhase.Heist, HeistSeconds);
             }
             return;
         }
-        Hang(next);
         State.CurrentId = next.Id;
+        if (next.IsSpecial)
+        {
+            Enter(next.IsForgery ? MuseumPhase.Sketch : MuseumPhase.Duel, next.IsForgery ? SketchSeconds : DuelSeconds);
+            return;
+        }
+        Hang(next);
         if (next.IsMystery)
         {
             Enter(MuseumPhase.Guess, MysterySeconds);
@@ -357,6 +439,115 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         exhibit.Answers = [.. shuffled];
     }
 
+    // ---------- The forgery ----------
+
+    private string? HangPortraits()
+    {
+        var exhibit = Current!;
+        if (!exhibit.Drafts.Values.Any(a => a.IsTrue))
+        {
+            return $"{exhibit.Name} hasn't sent a self-portrait yet. Wait for them, or skip this exhibit.";
+        }
+        if (exhibit.Drafts.Count < 3)
+        {
+            return "There aren't enough portraits yet. Wait for some more, or skip this exhibit.";
+        }
+        var portraits = exhibit.Drafts.Values.ToArray();
+        random.Shuffle(portraits);
+        exhibit.Answers = [.. portraits];
+        Enter(MuseumPhase.Guess, ForgerySeconds);
+        return null;
+    }
+
+    // ---------- The double act ----------
+
+    public static bool IsInPair(Exhibit exhibit, string playerId) => exhibit.PartnerId != null && (exhibit.PlayerId == playerId || exhibit.PartnerId == playerId);
+
+    public static bool DoTheyMatch(Exhibit exhibit) => exhibit.Choices.GetValueOrDefault(exhibit.PlayerId) == exhibit.Choices.GetValueOrDefault(exhibit.PartnerId!);
+
+    /// <summary>The pair each choose one of themselves. Everybody else says whether they'll match.</summary>
+    public string? Choose(Player player, string choice)
+    {
+        if (State.Phase != MuseumPhase.Duel || !IsHere(player.Id))
+        {
+            return "Too late, the bets are closed.";
+        }
+        var isAllowed = IsInPair(Current!, player.Id) ? IsInPair(Current!, choice) : choice is Match or Clash;
+        if (!isAllowed)
+        {
+            return "You can't pick that.";
+        }
+        Current!.Choices[player.Id] = choice;
+        return null;
+    }
+
+    private string? BeginDuelReveal()
+    {
+        var exhibit = Current!;
+        string?[] missing = [exhibit.Choices.ContainsKey(exhibit.PlayerId) ? null : exhibit.Name, exhibit.Choices.ContainsKey(exhibit.PartnerId!) ? null : exhibit.PartnerName];
+        if (missing.Any(m => m != null))
+        {
+            return $"Still waiting for {string.Join(" and ", missing.OfType<string>())}. Wait for them, or skip this exhibit.";
+        }
+        exhibit.RevealOrder = [exhibit.PlayerId, exhibit.PartnerId!];
+        State.Shown = 0;
+        Enter(MuseumPhase.Reveal, 2.5);
+        return null;
+    }
+
+    // ---------- The heist ----------
+
+    public string? Rob(Player player, string targetId)
+    {
+        if (State.Phase != MuseumPhase.Heist || !IsHere(player.Id))
+        {
+            return "Too late, the lights are back on.";
+        }
+        if (targetId == player.Id || !IsHere(targetId))
+        {
+            return "You can't rob that person.";
+        }
+        State.Targets[player.Id] = targetId;
+        return null;
+    }
+
+    public bool IsHeistOver => State.Phase == MuseumPhase.HeistReveal && State.Shown >= State.Robberies.Count;
+
+    private void BeginHeistReveal()
+    {
+        var scores = Standings().ToDictionary(s => s.Player.Id, s => s.Score);
+        // The person with the most to lose goes last.
+        State.Robberies = State.Targets.Where(t => IsHere(t.Key) && IsHere(t.Value)).GroupBy(t => t.Value, t => t.Key)
+            .OrderBy(g => scores[g.Key]).ThenBy(_ => random.Next())
+            .Select(g => new Robbery(g.Key, [.. g], g.Count() == 1 ? Math.Min(Loot, scores[g.Key]) : 0)).ToList();
+        if (State.Robberies.Count == 0)
+        {
+            FinishHeist();
+            return;
+        }
+        ShowRobbery(0);
+    }
+
+    private void FinishHeist()
+    {
+        if (State.IsPractice)
+        {
+            Enter(MuseumPhase.PracticeOver, null);
+        }
+        else
+        {
+            BeginStatues();
+        }
+    }
+
+    private void ShowRobbery(int shown)
+    {
+        State.Shown = shown;
+        Enter(MuseumPhase.HeistReveal, IsRobberyLeft(shown) ? RobberySeconds : null);
+    }
+
+    private bool IsRobberyLeft(int shown) => shown < State.Robberies.Count;
+
     /// <summary>In a mystery the star guesses too, because sitting it out would give them away.</summary>
     public bool CanGuess(string playerId) => Current is { } exhibit && (exhibit.IsMystery || exhibit.PlayerId != playerId) && IsHere(playerId);
 
@@ -377,7 +568,13 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
 
     public string? Skip()
     {
-        if (State.Phase is not (MuseumPhase.Perform or MuseumPhase.Guess))
+        if (State.Phase == MuseumPhase.Heist)
+        {
+            State.Targets.Clear();
+            FinishHeist();
+            return null;
+        }
+        if (State.Phase is not (MuseumPhase.Perform or MuseumPhase.Sketch or MuseumPhase.Duel or MuseumPhase.Guess))
         {
             return "There's nothing to skip.";
         }
@@ -408,9 +605,14 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             FinishReveal();
             return;
         }
-        var hadBelievers = Believers(Current!, Current!.RevealOrder[State.Shown - 1]).Count > 0;
+        if (Current!.PartnerId != null)
+        {
+            Enter(MuseumPhase.Reveal, 4.5);
+            return;
+        }
+        var hadBelievers = Believers(Current, Current.RevealOrder[State.Shown - 1]).Count > 0;
         var isTruthNext = State.Shown == Current.RevealOrder.Count - 1;
-        Enter(MuseumPhase.Reveal, isTruthNext ? 5.5 : Current.IsMystery ? hadBelievers ? 2.5 : 0.9 : hadBelievers ? 4.5 : 3);
+        Enter(MuseumPhase.Reveal, isTruthNext ? 5.5 : Current.IsMystery || Current.IsForgery ? hadBelievers ? 2.5 : 0.9 : hadBelievers ? 4.5 : 3);
     }
 
     private void FinishReveal()
@@ -427,6 +629,19 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     {
         var points = new Dictionary<string, int>();
         void Give(string playerId, int amount) => points[playerId] = points.GetValueOrDefault(playerId) + amount * exhibit.Half;
+        if (exhibit.PartnerId != null)
+        {
+            // The pair want to match, and everyone else wants to be right about them.
+            var isMatch = DoTheyMatch(exhibit);
+            foreach (var (chooser, choice) in exhibit.Choices)
+            {
+                if (IsInPair(exhibit, chooser) ? isMatch : choice == (isMatch ? Match : Clash))
+                {
+                    Give(chooser, 100);
+                }
+            }
+            return points;
+        }
         var truth = exhibit.Answers.First(a => a.IsTrue);
         foreach (var (guesser, answerId) in exhibit.Guesses)
         {
@@ -455,6 +670,11 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     public List<(Player Player, int Score)> Standings()
     {
         var totals = State.Exhibits.Where(e => e.IsFinished).SelectMany(Points).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value));
+        foreach (var robbery in State.Robberies.Where(r => r.Amount > 0))
+        {
+            totals[robbery.TargetId] = totals.GetValueOrDefault(robbery.TargetId) - robbery.Amount;
+            totals[robbery.ThiefIds[0]] = totals.GetValueOrDefault(robbery.ThiefIds[0]) + robbery.Amount;
+        }
         return Players.Select(p => (p, totals.GetValueOrDefault(p.Id))).OrderByDescending(x => x.Item2)
             .ThenByDescending(x => State.Exhibits.Count(e => e.IsFinished && e.Guesses.TryGetValue(x.p.Id, out var guess) && e.Answers.Any(a => a.Id == guess && a.IsTrue))).ToList();
     }
@@ -491,7 +711,8 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
 
     private List<Prize> GivePrizes()
     {
-        var finished = State.Exhibits.Where(e => e.IsFinished).ToList();
+        var finished = State.Exhibits.Where(e => e.IsFinished && e.PartnerId == null).ToList();
+        int Stolen(string id) => State.Robberies.Where(r => r.ThiefIds.Contains(id)).Sum(r => r.Amount);
         int Fooled(string id) => finished.Sum(e => e.Answers.Where(a => !a.IsTrue && a.AuthorIds.Contains(id)).Sum(a => Believers(e, a.Id).Count));
         int Right(string id) => finished.Count(e => e.Guesses.TryGetValue(id, out var g) && e.Answers.Any(a => a.Id == g && a.IsTrue));
         int Wrong(string id) => finished.Count(e => e.PlayerId != id && e.Guesses.ContainsKey(id)) - Right(id);
@@ -501,6 +722,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         [
             (Fooled, "Best Forger", n => $"fooled people {Times(n)}"),
             (Right, "Head of Research", n => $"spotted the truth {Times(n)}"),
+            (Stolen, "Cat Burglar", n => $"made off with {n} points"),
             (Wrong, "Will Believe Anything", n => $"fell for a fake {Times(n)}"),
             (MissedBy, "Total Mystery", n => $"baffled people {Times(n)}"),
             (KnownBy, "Open Book", n => $"was guessed right {Times(n)}")

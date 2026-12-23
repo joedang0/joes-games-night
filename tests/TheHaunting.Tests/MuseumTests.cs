@@ -43,7 +43,7 @@ public class MuseumTests
     /// <summary>Past any mystery, and past the performance.</summary>
     private static void ToGuess(MuseumEngine museum)
     {
-        if (museum.Current!.IsMystery)
+        while (museum.Current!.IsMystery || museum.Current.IsSpecial)
         {
             museum.Skip();
         }
@@ -52,11 +52,202 @@ public class MuseumTests
         Assert.Equal(MuseumPhase.Guess, museum.State.Phase);
     }
 
+    /// <summary>Everybody does their bit in a forgery, a double act or the heist.</summary>
+    private void PlaySpecial(MuseumEngine museum)
+    {
+        for (var i = 0; i < players.Count; i++)
+        {
+            var player = players[i];
+            var error = museum.State.Phase switch
+            {
+                MuseumPhase.Sketch => museum.SubmitDrawing(player, museum.Current!.Id, Doodle),
+                MuseumPhase.Duel => museum.Choose(player, MuseumEngine.IsInPair(museum.Current!, player.Id) ? museum.Current!.PlayerId : i % 2 == 0 ? MuseumEngine.Match : MuseumEngine.Clash),
+                MuseumPhase.Heist => museum.Rob(player, players[(i + 1) % players.Count].Id),
+                // One lucky player gets everything right.
+                MuseumPhase.Guess when i == 0 && museum.CanGuess(player.Id) && museum.Current!.PlayerId != player.Id => museum.Guess(player, Truth(museum.Current).Id),
+                _ => null
+            };
+            Assert.Null(error);
+        }
+    }
+
+    /// <summary>Plays on until a round of this kind starts.</summary>
+    private MuseumEngine At(MuseumPhase phase, int count)
+    {
+        var museum = Start(count);
+        // Only one of the two in a small group, so make sure it's the one we want.
+        history.Uses["museum-round:" + (phase == MuseumPhase.Duel ? "forgery" : "double")] = 1;
+        for (var i = 0; i < 300 && museum.State.Phase != phase; i++)
+        {
+            if (museum.State.Phase == MuseumPhase.Writing)
+            {
+                WriteAll(museum);
+            }
+            PlaySpecial(museum);
+            Assert.Null(museum.Next());
+        }
+        Assert.Equal(phase, museum.State.Phase);
+        return museum;
+    }
+
+    private IEnumerable<Dictionary<string, object?>> ScreensExcept(MuseumEngine museum, params string[] ids) =>
+        players.Where(p => !ids.Contains(p.Id)).Select(p => new MuseumViews(museum).ForPlayer(p)).Append(new MuseumViews(museum).Tv());
+
+    [Fact]
+    public void A_forgery_hides_who_drew_what_and_scores_like_an_exhibit()
+    {
+        var museum = At(MuseumPhase.Sketch, 5);
+        var exhibit = museum.Current!;
+        var star = players.Single(p => p.Id == exhibit.PlayerId);
+        var others = players.Where(p => p != star).ToList();
+        Assert.NotNull(museum.Next());
+        museum.SubmitDrawing(others[0], exhibit.Id, [[123, 321, 400, 400]]);
+        Assert.All(ScreensExcept(museum), v => Assert.DoesNotContain("123", Text(v["exhibit"])));
+        Assert.Contains("123", Text(new MuseumViews(museum).ForHost(new HashSet<string>(), true)));
+        // Taken down while drawing, so they get another go.
+        Assert.Null(museum.Remove(exhibit.Drafts[others[0].Id].Id));
+        Assert.Null(new MuseumViews(museum).ForPlayer(others[0])["sent"]);
+        PlaySpecial(museum);
+        Assert.NotNull(museum.SubmitDrawing(star, "nonsense", Doodle));
+        Assert.Null(museum.Next());
+        Assert.Equal(5, exhibit.Answers.Count);
+        Assert.All(ScreensExcept(museum), v => Assert.DoesNotContain("\"isTrue\":true", Text(v)));
+        Assert.False(museum.CanGuess(star.Id));
+        var forgery = exhibit.Answers.Single(a => a.AuthorIds.Contains(others[0].Id));
+        Assert.NotNull(museum.Guess(others[0], forgery.Id));
+        museum.Guess(others[0], Truth(exhibit).Id);
+        museum.Guess(others[1], forgery.Id);
+        museum.Next();
+        museum.Next();
+        Assert.Equal(300, MuseumEngine.Points(exhibit)[others[0].Id]);
+        Assert.Equal(100, MuseumEngine.Points(exhibit)[star.Id]);
+    }
+
+    [Fact]
+    public void A_double_act_scores_for_agreeing_and_for_betting_right()
+    {
+        var museum = At(MuseumPhase.Duel, 5);
+        var exhibit = museum.Current!;
+        var pair = players.Where(p => MuseumEngine.IsInPair(exhibit, p.Id)).ToList();
+        var others = players.Except(pair).ToList();
+        Assert.Equal(2, pair.Count);
+        Assert.NotNull(museum.Next());
+        Assert.NotNull(museum.Choose(pair[0], MuseumEngine.Match));
+        Assert.NotNull(museum.Choose(others[0], pair[0].Id));
+        museum.Choose(pair[0], pair[0].Id);
+        museum.Choose(pair[1], pair[0].Id);
+        museum.Choose(others[0], MuseumEngine.Match);
+        museum.Choose(others[1], MuseumEngine.Clash);
+        void AssertHidden()
+        {
+            Assert.All(ScreensExcept(museum), v => Assert.Contains("\"isMatch\":null", Text(v["exhibit"])));
+            Assert.All(ScreensExcept(museum), v => Assert.Contains("\"saidMatch\":null", Text(v["exhibit"])));
+        }
+        AssertHidden();
+        Assert.All(ScreensExcept(museum), v => Assert.DoesNotContain($"\"choice\":\"{pair[0].Id}\"", Text(v["exhibit"])));
+        Assert.Null(museum.Next());
+        AssertHidden();
+        time = time.AddSeconds(3);
+        Assert.True(museum.Tick());
+        AssertHidden();
+        time = time.AddSeconds(5);
+        Assert.True(museum.Tick());
+        Assert.True(museum.IsRevealed);
+        var points = MuseumEngine.Points(exhibit);
+        Assert.Equal(3, points.Count);
+        Assert.All([pair[0], pair[1], others[0]], p => Assert.Equal(200, points[p.Id]));
+        exhibit.Choices[pair[1].Id] = pair[1].Id;
+        Assert.Equal(200, Assert.Single(MuseumEngine.Points(exhibit), p => p.Key == others[1].Id).Value);
+        Assert.Single(MuseumEngine.Points(exhibit));
+    }
+
+    [Fact]
+    public void A_heist_only_pays_a_thief_who_is_alone()
+    {
+        var museum = At(MuseumPhase.Heist, 5);
+        var before = museum.Standings();
+        var (rich, poor) = (before[0], before[^1]);
+        var rest = before.Skip(1).Take(3).Select(b => b.Player).ToList();
+        Assert.NotNull(museum.Rob(rich.Player, rich.Player.Id));
+        museum.Rob(poor.Player, rich.Player.Id);
+        museum.Rob(rest[0], rest[1].Id);
+        museum.Rob(rest[2], rest[1].Id);
+        Assert.All(ScreensExcept(museum, poor.Player.Id), v => Assert.DoesNotContain("robberies", Text(v)));
+        Assert.All(ScreensExcept(museum, players.Select(p => p.Id).ToArray()), v => Assert.False(v.ContainsKey("target")));
+        museum.Next();
+        Assert.DoesNotContain("thiefIds", Text(new MuseumViews(museum).Tv()));
+        while (!museum.IsHeistOver)
+        {
+            time = time.AddSeconds(4);
+            Assert.True(museum.Tick());
+        }
+        Assert.False(museum.Tick());
+        var after = museum.Standings().ToDictionary(s => s.Player.Id, s => s.Score);
+        var stolen = Math.Min(MuseumEngine.Loot, rich.Score);
+        Assert.True(stolen > 0);
+        Assert.Equal(rich.Score - stolen, after[rich.Player.Id]);
+        Assert.Equal(poor.Score + stolen, after[poor.Player.Id]);
+        Assert.All(rest, p => Assert.Equal(before.Single(b => b.Player == p).Score, after[p.Id]));
+        Assert.All(after.Values, score => Assert.True(score >= 0));
+        Assert.Null(museum.Next());
+        Assert.Equal(MuseumPhase.Statues, museum.State.Phase);
+    }
+
+    [Fact]
+    public void A_heist_can_be_skipped_or_ignored()
+    {
+        var museum = At(MuseumPhase.Heist, 4);
+        museum.Rob(players[0], players[1].Id);
+        Assert.Null(museum.Skip());
+        Assert.Equal(MuseumPhase.Statues, museum.State.Phase);
+        Assert.Empty(museum.State.Robberies);
+        players.Clear();
+        museum = At(MuseumPhase.Heist, 4);
+        Assert.Null(museum.Next());
+        Assert.Equal(MuseumPhase.Statues, museum.State.Phase);
+    }
+
+    [Fact]
+    public void A_special_round_is_dropped_if_somebody_in_it_leaves()
+    {
+        var museum = At(MuseumPhase.Duel, 6);
+        players.RemoveAll(p => p.Id == museum.Current!.PartnerId);
+        Text(new MuseumViews(museum).Tv());
+        Text(new MuseumViews(museum).ForHost(new HashSet<string>(), true));
+        Assert.NotNull(museum.Next());
+        Assert.Null(museum.Skip());
+        Assert.NotEqual(MuseumPhase.Duel, museum.State.Phase);
+    }
+
+    [Fact]
+    public void Small_groups_take_turns_between_the_special_rounds()
+    {
+        var museum = Start(6);
+        var kinds = new List<bool>();
+        for (var game = 0; game < 4; game++)
+        {
+            museum.State = new MuseumState();
+            for (var i = 0; i < 200 && museum.State.Phase != MuseumPhase.Heist; i++)
+            {
+                if (museum.State.Phase == MuseumPhase.Writing)
+                {
+                    WriteAll(museum);
+                }
+                PlaySpecial(museum);
+                Assert.Null(museum.Next());
+            }
+            kinds.Add(Assert.Single(museum.State.Exhibits, e => e.IsSpecial).IsForgery);
+        }
+        Assert.NotEqual(kinds[0], kinds[1]);
+        Assert.NotEqual(kinds[2], kinds[3]);
+    }
+
     private MuseumEngine AtMystery(int count)
     {
         var museum = AtFirstGuess(count);
         while (!museum.Current!.IsMystery)
         {
+            PlaySpecial(museum);
             Assert.Null(museum.Next());
         }
         Assert.Equal(MuseumPhase.Guess, museum.State.Phase);
@@ -126,23 +317,26 @@ public class MuseumTests
     [InlineData(4)]
     [InlineData(7)]
     [InlineData(10)]
-    public void A_whole_game_gives_everyone_two_exhibits_and_one_statue(int count)
+    public void A_whole_game_works_and_gives_everyone_a_statue(int count)
     {
         var museum = Start(count);
         var random = new Random(count);
+        var phases = new HashSet<MuseumPhase>();
         for (var i = 0; i < 400 && museum.State.Phase != MuseumPhase.Finish; i++)
         {
             if (museum.State.Phase == MuseumPhase.Writing)
             {
-                Assert.All(players, p => Assert.Equal(3, museum.TasksFor(p.Id).Count(e => !e.IsMystery)));
+                // The stars of a special round have less to write, and so do the people who'd have faked them.
+                Assert.All(players, p => Assert.InRange(museum.TasksFor(p.Id).Count(e => !e.IsMystery), 1, 3));
                 Assert.Equal(count < 4 ? 0 : 1, players.Sum(p => museum.TasksFor(p.Id).Count(e => e.IsMystery)));
-                Assert.All(players, p => Assert.Equal(p.Id, museum.TasksFor(p.Id).First().PlayerId));
                 WriteAll(museum);
             }
+            PlaySpecial(museum);
+            phases.Add(museum.State.Phase);
             if (museum.State.Phase == MuseumPhase.Guess)
             {
                 var exhibit = museum.Current!;
-                Assert.Equal(exhibit.IsMystery ? count : exhibit.IsDrawing ? 3 : 4, exhibit.Answers.Count);
+                Assert.Equal(exhibit.IsMystery || exhibit.IsForgery ? count : exhibit.IsDrawing ? 3 : 4, exhibit.Answers.Count);
                 Assert.Single(exhibit.Answers, a => a.IsTrue);
                 foreach (var p in players.Where(p => museum.CanGuess(p.Id)))
                 {
@@ -157,12 +351,17 @@ public class MuseumTests
             Assert.Null(museum.Next());
         }
         Assert.Equal(MuseumPhase.Finish, museum.State.Phase);
-        Assert.Equal(count * 2, museum.State.Exhibits.Count(e => e.IsFinished && !e.IsMystery));
+        Assert.Contains(MuseumPhase.HeistReveal, phases);
+        var special = museum.State.Exhibits.Where(e => e.IsSpecial).ToList();
+        Assert.Equal(count < 8 ? 1 : 2, special.Count);
+        Assert.Equal(special.Count, special.Select(e => e.IsForgery).Distinct().Count());
+        // A game never gets longer than two exhibits each, apart from a double act in a very small group.
+        Assert.InRange(museum.State.Exhibits.Count(e => e.IsFinished && !e.IsMystery), count * 2 - 2, count * 2 + (count < 6 ? 1 : 0));
         var mysteries = museum.State.Exhibits.Where(e => e.IsMystery).ToList();
         Assert.Equal(count < 4 ? 0 : 2, mysteries.Count(e => e.IsFinished));
         Assert.Equal(mysteries.Count, mysteries.Select(e => e.PlayerId).Distinct().Count());
-        Assert.Equal(count < 4 ? 0 : 2, museum.State.Exhibits.Count(e => e.IsDrawing));
-        Assert.All(players, p => Assert.Equal(2, museum.State.Statues.Single(s => s.PlayerId == p.Id).Facts.Count));
+        Assert.Equal(count < 4 || special.Any(e => e.IsForgery) ? 0 : 2, museum.State.Exhibits.Count(e => e.IsDrawing && !e.IsForgery));
+        Assert.All(players, p => Assert.InRange(museum.State.Statues.Single(s => s.PlayerId == p.Id).Facts.Count, 1, 2));
         Assert.Equal(museum.Standings()[0].Player.Id, museum.State.Statues[^1].PlayerId);
         Assert.Equal(museum.State.Prizes.Count, museum.State.Prizes.Select(p => p.PlayerId).Distinct().Count());
         museum.Next();
@@ -340,6 +539,7 @@ public class MuseumTests
             {
                 WriteAll(museum);
             }
+            PlaySpecial(museum);
             Assert.Null(museum.Next());
         }
         Assert.Equal(6, museum.State.Statues.Count);
@@ -355,13 +555,14 @@ public class MuseumTests
             museum.State = new MuseumState();
             museum.Next();
         }
-        Assert.All(history.Uses, u => Assert.Equal(1, u.Value));
-        Assert.Equal(66, history.Uses.Count);
+        Assert.All(history.Uses.Where(u => !u.Key.StartsWith("museum-round")), u => Assert.Equal(1, u.Value));
+        Assert.InRange(history.Uses.Count, 60, 80);
     }
 
     [Fact]
     public void Every_question_is_complete()
     {
+        Assert.Equal(Questions.Pairs.Length, Questions.Pairs.Distinct().Count());
         var all = Questions.Facts.Concat(Questions.WhatIfs).Concat(Questions.Sketches).ToList();
         Assert.True(all.Count >= 150);
         Assert.Equal(all.Count, all.Select(q => q.Text).Distinct().Count());
@@ -395,14 +596,21 @@ public class MuseumTests
         var people = Enumerable.Range(1, count).Select(i => new Player { Name = "Player " + i }).ToList();
         var museum = MuseumEngine.Start(() => people, new GameHistory(), new Random(1), isPractice: true);
         museum.Next();
-        Assert.Equal(exhibits, museum.State.Exhibits.Count);
+        Assert.Equal(exhibits, museum.State.Exhibits.Count(e => !e.IsSpecial));
+        Assert.Equal(count < 4 ? 1 : 2, museum.State.Exhibits.Count(e => e.IsSpecial));
         foreach (var player in people)
         {
             Assert.Null(museum.SubmitText(player, Assert.Single(museum.TasksFor(player.Id)).Id, "Answer from " + player.Name));
         }
         for (var i = 0; i < 30 && museum.State.Phase != MuseumPhase.PracticeOver; i++)
         {
-            Assert.InRange(museum.Current?.Answers.Count ?? 4, 3, 4);
+            players.Clear();
+            players.AddRange(people);
+            PlaySpecial(museum);
+            if (museum.Current is { IsSpecial: false } shown)
+            {
+                Assert.InRange(shown.Answers.Count, 3, 4);
+            }
             Assert.NotNull(new MuseumViews(museum).Tv()["tutorial"]);
             museum.Next();
         }

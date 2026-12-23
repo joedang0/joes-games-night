@@ -111,6 +111,15 @@ const EFFECTS = {
   launch: () => [180, 260, 380, 560].forEach((f, i) => tone(f, { at: i * 0.09, length: 0.25, volume: 0.18, type: "triangle", slideTo: f * 1.5 })),
   rocket: () => { noise(2.4, 700, 1, "lowpass"); tone(160, { length: 2, volume: 0.14, type: "sawtooth", slideTo: 900 }); },
   ufo: () => Array.from({ length: 12 }).forEach((_, i) => tone(i % 2 ? 620 : 880, { at: i * 0.24, length: 0.26, volume: 0.1, slideTo: i % 2 ? 880 : 620 })),
+  // Logan's. All kept quiet, as he's about all evening.
+  woof: () => [0, 0.3].forEach(at => {
+    tone(210, { at, length: 0.17, volume: 0.2, type: "sawtooth", slideTo: 95 });
+    tone(430, { at, length: 0.1, volume: 0.09, type: "square", slideTo: 170 });
+  }),
+  ballBounce: () => tone(300, { length: 0.09, volume: 0.1, type: "triangle", slideTo: 130 }),
+  squeak: () => [0, 0.17].forEach(at => tone(950, { at, length: 0.13, volume: 0.05, type: "triangle", slideTo: 1500 })),
+  snore: () => tone(62, { length: 1.1, volume: 0.09, type: "sawtooth", slideTo: 88 }),
+  scamper: () => [0, 0.07, 0.17, 0.24, 0.34, 0.41, 0.51, 0.58].forEach(at => tone(720, { at, length: 0.03, volume: 0.035, type: "triangle", slideTo: 320 })),
   boing: () => [0, 0.22, 0.4, 0.54].forEach((at, i) => tone(170 + i * 40, { at, length: 0.24, volume: 0.24 - i * 0.04, type: "triangle", slideTo: 480 + i * 60 })),
   wrong: () => [311, 294, 277, 262].forEach((f, i) => tone(f, { at: i * 0.32, length: i === 3 ? 1.1 : 0.32, volume: 0.12, type: "sawtooth", slideTo: i === 3 ? 233 : f })),
   warning: () => [0, 0.3, 0.6].forEach(at => tone(740, { at, length: 0.18, volume: 0.1, type: "square" })),

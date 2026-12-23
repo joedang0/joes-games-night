@@ -25,3 +25,7 @@ div.guess { min-height: 3.6rem; }
 .arriving .earned { animation: pop-in .6s .45s cubic-bezier(.2, 1.8, .4, 1) backwards; }
 .museum .message { color: #ffb59c; font-weight: 700; }
 .museum .drawing { border-radius: 0; }
+
+.suspects.two { grid-template-columns: 1fr 1fr; }
+.suspects.two .face { width: 7rem; height: 7rem; }
+.guess.bet { display: block; text-align: center; font-weight: 700; font-size: 1.5rem; }

@@ -65,7 +65,8 @@ public class PretendPlayerTests
     {
         var engine = Bots.NewEngine(4, 1);
         Join(engine, 0);
-        PretendPlayers.FillSeats(engine.State, MuseumEngine.MinPlayers);
+        PretendPlayers.FillSeats(engine.State, MuseumEngine.MinPlayersForDoubleAct);
+        var seen = new HashSet<MuseumPhase>();
         var pretend = new PretendPlayers(new Random(1));
         var museum = MuseumEngine.Start(() => engine.State.Players, new GameHistory(), new Random(1), isPractice: true);
         for (var step = 0; step < 30 && museum.State.Phase != MuseumPhase.PracticeOver; step++)
@@ -82,8 +83,10 @@ public class PretendPlayerTests
             {
                 Assert.Equal(engine.State.Players.Count - 1, museum.Current!.Guesses.Count);
             }
+            seen.Add(museum.State.Phase);
             Assert.Null(museum.Next());
         }
+        Assert.Superset(new HashSet<MuseumPhase> { MuseumPhase.Sketch, MuseumPhase.Duel, MuseumPhase.Heist, MuseumPhase.HeistReveal }, seen);
         Assert.Equal(MuseumPhase.PracticeOver, museum.State.Phase);
     }
 }

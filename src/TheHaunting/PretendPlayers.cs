@@ -58,6 +58,16 @@ public class PretendPlayers(Random random)
             var line = task.Stock.FirstOrDefault(s => task.Drafts.Values.All(d => d.Text != s)) ?? Pick(task.Stock);
             return museum.SubmitText(player, task.Id, line) == null;
         }
+        var exhibit = museum.Current;
+        switch (museum.State.Phase)
+        {
+            case MuseumPhase.Sketch when !exhibit!.Drafts.ContainsKey(player.Id):
+                return museum.SubmitDrawing(player, exhibit.Id, Pick(Doodles)) == null;
+            case MuseumPhase.Duel when !exhibit!.Choices.ContainsKey(player.Id):
+                return museum.Choose(player, Pick<string>(MuseumEngine.IsInPair(exhibit, player.Id) ? [exhibit.PlayerId, exhibit.PartnerId!] : [MuseumEngine.Match, MuseumEngine.Clash])) == null;
+            case MuseumPhase.Heist when !museum.State.Targets.ContainsKey(player.Id):
+                return museum.Rob(player, Pick(museum.Players.Where(p => p != player).ToList()).Id) == null;
+        }
         return museum.State.Phase == MuseumPhase.Guess && museum.CanGuess(player.Id) && !museum.Current!.Guesses.ContainsKey(player.Id)
             && museum.Guess(player, Pick(museum.Current.Answers).Id) == null;
     }

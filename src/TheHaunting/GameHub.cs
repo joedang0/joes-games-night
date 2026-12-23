@@ -111,6 +111,10 @@ public class GameHub(GameService game) : Hub
 
     public string? GuessLabel(string answerId) => AsVisitor((museum, player) => museum.Guess(player, answerId));
 
+    public string? ChooseInPair(string choice) => AsVisitor((museum, player) => museum.Choose(player, choice));
+
+    public string? Rob(string targetId) => AsVisitor((museum, player) => museum.Rob(player, targetId));
+
     private string? AsVisitor(Func<MuseumEngine, Player, string?> change) =>
         game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
             ? game.ChangeMuseum(playerId, change)

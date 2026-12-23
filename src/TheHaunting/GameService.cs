@@ -308,7 +308,7 @@ public class GameService : BackgroundService
     {
         if (isPractice)
         {
-            PretendPlayers.FillSeats(e.State, MuseumEngine.MinPlayers);
+            PretendPlayers.FillSeats(e.State, MuseumEngine.MinPlayersForDoubleAct);
         }
         if (e.State.Players.Count < MuseumEngine.MinPlayers)
         {

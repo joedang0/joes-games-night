@@ -20,8 +20,8 @@
 .bulbs i:nth-child(even) { animation-delay: calc(var(--beat) * -1); }
 @keyframes menu-bulb { 0%, 45% { opacity: 1; } 55%, 100% { opacity: .22; } }
 
-#menu header { display: flex; justify-content: space-between; align-items: center; }
-#menu .title { font-size: 5.6rem; line-height: 1; text-shadow: .05em .05em 0 #071a20; }
+#menu header { z-index: 2; display: flex; justify-content: space-between; align-items: center; }
+#menu .title { margin-bottom: 2.6rem; font-size: 5.6rem; line-height: 1; text-shadow: .05em .05em 0 #071a20; }
 #menu .join { display: flex; align-items: center; gap: 1.4rem; text-align: right; }
 #menu .join p { font-size: 1.9rem; }
 #menu .join b { display: block; font: 2.5rem/1.1 Righteous, sans-serif; color: #ffce4f; }
@@ -143,3 +143,26 @@
 #pin, #offline { z-index: 7; }
 #menu:not([hidden]) ~ #pin { bottom: .35rem; padding: .35rem 1.1rem; }
 @media (prefers-reduced-motion: reduce) { #menu .lane { left: calc(var(--n) / var(--of) * 90%); } }
+
+/* Logan. His sheet has 14 frames: eight running, four sitting and two asleep. */
+#menu .logan { position: absolute; left: 0; width: 8.6rem; height: 7.94rem; z-index: 1; margin-top: .35rem; transform: translate(-20vw, -100%); pointer-events: none; will-change: transform; }
+#menu .logan.low { z-index: 5; margin-top: -2.2rem; }
+#menu .logan i { position: absolute; inset: 0; background: url(/tv/logan.png) 0 0 / 1400% 100%; image-rendering: pixelated; }
+#menu .logan.left i { transform: scaleX(-1); }
+#menu .logan[data-doing="run"] i { animation: logan-run .48s steps(8) infinite; }
+#menu .logan[data-doing="sit"] i { animation: logan-sit 2.6s steps(1) infinite; }
+#menu .logan[data-doing="sleep"] i { animation: logan-sleep 2.4s steps(1) infinite; }
+@keyframes logan-run { from { background-position-x: 0; } to { background-position-x: 61.5385%; } }
+@keyframes logan-sit { 0% { background-position-x: 61.5385%; } 36% { background-position-x: 84.6154%; } 41% { background-position-x: 61.5385%; } 55% { background-position-x: 69.2308%; } 84% { background-position-x: 76.9231%; } 89% { background-position-x: 69.2308%; } }
+@keyframes logan-sleep { 0% { background-position-x: 92.3077%; } 50% { background-position-x: 100%; } }
+#menu .logan .snore { position: absolute; right: .4rem; top: 1rem; font: 2rem Righteous, sans-serif; color: #ffe9c4; opacity: 0; }
+#menu .logan[data-doing="sleep"] .snore { animation: logan-z 2.4s infinite; }
+@keyframes logan-z { 0% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(1.6rem, -2.6rem) scale(1.5); } }
+#menu .logan .woof { position: absolute; left: 92%; top: 3.4rem; padding: .2rem .9rem; border-radius: 1.2rem 1.2rem 1.2rem .2rem; background: #fff6e2; color: #1d2b3a; font: 1.7rem Righteous, sans-serif; opacity: 0; scale: .4; transform-origin: 0 100%; transition: opacity .15s, scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+#menu .logan.barking .woof { opacity: 1; scale: 1; }
+#menu .tennis-ball { display: block; width: 1.8rem; height: 1.8rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2z'/%3E%3Cpath fill='%23cfe04a' d='M3 1h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z'/%3E%3Cpath fill='%23f4f6e0' d='M3 1h1v2h-1v1h-2v-1h1v-1h1zM8 6h1v1h-1v1h-1v1h-1v-2h1v-1z'/%3E%3C/svg%3E"); }
+#menu .logan-ball { position: absolute; left: 0; z-index: 1; margin-top: .2rem; visibility: hidden; transform: translate(-20vw, -100%); }
+#menu .logan-ball.low { z-index: 5; margin-top: -2.3rem; }
+#menu .logan-ball.thrown { visibility: visible; }
+#menu .logan .tennis-ball { position: absolute; left: 77%; top: 52%; visibility: hidden; }
+#menu .logan.carrying .tennis-ball { visibility: visible; }

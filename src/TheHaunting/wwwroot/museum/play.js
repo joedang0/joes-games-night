@@ -7,7 +7,7 @@ const sentFrom = new Set();
 let tapped = { exhibit: null, answer: null };
 
 /** Only the parts that should redraw the phone. Somebody else finishing mustn't interrupt your typing. */
-export const museumContent = view => JSON.stringify({ ...view, timer: null, ready: null, readyIds: null, players: view.tasks ? view.players.find(p => p.id === view.you.id) : view.players });
+export const museumContent = view => JSON.stringify({ ...view, timer: null, ready: null, readyIds: null, players: view.tasks || view.phase === "Sketch" ? view.players.find(p => p.id === view.you.id) : view.players });
 
 /** Everything the museum shows on a phone. Pad makes a drawing pad that hands over its strokes. */
 export function museumScreen(view, { send, redraw, pad }) {
@@ -16,6 +16,36 @@ export function museumScreen(view, { send, redraw, pad }) {
 
 const time = () => h("p", { id: "timer", class: "museum-time", role: "timer" });
 const placeName = n => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
+
+/** Shows a tap straight away, and takes it back if the server says no. */
+function picker(key, saved, submit, redraw) {
+  const pick = async id => {
+    tapped = { exhibit: key, answer: id };
+    redraw();
+    if (!await submit(id)) {
+      tapped = { exhibit: null, answer: null };
+      redraw();
+    }
+  };
+  return { pick, chosen: tapped.exhibit === key ? tapped.answer : saved };
+}
+
+function suspect(view, id, name, isChosen, onclick) {
+  const player = view.players.find(p => p.id === id);
+  return h("button", { type: "button", class: "suspect", "aria-pressed": String(isChosen), onclick },
+    h("span", { class: "face" }, player?.photo ? h("img", { src: player.photo, alt: "" }) : illustration({ id })), name);
+}
+
+const people = (view, options, chosen, pick) => h("div", { class: `suspects ${options.length === 2 ? "two" : ""}` }, options.map(p => suspect(view, p.id, p.name, p.id === chosen, () => pick(p.id))));
+
+function duelResult({ exhibit, you }) {
+  if (!exhibit.isRevealed) {
+    return [h("h1", {}, "Watch the TV"), h("p", {}, "Did they pick the same person?")];
+  }
+  const earned = exhibit.points.find(p => p.id === you.id)?.amount ?? 0;
+  const isInPair = exhibit.pair.people.some(p => p.id === you.id);
+  return [h("h1", {}, isInPair ? exhibit.pair.isMatch ? "You agree!" : "You don't agree!" : exhibit.pair.isMatch ? "They agree!" : "They don't agree!"), h("p", { class: "earned" }, earned ? `+${earned}` : "No points this time")];
+}
 
 const SCREENS = {
   Welcome: view => view.tutorial ? [h("h1", {}, "The Museum of You"), h("p", {}, "You'll get one question to answer in a moment.")] : [h("h1", {}, "The Museum of You"), h("div", { class: "panel ivory" },
@@ -78,40 +108,75 @@ const SCREENS = {
       h("div", { class: `guesses ${exhibit.isDrawing ? "sketches" : ""}` }, exhibit.answers.map((answer, i) => h("div", { class: "guess" }, h("b", {}, "ABCDE"[i]), answer.strokes ? drawing(answer.strokes) : h("span", {}, answer.text))))];
   },
 
+  Sketch(view, { send, pad }) {
+    const { exhibit } = view;
+    if (view.sent) {
+      sentFrom.add(exhibit.id);
+      return [h("h1", {}, "It's in"), h("p", {}, "Don't let anyone see it. The portraits go up in a moment."), time()];
+    }
+    return [time(), h("h1", { class: view.isYou ? "truth" : "" }, view.isYou ? "Draw yourself" : `Draw ${exhibit.name}`),
+      sentFrom.has(exhibit.id) && h("p", { class: "message" }, "The host took your last one down. Try something else."),
+      h("p", {}, view.isYou ? "You score for each person who spots yours, unless they all do. No writing." : "From memory, and no peeking. You score if anyone thinks yours is the real self-portrait. No writing."),
+      pad(strokes => send("SubmitSketch", exhibit.id, strokes))];
+  },
+
+  Duel(view, { send, redraw }) {
+    const { exhibit } = view;
+    const { pick, chosen } = picker(exhibit.id, view.choice, id => send("ChooseInPair", id), redraw);
+    const [one, two] = exhibit.pair.people;
+    if (view.isYou) {
+      return [h("p", { class: "quiet" }, "You're the double act. No conferring!"), time(), h("h1", { class: "truth" }, exhibit.question),
+        people(view, [one, two], chosen, pick), h("p", {}, "You each score if you both pick the same person.")];
+    }
+    const bet = (id, text) => h("button", { type: "button", class: "guess bet", "aria-pressed": String(chosen === id), onclick: () => pick(id) }, text);
+    return [h("p", { class: "quiet" }, `${one.name} and ${two.name} are both answering this:`), time(), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.question)),
+      h("h1", {}, "Will they pick the same person?"), h("div", { class: "guesses" }, bet("match", "Yes, they'll agree"), bet("clash", "No, they won't"))];
+  },
+
+  Heist(view, { send, redraw }) {
+    const { pick, chosen } = picker("heist", view.target, id => send("Rob", id), redraw);
+    return [h("h1", {}, "Who will you rob?"), time(), h("p", {}, `Steal ${view.loot} points, but only if nobody else picks the same person.`),
+      people(view, view.scores.filter(s => s.id !== view.you.id), chosen, pick)];
+  },
+
+  HeistReveal(view) {
+    const { robberies, isOver } = view.heist;
+    if (!isOver) {
+      return [h("h1", {}, "Watch the TV"), h("p", {}, "The lights are back on.")];
+    }
+    const yours = robberies.find(r => r.thiefIds.includes(view.you.id));
+    const against = robberies.find(r => r.targetId === view.you.id && r.amount > 0);
+    const nameOf = id => view.players.find(p => p.id === id)?.name ?? "Somebody";
+    const change = (yours?.amount ?? 0) - (against?.amount ?? 0);
+    return [h("h1", {}, !yours ? "You stayed out of it" : yours.amount ? "You got away with it" : yours.thiefIds.length > 1 ? "You bumped into someone" : "Their pockets were empty"),
+      h("p", { class: "earned" }, change > 0 ? `+${change}` : String(change)), against && h("p", {}, `${nameOf(against.thiefIds[0])} robbed you of ${against.amount}.`)];
+  },
+
   Guess(view, { send, redraw }) {
     const { exhibit } = view;
     if (!view.canGuess) {
       return [h("h1", {}, "You're on show"), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.question)),
-        h("p", {}, "Keep a straight face. You score for each person who finds your real answer, unless they all do.")];
+        h("p", {}, `Keep a straight face. You score for each person who finds your real ${exhibit.isForgery ? "drawing" : "answer"}, unless they all do.`)];
     }
-    const pick = async answer => {
-      tapped = { exhibit: exhibit.id, answer: answer.id };
-      redraw();
-      if (!await send("GuessLabel", answer.id)) {
-        tapped = { exhibit: null, answer: null };
-        redraw();
-      }
-    };
-    const chosen = tapped.exhibit === exhibit.id ? tapped.answer : view.guess;
+    const { pick, chosen } = picker(exhibit.id, view.guess, id => send("GuessLabel", id), redraw);
     if (exhibit.isMystery) {
       return [h("p", { class: "quiet" }, exhibit.question), time(), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.clue)),
         h("h1", {}, "Whose answer is this?"), view.isYou && h("p", { class: "secret" }, "It's yours! Pick somebody else, so nobody suspects."),
-        h("div", { class: "suspects" }, exhibit.answers.filter(a => a.id !== view.yours).map(answer => {
-          const player = view.players.find(p => p.id === answer.suspectId);
-          return h("button", { type: "button", class: "suspect", "aria-pressed": String(answer.id === chosen), onclick: () => pick(answer) },
-            h("span", { class: "face" }, player?.photo ? h("img", { src: player.photo, alt: "" }) : illustration({ id: answer.suspectId })), answer.text);
-        }))];
+        h("div", { class: "suspects" }, exhibit.answers.filter(a => a.id !== view.yours).map(answer => suspect(view, answer.suspectId, answer.text, answer.id === chosen, () => pick(answer.id))))];
     }
-    return [h("p", { class: "quiet" }, `Which is ${exhibit.name}'s real answer?`), time(), h("h1", {}, exhibit.question),
+    return [h("p", { class: "quiet" }, exhibit.isForgery ? "The rest are forgeries." : `Which is ${exhibit.name}'s real answer?`), time(), h("h1", {}, exhibit.isForgery ? `Which did ${exhibit.name} draw?` : exhibit.question),
       h("div", { class: `guesses ${exhibit.isDrawing ? "sketches" : ""}` }, exhibit.answers.map((answer, i) => h("button", {
         type: "button", class: "guess", disabled: answer.id === view.yours, "aria-pressed": String(answer.id === chosen),
-        onclick: () => pick(answer)
-      }, h("b", {}, "ABCDE"[i]), answer.strokes ? drawing(answer.strokes) : h("span", {}, answer.text), answer.id === view.yours && h("small", {}, "Yours")))),
+        onclick: () => pick(answer.id)
+      }, h("b", {}, "ABCDEFGHIJ"[i]), answer.strokes ? drawing(answer.strokes) : h("span", {}, answer.text), answer.id === view.yours && h("small", {}, "Yours")))),
       h("p", { class: "quiet" }, chosen ? "You can change your mind until the reveal." : "Tap the one you believe.")];
   },
 
   Reveal(view) {
     const { exhibit, you } = view;
+    if (exhibit.pair) {
+      return duelResult(view);
+    }
     if (!exhibit.isRevealed) {
       return [h("h1", {}, "Watch the TV"), h("p", {}, exhibit.isMystery ? "Suspects are being ruled out." : "The fakes are coming down.")];
     }
@@ -131,6 +196,7 @@ const SCREENS = {
     : [h("h1", {}, "Watch the TV"), h("p", {}, "The museum has decided what to remember about everyone.")],
 
   Finish(view) {
+    tapped = { exhibit: null, answer: null };
     const prize = view.prizes.find(p => p.playerId === view.you.id);
     return [h("h1", {}, place(view) === 1 ? "You're the star attraction!" : `You came ${placeName(place(view))}`), h("p", { class: "earned" }, `${mine(view).score} points`),
       prize && h("div", { class: "panel ivory" }, h("p", {}, "Your prize"), h("p", { class: "ask" }, prize.title), h("p", {}, `You ${prize.why}.`.replace("You was", "You were")))];

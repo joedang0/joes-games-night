@@ -170,6 +170,18 @@ public static class Questions
         Q("Draw [your|{name}'s] favourite thing about Christmas."), Q("Draw the monster [you'd|{name} would] be."), Q("Draw [your|{name}'s] last meal on Earth."), Q("Draw what [you|{name}] would buy with a million pounds.")
     ];
 
+    /// <summary>For a double act, where two people each say which of them it is.</summary>
+    public static readonly string[] Pairs =
+    [
+        "Who would last longer on a desert island?", "Who is more likely to get lost on the way home?", "Who would win in a pillow fight?", "Who tells the longer stories?",
+        "Who would be better at running a pub?", "Who is more likely to talk to a pigeon?", "Who would survive longer without their phone?", "Who is the worse singer?",
+        "Who would be the better spy?", "Who is more likely to cry at a film?", "Who takes longer to get ready?", "Who would eat something off the floor?",
+        "Who is more likely to become famous by accident?", "Who would be first to panic in a lift?", "Who gives the better presents?", "Who is more likely to laugh at the wrong moment?",
+        "Who would do better on a quiz show?", "Who is the worse loser?", "Who would make the better king or queen?", "Who is more likely to adopt a goose?",
+        "Who would be asked to leave a library?", "Who is the better dancer?", "Who would crash a hot air balloon first?", "Who is more likely to fall asleep at a party?",
+        "Who would be the stricter teacher?", "Who is more likely to have a secret biscuit supply?", "Who would escape from a maze first?", "Who is more likely to argue with a satnav?"
+    ];
+
     /// <summary>What the future believes about each of them. Said with total confidence.</summary>
     public static readonly string[] Notes =
     [
