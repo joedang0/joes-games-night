@@ -1,5 +1,6 @@
 import { h, card, illustration, title } from "/shared/common.js";
 import { rider } from "/derby/riders.js";
+import { monster } from "/quiz/monster.js";
 import { play } from "./sound.js";
 import { setMusic } from "./music.js";
 import { createLogan } from "./logan.js";
@@ -38,14 +39,16 @@ export function createMenu(root) {
       seats: h("div", { class: "seats" }, Array.from({ length: SEATS }, () => h("div", { class: "seat" }))),
       screen: h("div", { class: "screen" }),
       bust: h("div", { class: "bust" }),
+      slab: h("div", { class: "slab" }),
       riders: h("div", { class: "field" }),
       posters: {}
     };
     parts.posters.broadcast = h("section", { class: "poster broadcast" }, studio(parts.screen), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     parts.posters.derby = h("section", { class: "poster derby" }, meadow(parts.riders), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     parts.posters.museum = h("section", { class: "poster museum" }, gallery(parts.bust), h("div", { class: "words" }, h("h2", {}), h("p", {})));
+    parts.posters.quiz = h("section", { class: "poster quiz" }, laboratory(parts.slab), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     root.replaceChildren(
-      h("div", { class: "rays" }), h("div", { class: "tint broadcast" }), h("div", { class: "tint derby" }), h("div", { class: "tint museum" }), bulbs("top"), bulbs("bottom"),
+      h("div", { class: "rays" }), h("div", { class: "tint broadcast" }), h("div", { class: "tint derby" }), h("div", { class: "tint museum" }), h("div", { class: "tint quiz" }), bulbs("top"), bulbs("bottom"),
       h("header", {}, title("Joe's Games Night"), h("div", { class: "join" }, h("div", {}, h("p", {}, "Scan to join"), parts.url, h("p", { class: "wifi" }, "on this Wi-Fi")), parts.code)),
       h("div", { class: "posters" }, Object.values(parts.posters)),
       h("footer", {}, parts.seats, parts.count));
@@ -74,7 +77,7 @@ export function createMenu(root) {
     parts.count.textContent = countLine();
     seatPlayers(before?.players ?? view.players, isNew);
     if (!isNew && view.gameChoice && view.gameChoice !== before.gameChoice) {
-      play({ derby: "bugle", museum: "gong" }[view.gameChoice] ?? "reveal");
+      play({ derby: "bugle", museum: "gong", quiz: "zap" }[view.gameChoice] ?? "reveal");
     }
     setMusic(view.musicOff ? null : view.gameChoice ? `menu-${view.gameChoice}` : "menu", "menu");
   }
@@ -162,6 +165,14 @@ export function createMenu(root) {
     parts?.screen.replaceChildren(h("div", { class: "mugshot" }, face(player)), h("span", {}, LINES[suspect % LINES.length]), h("i", { class: "snow" }));
     const other = field[(suspect + 1) % field.length];
     parts?.bust.replaceChildren(h("div", { class: "carved" }, h("div", { class: "oval" }, face(other))), h("span", {}, LABELS[suspect % LABELS.length]));
+    if (!parts) {
+      return;
+    }
+    // Stitches a different pair together each time.
+    const pair = [field[suspect % field.length], field[(suspect + 1) % field.length]];
+    const creature = monster({ id: "poster", memberIds: pair.map(p => p.id), name: "", score: 0, colour: suspect }, pair);
+    creature.classList.add("charged");
+    parts.slab.replaceChildren(creature);
   }
 
   // ---------- The curtain ----------
@@ -207,6 +218,9 @@ const studio = screen => h("div", { class: "scene", "aria-hidden": "true" },
 /** A bust on a plinth in a dark hall, with somebody's face on it. */
 const gallery = bust => h("div", { class: "scene", "aria-hidden": "true" },
   h("div", { class: "pillar" }), h("div", { class: "pillar right" }), h("div", { class: "lamp" }), h("div", { class: "tiles" }), h("div", { class: "rope" }), bust);
+
+/** Two people on one body, by lightning. */
+const laboratory = slab => h("div", { class: "scene", "aria-hidden": "true" }, h("div", { class: "night" }), h("div", { class: "strike" }), h("div", { class: "table" }), slab);
 
 const HILLS = "M0 90Q80 10 200 60T400 50T600 40T800 90V200H0z";
 const layer = (name, colour, extra = "") => {

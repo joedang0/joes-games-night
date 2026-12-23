@@ -1,5 +1,6 @@
 using TheHaunting.Game;
 using TheHaunting.Museum;
+using TheHaunting.Quiz;
 
 namespace TheHaunting;
 
@@ -24,31 +25,70 @@ public class PretendPlayers(Random random)
     private static List<int> Circle(int x, int y, int radius) => Enumerable.Range(0, 25)
         .SelectMany(i => new[] { x + (int)(radius * Math.Cos(i * Math.Tau / 24)), y + (int)(radius * Math.Sin(i * Math.Tau / 24)) }).ToList();
 
-    public static void FillSeats(GameState state, int needed)
+    public static void FillSeats(GameState state, int needed, int seats = Seats)
     {
         if (state.Players.Count >= needed)
         {
             return;
         }
-        var spare = Names.Except(state.Players.Select(p => p.Name), StringComparer.OrdinalIgnoreCase).Take(Seats - state.Players.Count);
+        var spare = Names.Except(state.Players.Select(p => p.Name), StringComparer.OrdinalIgnoreCase).Take(seats - state.Players.Count);
         state.Players.AddRange(spare.Select(name => new Player { Name = name, IsPretend = true }));
     }
 
     public static void Leave(GameState state) => state.Players.RemoveAll(p => p.IsPretend);
 
     /// <summary>Returns true if any of them did something.</summary>
-    public bool Act(GameEngine engine, MuseumEngine? museum)
+    public bool Act(GameEngine engine, MuseumEngine? museum, QuizEngine? quiz)
     {
         var acted = false;
         foreach (var player in engine.State.Players.Where(p => p.IsPretend).ToList())
         {
             if (random.NextDouble() < Eagerness)
             {
-                acted |= museum != null ? Visit(museum, player) : Play(engine, player);
+                acted |= quiz != null ? Compete(quiz, player) : museum != null ? Visit(museum, player) : Play(engine, player);
             }
         }
         return acted;
     }
+
+    /// <summary>Long enough for the room to read the question first.</summary>
+    private const double ThinkingSeconds = 7;
+
+    private bool Compete(QuizEngine quiz, Player player)
+    {
+        if (quiz.IsPaused)
+        {
+            return false;
+        }
+        if (quiz.State.Phase == QuizPhase.Dash)
+        {
+            return quiz.DashOf(player.Id) is { } dash && quiz.RunnerOf(dash) == player.Id && quiz.CurrentStatement(dash) is { } statement
+                && quiz.AnswerDash(player, dash.Position, IsClever() == statement.IsTrue) == null;
+        }
+        if (quiz.State.Phase == QuizPhase.Describe)
+        {
+            return quiz.DescriberId == player.Id && quiz.Elapsed > ThinkingSeconds * (quiz.State.Cards.Count - 0.5)
+                && quiz.FinishCard(player, quiz.State.Cards.Count, IsClever()) == null;
+        }
+        var team = quiz.TeamOf(player.Id);
+        // They leave shared decisions to a real partner.
+        var hasRealPartner = team != null && quiz.Members(team).Any(p => !p.IsPretend);
+        if (quiz.Elapsed < ThinkingSeconds || !quiz.IsWaitingFor(player.Id) || hasRealPartner && quiz.Round is not (QuizRound.Snap or QuizRound.NearestWins))
+        {
+            return false;
+        }
+        var turn = quiz.TurnOf(player.Id)!;
+        return quiz.State.Phase switch
+        {
+            QuizPhase.Stake => quiz.Bet(player, Pick(QuizEngine.Stakes)) == null,
+            QuizPhase.Pick => quiz.ChooseTopic(player, Pick(quiz.VictimOf(player.Id)!.Topics)) == null,
+            QuizPhase.Question when turn.NumberQuestion is { } number => quiz.Guess(player, (long)(number.Answer * (number.IsYear ? 0.99 + random.NextDouble() * 0.02 : 0.5 + random.NextDouble()))) == null,
+            QuizPhase.Question => quiz.LockIn(player, IsClever() ? turn.Question!.Correct : random.Next(turn.Question!.Options.Count)) == null,
+            _ => false
+        };
+    }
+
+    private bool IsClever() => random.NextDouble() < 0.6;
 
     private bool Visit(MuseumEngine museum, Player player)
     {

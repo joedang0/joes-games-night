@@ -1,0 +1,149 @@
+@font-face { font-family: Bangers; src: url(/lib/bangers.woff2) format("woff2"); }
+@font-face { font-family: Nunito; src: url(/lib/nunito-800.woff2) format("woff2"); font-weight: 800; }
+
+/* A comic-book laboratory: thick ink, violet night and acid green. Flat drawings, so it's nothing like the Derby or the museum. */
+#quiz { position: fixed; inset: 0; z-index: 3; overflow: hidden; background: #1c1233; color: #f4ecd8; font-family: Nunito, sans-serif; font-weight: 800; --ink: #17101f; --acid: #a4f02b; --volt: #ffe14d; }
+#quiz h1 { font-family: Bangers, sans-serif; font-weight: 400; letter-spacing: .03em; }
+
+/* The room */
+#quiz .lab, #quiz .lab > * { position: absolute; }
+#quiz .lab { inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 38%, #4c3482, #1c1233 80%); }
+#quiz .lab::before { content: ""; position: absolute; inset: 0; opacity: .3; background: linear-gradient(#0000 94%, #0d0719 94%) 0 0 / 100% 5rem, linear-gradient(90deg, #0000 97%, #0d0719 97%) 0 0 / 9rem 10rem, linear-gradient(90deg, #0000 97%, #0d0719 97%) 4.5rem 5rem / 9rem 10rem; }
+#quiz .window { left: 50%; top: -4rem; width: 34rem; height: 33rem; margin-left: -17rem; border: .7rem solid var(--ink); border-radius: 17rem 17rem 0 0; background: linear-gradient(#26356e, #6d59a8); overflow: hidden; opacity: .55; }
+#quiz .window i { position: absolute; }
+#quiz .storm { inset: -10% -40%; background: radial-gradient(ellipse 9rem 4rem at 20% 25%, #1a1f45, #0000 95%), radial-gradient(ellipse 12rem 5rem at 50% 18%, #1a1f45, #0000 95%), radial-gradient(ellipse 10rem 4rem at 80% 30%, #1a1f45, #0000 95%); animation: lab-drift 16s ease-in-out infinite alternate; }
+@keyframes lab-drift { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+#quiz .bolt { left: 58%; top: 8%; width: 7rem; height: 22rem; background: #fffbe0; clip-path: polygon(48% 0, 74% 0, 56% 34%, 84% 34%, 26% 100%, 42% 52%, 14% 52%); opacity: 0; animation: lab-bolt 9s infinite; }
+@keyframes lab-bolt { 0%, 91%, 93%, 95%, 100% { opacity: 0; } 92%, 94% { opacity: 1; } }
+#quiz .bars { inset: 0; background: linear-gradient(90deg, #0000 49%, var(--ink) 49% 51%, #0000 51%), linear-gradient(#0000 49%, var(--ink) 49% 51%, #0000 51%); }
+#quiz .shelf { left: 6%; top: 17rem; width: 17rem; height: .9rem; background: #7a4c2a; border: .25rem solid var(--ink); }
+#quiz .shelf.right { left: auto; right: 6%; }
+#quiz .jar { top: 10.3rem; width: 4.2rem; height: 6.8rem; border: .3rem solid var(--ink); border-radius: .8rem .8rem 1.2rem 1.2rem; background: linear-gradient(#ffffff22 28%, var(--goo) 28%); overflow: hidden; }
+#quiz .jar i { position: absolute; bottom: -.8rem; left: calc(20% + var(--b, 0) * 1rem); width: .8rem; height: .8rem; border-radius: 50%; background: #ffffffaa; animation: lab-bubble 2.6s calc(var(--n) * -.7s) ease-in infinite; }
+#quiz .jar i:nth-child(2) { --b: 1; animation-duration: 3.4s; }
+#quiz .jar i:nth-child(3) { --b: 2; animation-duration: 2.1s; }
+@keyframes lab-bubble { to { transform: translateY(-5.6rem); opacity: 0; } }
+#quiz .coil { bottom: 6rem; left: 1rem; width: 6rem; height: 23rem; background: radial-gradient(circle at 50% 2.6rem, #cfd6e6 2.3rem, var(--ink) 2.35rem 2.65rem, #0000 2.7rem), repeating-linear-gradient(#c9773a 0 .6rem, #7a3f18 .6rem 1.1rem) 50% 100% / 2.6rem 18rem no-repeat; }
+#quiz .coil.right { left: auto; right: 1rem; }
+#quiz .arc { position: absolute; left: -1rem; top: -2.4rem; width: 8rem; height: 6rem; background: #b9f4ff; clip-path: polygon(50% 46%, 36% 30%, 42% 26%, 18% 4%, 34% 20%, 28% 25%, 47% 49%, 60% 30%, 56% 24%, 84% 0, 64% 25%, 68% 31%); opacity: 0; animation: lab-arc 1.7s infinite; }
+#quiz .arc.two { transform: scaleX(-1) rotate(25deg); animation-delay: -.9s; }
+@keyframes lab-arc { 0%, 12%, 20%, 100% { opacity: 0; } 4%, 16% { opacity: 1; } }
+#quiz .floor { left: 0; right: 0; bottom: 0; height: 9rem; background: linear-gradient(#372457, #150c26); border-top: .5rem solid var(--ink); }
+#quiz .flash { inset: 0; background: #e9e2ff; opacity: 0; pointer-events: none; }
+#quiz .struck .flash { animation: lab-flash .7s; }
+@keyframes lab-flash { 0% { opacity: .75; } 18% { opacity: .05; } 30% { opacity: .45; } 100% { opacity: 0; } }
+
+/* Round the edges */
+#quiz .where { position: absolute; left: 2.4rem; top: 1.4rem; display: flex; align-items: baseline; gap: 1.6rem; font-size: 1.9rem; }
+#quiz .where b { font: 3.2rem/1 Bangers, sans-serif; letter-spacing: .03em; color: var(--acid); }
+#quiz .clock { position: absolute; right: 2.4rem; top: 1rem; font: 5rem/1 VT323, monospace; color: var(--volt); transform-origin: 100% 50%; }
+#quiz .clock.urgent { color: #ff7a5c; }
+#quiz .clock.paused { opacity: .45; }
+#quiz .coach { position: absolute; left: 0; right: 0; bottom: 0; min-height: 4rem; display: flex; justify-content: center; align-items: center; gap: 1.2rem; padding: .4rem 2rem; background: var(--volt); color: var(--ink); font-size: 1.9rem; line-height: 1.15; z-index: 3; }
+#quiz .coach b { font: 2.2rem/1 Bangers, sans-serif; }
+
+/* The bench, where everything is asked and answered */
+#quiz .bench { position: absolute; left: 11rem; right: 11rem; top: 5.6rem; height: 21.5rem; display: grid; align-items: center; justify-items: center; }
+#quiz .opening { text-align: center; text-shadow: 0 .2rem 0 var(--ink), 0 0 1.4rem var(--ink); display: grid; gap: 1rem; justify-items: center; }
+#quiz .opening h1 { font-size: 9.6rem; line-height: .95; color: var(--acid); -webkit-text-stroke: .2rem var(--ink); animation: lab-slam .55s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+#quiz .opening.small h1 { font-size: 6.4rem; }
+#quiz .opening p { font-size: 2.6rem; line-height: 1.15; }
+@keyframes lab-slam { from { transform: scale(2.6) rotate(-6deg); opacity: 0; } }
+#quiz .winner p:first-child { font: 4.6rem/1 Bangers, sans-serif; color: var(--volt); }
+#quiz .card-board { width: 100%; padding: 1.4rem 2rem 1.6rem; background: #f4ecd8; color: var(--ink); border: .5rem solid var(--ink); border-radius: 1.2rem; box-shadow: .8rem .8rem 0 #0007; text-align: center; animation: lab-in .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes lab-in { from { transform: translateY(-3rem) rotate(-2deg); opacity: 0; } }
+#quiz .topic { display: inline-block; padding: .1rem 1rem; background: #6a4bb0; color: #fff; font-size: 1.6rem; border-radius: 1rem; margin-bottom: .6rem; }
+#quiz .card-board h1 { font: 800 3.1rem/1.12 Nunito, sans-serif; letter-spacing: 0; }
+#quiz .card-board h1.long { font-size: 2.6rem; }
+#quiz .options { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: 1.2rem; }
+#quiz .option { display: grid; place-items: center; min-height: 4.4rem; padding: .3rem 1rem; background: #fff; border: .3rem solid var(--ink); border-radius: .8rem; font-size: 2.2rem; line-height: 1.05; transition: opacity .4s, transform .4s, background .3s; }
+#quiz .option.right, #quiz .answer.right { background: var(--acid); transform: scale(1.05); box-shadow: 0 0 2.4rem #a4f02bcc; }
+#quiz .option.wrong { opacity: .4; }
+#quiz .answer { display: inline-block; min-width: 20rem; margin-top: 1.4rem; padding: .4rem 2rem; font: 6rem/1 Bangers, sans-serif; border: .4rem solid var(--ink); border-radius: 1rem; background: #fff; transition: transform .4s; }
+#quiz .halves { display: flex; align-items: center; gap: 1.4rem; text-shadow: none; }
+#quiz .halves div { display: grid; align-content: center; justify-items: center; width: 21rem; height: 10rem; border: .5rem solid var(--ink); border-radius: 1.4rem; background: #f4ecd8; color: var(--ink); font-size: 1.5rem; }
+#quiz .halves b { font: 4.4rem/1 Bangers, sans-serif; }
+#quiz .halves i { width: 8rem; height: 4rem; background: var(--volt); clip-path: polygon(0 45%, 40% 20%, 38% 45%, 100% 40%, 60% 80%, 62% 55%); animation: lab-arc-on .5s infinite alternate; }
+@keyframes lab-arc-on { from { opacity: .4; } to { opacity: 1; transform: scale(1.08, 1.2); } }
+#quiz .victims { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; font-size: 2rem; line-height: 1.2; }
+#quiz .victims b { color: var(--volt); }
+#quiz .own { width: 100%; display: grid; gap: .5rem; }
+#quiz .own .row { display: grid; grid-template-columns: 11rem 1fr 17rem; gap: 1.2rem; align-items: center; min-height: 3.8rem; padding: .3rem 1rem; background: #f4ecd8; color: var(--ink); border: .3rem solid var(--ink); border-left: 1.2rem solid var(--skin); border-radius: .7rem; font-size: 1.7rem; line-height: 1.08; }
+#quiz .own strong { justify-self: stretch; padding: .2rem .8rem; border-radius: .5rem; background: #fff; text-align: center; }
+#quiz .own .good { background: var(--acid); }
+#quiz .own .bad { background: #ffb3a1; }
+#quiz .word-board { display: grid; grid-template-columns: 16rem 1fr; gap: 2rem; align-items: center; width: 100%; text-align: center; }
+#quiz .tally { font: 13rem/1 Bangers, sans-serif; color: var(--volt); -webkit-text-stroke: .3rem var(--ink); }
+#quiz .word-board p { font-size: 2rem; }
+#quiz .words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .8rem; align-content: center; max-height: 21rem; overflow: hidden; }
+#quiz .words li { padding: .3rem 1.2rem; font-size: 2.2rem; border: .3rem solid var(--ink); border-radius: .8rem; background: var(--acid); color: var(--ink); animation: lab-slam .4s cubic-bezier(.2, 1.6, .4, 1); }
+#quiz .words .passed { background: #cfc6de; }
+#quiz .words .buzzed { background: #ff8f78; }
+#quiz .words small { display: block; font-size: 1.3rem; line-height: 1; }
+#quiz .tubes { display: flex; gap: 2rem; }
+#quiz .tube { position: relative; width: 6rem; height: 11rem; overflow: hidden; border: .4rem solid var(--ink); border-radius: 1rem 1rem 3rem 3rem; background: #ffffff33; }
+#quiz .tube i { position: absolute; inset: 0; background: var(--skin); transform-origin: 50% 100%; transform: scaleY(var(--full)); transition: transform .3s cubic-bezier(.2, 1.6, .4, 1); }
+
+/* The monsters */
+#quiz .cast { position: absolute; left: 7rem; right: 7rem; bottom: 1rem; display: flex; justify-content: space-around; align-items: end; }
+#quiz.coached .cast { bottom: 4.6rem; }
+:is(#quiz, #menu .slab) .monster { --ink: #17101f; --volt: #ffe14d; position: relative; width: 16rem; transition: opacity .5s, transform .6s cubic-bezier(.2, 1.4, .4, 1); animation: lab-rise .9s calc(var(--i) * .16s) cubic-bezier(.2, 1.3, .4, 1) backwards; }
+@keyframes lab-rise { from { transform: translateY(26rem); } }
+:is(#quiz, #menu .slab) .creature { position: relative; height: 16rem; animation: lab-breathe 3.4s calc(var(--i) * -.8s) ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes lab-breathe { 50% { transform: scale(1.02, .975); } }
+:is(#quiz, #menu .slab) .body { position: absolute; left: 0; right: 0; bottom: 0; }
+:is(#quiz, #menu .slab) .body svg { display: block; width: 100%; overflow: visible; }
+:is(#quiz, #menu .slab) .arm { transition: transform .4s cubic-bezier(.2, 1.7, .4, 1); transform-box: view-box; }
+:is(#quiz, #menu .slab) .arm.left { transform-origin: 52px 66px; }
+:is(#quiz, #menu .slab) .arm.right { transform-origin: 208px 66px; }
+:is(#quiz, #menu .slab) .charged .arm.left { transform: rotate(125deg); }
+:is(#quiz, #menu .slab) .charged .arm.right { transform: rotate(-125deg); }
+:is(#quiz, #menu .slab) .heads { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; gap: .9rem; }
+:is(#quiz, #menu .slab) .head { position: relative; width: 7rem; height: 7rem; animation: lab-nod 2.9s calc(var(--n) * -1.3s) ease-in-out infinite; transform-origin: 50% 110%; transition: scale .3s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes lab-nod { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+:is(#quiz, #menu .slab) .heads-3 .heads { gap: .2rem; }
+:is(#quiz, #menu .slab) .heads-3 .head { width: 5.6rem; height: 5.6rem; margin-top: 1rem; }
+:is(#quiz, #menu .slab) .heads-1 .head { width: 8rem; height: 8rem; }
+:is(#quiz, #menu .slab) .head .face { position: absolute; inset: 0; border-radius: 46% 46% 50% 50%; overflow: hidden; border: .35rem solid var(--ink); background: var(--skin); }
+:is(#quiz, #menu .slab) .head .face > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+:is(#quiz, #menu .slab) .stitches { position: absolute; inset: .55rem; border-radius: 46% 46% 50% 50%; border: .18rem dashed #f4ecd8; border-color: #f4ecd8 #0000 #0000; }
+:is(#quiz, #menu .slab) .neck { position: absolute; left: 26%; right: 26%; bottom: -2.4rem; height: 3.6rem; background: var(--skin); border: .3rem solid var(--ink); border-bottom: 0; }
+:is(#quiz, #menu .slab) .peg { position: absolute; bottom: -1.3rem; left: 10%; width: 1.4rem; height: 1rem; background: #b9c2d6; border: .22rem solid var(--ink); border-radius: .2rem; }
+:is(#quiz, #menu .slab) .peg.two { left: auto; right: 10%; }
+:is(#quiz, #menu .slab) .head b { position: absolute; left: 50%; bottom: -.5rem; transform: translateX(-50%); max-width: 8rem; padding: 0 .5rem; background: var(--ink); border-radius: .4rem; font-size: 1.25rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#quiz, #menu .slab) .head.active { scale: 1.22; z-index: 1; }
+:is(#quiz, #menu .slab) .head.active .face { border-color: var(--volt); box-shadow: 0 0 1.6rem var(--volt); }
+:is(#quiz, #menu .slab) .sign { position: absolute; left: -.4rem; right: -.4rem; bottom: .3rem; min-height: 4rem; display: grid; align-content: center; padding: .2rem .5rem; background: #f4ecd8; color: var(--ink); border: .3rem solid var(--ink); border-radius: .5rem; text-align: center; transform: rotate(-2deg); }
+:is(#quiz, #menu .slab) .sign:empty { display: none; }
+:is(#quiz, #menu .slab) .sign p { font-size: 1.8rem; line-height: 1.05; overflow-wrap: anywhere; }
+:is(#quiz, #menu .slab) .sign p.long { font-size: 1.35rem; }
+:is(#quiz, #menu .slab) .sign p + p { border-top: .15rem dashed #17101f88; }
+:is(#quiz, #menu .slab) .ready .sign:empty { display: grid; }
+:is(#quiz, #menu .slab) .ready .sign:empty::before { content: "Ready"; font: 2rem/1 Bangers, sans-serif; }
+:is(#quiz, #menu .slab) .plate { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; padding: .1rem .8rem; background: var(--ink); border: .25rem solid var(--skin); border-radius: .6rem; }
+:is(#quiz, #menu .slab) .who { font: 1.9rem/1.2 Bangers, sans-serif; letter-spacing: .03em; color: var(--skin); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(#quiz, #menu .slab) .volts { font: 2.7rem/1 VT323, monospace; color: var(--volt); }
+:is(#quiz, #menu .slab) .gain { position: absolute; left: 0; right: 0; top: -2.6rem; text-align: center; font: 4.4rem/1 Bangers, sans-serif; color: var(--volt); -webkit-text-stroke: .18rem var(--ink); z-index: 3; }
+:is(#quiz, #menu .slab) .gain:not(:empty) { animation: lab-gain .8s .3s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+:is(#quiz, #menu .slab) .gain.loss { color: #ff7a5c; }
+@keyframes lab-gain { from { transform: translateY(6rem) scale(.2); opacity: 0; } }
+:is(#quiz, #menu .slab) .slime { position: absolute; left: .6rem; right: .6rem; top: -1.6rem; height: 6.6rem; transform-origin: 50% 0; transform: scaleY(0); opacity: 0; }
+:is(#quiz, #menu .slab) .slime svg { display: block; width: 100%; height: 100%; }
+:is(#quiz, #menu .slab) .slimed .slime { transform: none; opacity: .82; transition: transform .9s .45s cubic-bezier(.3, 1.3, .5, 1), opacity .1s .45s; }
+:is(#quiz, #menu .slab) .slimed .head { animation-duration: 6s; }
+:is(#quiz, #menu .slab) .sparks { position: absolute; inset: -1.6rem -2rem 4rem; opacity: 0; }
+:is(#quiz, #menu .slab) .sparks i { position: absolute; width: 5rem; height: 7rem; background: #d8fbff; clip-path: polygon(48% 0, 74% 0, 56% 34%, 84% 34%, 26% 100%, 42% 52%, 14% 52%); }
+:is(#quiz, #menu .slab) .sparks i:nth-child(1) { left: -1rem; top: 0; transform: rotate(-25deg); }
+:is(#quiz, #menu .slab) .sparks i:nth-child(2) { right: -1rem; top: 1rem; transform: rotate(30deg); }
+:is(#quiz, #menu .slab) .sparks i:nth-child(3) { left: 44%; top: -2rem; transform: scale(.8); }
+:is(#quiz, #menu .slab) .charged .sparks { animation: lab-sparks .34s steps(2, jump-none) 7; }
+@keyframes lab-sparks { from { opacity: 1; } to { opacity: 0; transform: scaleX(-1); } }
+:is(#quiz, #menu .slab) .charged .creature { animation: lab-jolt .16s 8, lab-breathe 1.4s 1.3s ease-in-out infinite; }
+@keyframes lab-jolt { 0%, 100% { transform: none; } 25% { transform: translate(-.4rem, -.6rem) rotate(-2deg); } 75% { transform: translate(.4rem, .2rem) rotate(2deg); } }
+:is(#quiz, #menu .slab) .offstage { opacity: .4; transform: scale(.86); transform-origin: 50% 100%; }
+
+/* The winner stands in the middle, and everybody else goes back in the drawer. */
+#quiz[data-phase="Winner"] .bench { left: 38rem; right: 5rem; }
+#quiz[data-phase="Winner"] .cast { left: 6rem; justify-content: flex-end; }
+#quiz[data-phase="Winner"] .monster:first-child { position: absolute; left: 2.6rem; bottom: 0; transform: scale(1.9); transform-origin: 20% 100%; z-index: 2; }
+#quiz[data-phase="Winner"] .monster:not(:first-child) { margin: 0 -1.6rem; transform: scale(.72); transform-origin: 50% 100%; filter: brightness(.7); }

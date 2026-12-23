@@ -41,7 +41,7 @@ public class PretendPlayerTests
             {
                 for (var i = 0; i < 200; i++)
                 {
-                    pretend.Act(engine, null);
+                    pretend.Act(engine, null, null);
                 }
                 var madeUp = engine.State.Players.Where(p => p.IsPretend).ToList();
                 if (engine.State.Phase == Phase.Vote && engine.State.TiedIds.Count == 0)
@@ -73,7 +73,7 @@ public class PretendPlayerTests
         {
             for (var i = 0; i < 200; i++)
             {
-                pretend.Act(engine, museum);
+                pretend.Act(engine, museum, null);
             }
             if (museum.State.Phase == MuseumPhase.Writing)
             {

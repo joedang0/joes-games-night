@@ -14,7 +14,8 @@ const PHASES = {
 };
 const DERBY_PHASES = { LineUp: "Lining up", Race: "Racing", Result: "The result" };
 const MUSEUM_PHASES = { Welcome: "Welcome", Writing: "Writing labels", Perform: "The performance", Sketch: "The forgery", Duel: "The double act", Heist: "The heist", HeistReveal: "Lights on", Guess: "Guessing", Reveal: "The reveal", Scores: "Half time", Statues: "The statues", Finish: "The winner", PracticeOver: "End of practice" };
-const WAITS_FOR_PLAYERS = ["Writing", "Sketch", "Duel", "Heist", "Guess", "Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing", "Betting", "Stables"];
+const QUIZ_PHASES = { Teams: "Teams", Intro: "Explaining", Stake: "Placing bets", Pick: "Choosing topics", Question: "Question", Reveal: "The answer", Ready: "Getting ready", Describe: "Describing", TurnOver: "Time's up", Dash: "True or false", Scores: "Scores so far", Winner: "The winner", PracticeOver: "End of practice" };
+const WAITS_FOR_PLAYERS = ["Stake", "Pick", "Question", "Writing", "Sketch", "Duel", "Heist", "Guess", "Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing", "Betting", "Stables"];
 
 let view = null;
 let tvIsBusy = false;
@@ -142,11 +143,12 @@ function login() {
 
 const isDerby = () => view.game === "derby";
 const isMuseum = () => view.game === "museum";
+const isQuiz = () => view.game === "quiz";
 const isRacing = () => view.phase === "Race";
 
 function topBar() {
   return h("div", { class: "top" },
-    h("h1", {}, isDerby() ? `${view.tutorial ? "Practice race" : `Race ${view.raceNumber}`}: ${DERBY_PHASES[view.phase].toLowerCase()}` : isMuseum() ? museumTitle() : view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
+    h("h1", {}, isDerby() ? `${view.tutorial ? "Practice race" : `Race ${view.raceNumber}`}: ${DERBY_PHASES[view.phase].toLowerCase()}` : isMuseum() ? museumTitle() : isQuiz() ? quizTitle() : view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
     view.timer && [
       h("span", { id: "time", class: "time", role: "timer" }),
       button(view.timer.paused ? "Resume" : "Pause", () => send("TogglePause")),
@@ -155,7 +157,7 @@ function topBar() {
     (isDerby() && isRacing() || isMuseum() && (view.phase === "Reveal" && !view.exhibit.isRevealed || view.phase === "HeistReveal" && !view.heist.isOver || view.phase === "Statues")) && button(view.paused ? "Resume" : "Pause", () => send("TogglePause")),
     view.ready && h("span", { class: "quiet" }, `${view.ready.done} of ${view.ready.total} ready`),
     h("span", { class: "end row" },
-      !isDerby() && button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
+      !isDerby() && !isQuiz() && button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
       button("TV sound", tvSound),
       button("Options", options)));
 }
@@ -198,6 +200,37 @@ function museumColumn() {
         button("Take down", () => send("RemoveLabel", w.id), { "aria-label": `Take down: ${w.text ?? "drawing"}` })))));
 }
 
+function quizTitle() {
+  const place = view.questions > 1 && view.number > 0 && view.phase !== "Scores" ? `, ${view.number} of ${view.questions}` : "";
+  const round = ["Teams", "Winner", "PracticeOver"].includes(view.phase) ? "" : `${view.round.title}: `;
+  const phase = QUIZ_PHASES[view.phase];
+  return (view.tutorial && view.phase !== "PracticeOver" ? "Practice. " : "") + round + (round ? phase.toLowerCase() : phase) + place;
+}
+
+function quizColumn() {
+  return h("div", {},
+    script(),
+    button(view.nextLabel, next, { class: "main" }),
+    h("div", { class: "row" },
+      view.phase === "Teams" && button("Shuffle the teams", () => send("ShuffleTeams")),
+      view.canSkip && button(view.describing ? "Skip this turn" : "Skip this question", () => confirmThen("Skip it?", "It moves on, and nobody scores for it.", "Skip", () => send("SkipQuestion"))),
+      musicButton()),
+    view.secrets?.length > 0 && h("div", { class: "panel" }, h("h2", {}, view.secrets.length > 1 ? "Questions and answers" : "Question and answer"),
+      view.secrets.map(s => h("div", { class: "written" }, h("div", {}, s.for && h("p", { class: "quiet" }, s.for), h("p", {}, s.question), h("p", { class: "waiting" }, s.answer))))),
+    view.card && h("div", { class: "panel" }, h("h2", {}, view.card.word), h("p", {}, `They can't say: ${view.card.banned.join(", ")}`)),
+    h("div", { class: "panel" }, h("h2", {}, view.phase === "Teams" ? "Teams" : "Teams and volts"),
+      h("p", { class: "quiet" }, view.phase === "Teams" ? "Tap somebody to swap them with another team." : "Your word is final. Add or take off volts if you disagree with the game."),
+      view.teams.map(team => h("div", { class: "written" },
+        h("div", {}, h("b", {}, team.name), h("p", { class: "quiet" }, `${team.memberIds.map(id => byId(view, id).name).join(" and ")}. ${team.score} volts`)),
+        h("div", { class: "row" }, view.phase === "Teams"
+          ? team.memberIds.map(id => button(`Swap ${byId(view, id).name}`, () => swap(id, team)))
+          : [-100, -50, 50, 100].map(points => button(`${points > 0 ? "+" : ""}${points}`, () => send("AdjustScore", team.id, points), { "aria-label": `${points > 0 ? "Give" : "Take"} ${Math.abs(points)} volts ${points > 0 ? "to" : "from"} ${team.name}` })))))));
+}
+
+function swap(playerId, team) {
+  openDialog(`Swap ${byId(view, playerId).name} with`, null, view.teams.filter(t => t.id !== team.id).flatMap(t => t.memberIds).map(id => [byId(view, id).name, () => send("SwapPlayers", playerId, id)]));
+}
+
 function derbyColumn() {
   return h("div", {},
     script(),
@@ -233,6 +266,9 @@ function storyColumn() {
   }
   if (isMuseum()) {
     return museumColumn();
+  }
+  if (isQuiz()) {
+    return quizColumn();
   }
   if (view.phase === "Lobby") {
     return h("div", {}, menuPanel());
@@ -273,7 +309,8 @@ function lobbyPanel() {
 const PRACTICES = {
   broadcast: { name: "Play a practice round", about: "One quick day and night on the real screens, with explanations. It doesn't count, and everyone gets a new role afterwards." },
   derby: { name: "Run a practice race", about: "One race with explanations. Then it goes straight on to the real ones." },
-  museum: { name: "Play a practice visit", about: "One go at each kind of round, including the forgery, the double act and the heist, with explanations. Then it goes on to the real game." }
+  museum: { name: "Play a practice visit", about: "One go at each kind of round, including the forgery, the double act and the heist, with explanations. Then it goes on to the real game." },
+  quiz: { name: "Run a practice experiment", about: "One quick go at all seven rounds, with explanations. Then it goes on to the real game." }
 };
 
 function practicePanel(game) {
@@ -341,7 +378,7 @@ function options() {
     const label = view.tutorial && !view.game ? "End the practice" : "Quit to the main menu";
     actions.push([label, () => confirmThen(`${label}?`, "This game ends for everyone. They keep their names and photos.", label, () => send("NewGame")), true]);
   }
-  actions.push(["Forget what we've played", () => confirmThen("Forget what we've played?", "Stories, challenges and museum questions you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
+  actions.push(["Forget what we've played", () => confirmThen("Forget what we've played?", "Stories, challenges and questions you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
   actions.push(["End the night", () => confirmThen("End the night?", "This removes everyone and permanently deletes all their photos.", "End and delete photos", () => send("EndSession")), true]);
   openDialog("Options", null, actions);
 }

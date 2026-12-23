@@ -127,6 +127,11 @@ const EFFECTS = {
   creak: () => tone(190, { length: 1.1, volume: 0.1, type: "sawtooth", slideTo: 330 }),
   glass: () => noise(0.5, 5000, 0.3),
   crackle: () => noise(0.45, 2600, 0.25),
+  // The laboratory's.
+  zap: () => { [0, 0.09, 0.2, 0.27, 0.42].forEach(at => tone(90 + at * 300, { at, length: 0.1, volume: 0.14, type: "sawtooth", slideTo: 1900 })); noise(0.6, 3800, 0.3); },
+  thunder: () => { noise(2.6, 130, 1.5, "lowpass"); tone(48, { length: 2.2, volume: 0.4, slideTo: 28 }); },
+  bubble: () => [0, 0.13, 0.22, 0.37, 0.46].forEach((at, i) => tone(240 + i * 55, { at, length: 0.12, volume: 0.13, slideTo: 620 + i * 90 })),
+  powerUp: () => { tone(60, { length: 1.7, volume: 0.16, type: "sawtooth", slideTo: 760 }); noise(0.5, 3200, 0.2); },
   toll: () => [147, 294, 349].forEach((f, i) => tone(f, { length: 2.6 - i * 0.5, volume: 0.14 / (i + 1) })),
   horn: () => [87, 110].forEach(f => tone(f, { length: 1.3, volume: 0.1, type: "sawtooth" })),
   gong: () => [92, 139, 221, 303].forEach((f, i) => tone(f, { length: 3.2 - i * 0.5, volume: 0.17 / (i + 1) })),

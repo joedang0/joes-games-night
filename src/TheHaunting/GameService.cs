@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 using TheHaunting.Derby;
 using TheHaunting.Game;
 using TheHaunting.Museum;
+using TheHaunting.Quiz;
 
 namespace TheHaunting;
 
@@ -21,12 +22,14 @@ public class GameService : BackgroundService
     private const string MurderId = "broadcast";
     private const string DerbyId = "derby";
     private const string MuseumId = "museum";
+    private const string QuizId = "quiz";
 
     private static readonly MenuItem[] Menu =
     [
         new(MurderId, "The Last Broadcast", "Find the murderers before the show ends.", GameEngine.MinPlayers),
         new(DerbyId, "The Derby", "Ridiculous races on ridiculous tracks.", DerbyEngine.MinPlayers),
-        new(MuseumId, "The Museum of You", "Spot the truth. Fake the rest.", MuseumEngine.MinPlayers)
+        new(MuseumId, "The Museum of You", "Spot the truth. Fake the rest.", MuseumEngine.MinPlayers),
+        new(QuizId, "Two Heads", "A quiz for pairs with half a brain each.", QuizEngine.MinPlayers)
     ];
 
     private const int MaxWrongPins = 5;
@@ -53,6 +56,8 @@ public class GameService : BackgroundService
     private DerbyEngine? derby;
     /// <summary>Null unless the museum is open.</summary>
     private MuseumEngine? museum;
+    /// <summary>Null unless the quiz is being played.</summary>
+    private QuizEngine? quiz;
     private bool awaitingResume;
     private bool hostHasConnected;
     private int volume = 70;
@@ -87,6 +92,11 @@ public class GameService : BackgroundService
             {
                 museum = new MuseumEngine(savedMuseum, () => engine.State.Players, history, new Random());
                 museum.Pause();
+            }
+            if (Load<QuizState>("quiz.json") is { } savedQuiz)
+            {
+                quiz = new QuizEngine(savedQuiz, () => engine.State.Players, history, new Random());
+                quiz.Pause();
             }
         }
     }
@@ -240,6 +250,10 @@ public class GameService : BackgroundService
         {
             return NextInMuseum(museum, expected);
         }
+        if (quiz != null)
+        {
+            return NextInQuiz(quiz, expected);
+        }
         if (expected != e.Step)
         {
             return null;
@@ -250,6 +264,7 @@ public class GameService : BackgroundService
             {
                 DerbyId => StartDerby(e),
                 MuseumId => StartMuseum(e),
+                QuizId => StartQuiz(e),
                 _ => "Choose a game first."
             };
         }
@@ -301,6 +316,7 @@ public class GameService : BackgroundService
         }
         derby = null;
         museum = null;
+        quiz = null;
         return null;
     }
 
@@ -346,9 +362,54 @@ public class GameService : BackgroundService
 
     private const string MuseumClosed = "The museum has closed.";
 
+    private string? StartQuiz(GameEngine e, bool isPractice = false)
+    {
+        if (isPractice)
+        {
+            PretendPlayers.FillSeats(e.State, QuizEngine.MinPlayers, QuizEngine.MinPlayers);
+        }
+        if (e.State.Players.Count < QuizEngine.MinPlayers)
+        {
+            return $"You need at least {QuizEngine.MinPlayers} players.";
+        }
+        quiz = QuizEngine.Start(() => engine.State.Players, history, new Random(), isPractice: isPractice);
+        undo.Clear();
+        return null;
+    }
+
+    private string? NextInQuiz(QuizEngine experiment, string expected)
+    {
+        if (expected != experiment.Step)
+        {
+            return null;
+        }
+        if (experiment.State.Phase == QuizPhase.PracticeOver)
+        {
+            return EndPractice(experiment.Next, QuizEngine.MinPlayers);
+        }
+        var before = JsonSerializer.Serialize(experiment.State, Json);
+        var error = experiment.Next();
+        if (error == null)
+        {
+            undo.Add(before);
+            undo = undo.TakeLast(15).ToList();
+            Save("history.json", history);
+        }
+        return error;
+    }
+
+    public string? ChangeQuiz(string playerId, Func<QuizEngine, Player, string?> change) => ChangePlayer(playerId, (_, player) => quiz == null ? QuizOver : change(quiz, player));
+
+    public string? ChangeQuiz(Func<QuizEngine, string?> change) => Change(_ => quiz == null ? QuizOver : change(quiz));
+
+    private const string QuizOver = "The quiz is over.";
+
+    /// <summary>True while a game with its own rules is running, rather than The Last Broadcast.</summary>
+    private bool IsOtherGameRunning => derby != null || museum != null || quiz != null;
+
     public string? ChooseGame(string? gameId) => Change(e =>
     {
-        if (e.State.Phase != Phase.Lobby || derby != null || museum != null)
+        if (e.State.Phase != Phase.Lobby || IsOtherGameRunning)
         {
             return "Finish this game first.";
         }
@@ -370,6 +431,10 @@ public class GameService : BackgroundService
         {
             museum.TogglePause();
         }
+        else if (quiz != null)
+        {
+            quiz.TogglePause();
+        }
         else
         {
             e.TogglePause();
@@ -383,6 +448,10 @@ public class GameService : BackgroundService
         {
             museum.AddTime(seconds);
         }
+        else if (quiz != null)
+        {
+            quiz.AddTime(seconds);
+        }
         else if (derby == null)
         {
             e.AddTime(seconds);
@@ -392,13 +461,18 @@ public class GameService : BackgroundService
 
     public string? StartTutorial() => Change(e =>
     {
-        if (derby != null || museum != null)
+        if (IsOtherGameRunning)
         {
             return "Finish this game first.";
         }
-        if (e.State is { Phase: Phase.Lobby, GameChoice: DerbyId or MuseumId })
+        if (e.State is { Phase: Phase.Lobby, GameChoice: DerbyId or MuseumId or QuizId })
         {
-            return e.State.GameChoice == DerbyId ? StartDerby(e, true) : StartMuseum(e, true);
+            return e.State.GameChoice switch
+            {
+                DerbyId => StartDerby(e, true),
+                MuseumId => StartMuseum(e, true),
+                _ => StartQuiz(e, true)
+            };
         }
         if (e.State.Phase == Phase.Lobby)
         {
@@ -432,6 +506,13 @@ public class GameService : BackgroundService
             museum.RestartClock();
             return null;
         }
+        if (quiz != null)
+        {
+            quiz.State = JsonSerializer.Deserialize<QuizState>(undo[^1], Json)!;
+            undo.RemoveAt(undo.Count - 1);
+            quiz.RestartClock();
+            return null;
+        }
         var earlier = JsonSerializer.Deserialize<GameState>(undo[^1], Json)!;
         undo.RemoveAt(undo.Count - 1);
         foreach (var player in earlier.Players)
@@ -449,10 +530,11 @@ public class GameService : BackgroundService
 
     public string? NewGame() => Change(e =>
     {
-        if (derby != null || museum != null)
+        if (IsOtherGameRunning)
         {
             derby = null;
             museum = null;
+            quiz = null;
             undo.Clear();
             PretendPlayers.Leave(e.State);
             e.State.GameChoice = null;
@@ -475,7 +557,7 @@ public class GameService : BackgroundService
         e.RemovePlayer(playerId);
         if (inLobby)
         {
-            if (derby == null && museum == null)
+            if (!IsOtherGameRunning)
             {
                 undo.Clear();
             }
@@ -505,6 +587,7 @@ public class GameService : BackgroundService
             engine.State = new GameState();
             derby = null;
             museum = null;
+            quiz = null;
             undo.Clear();
             seatCodes.Clear();
             awaitingResume = false;
@@ -682,6 +765,7 @@ public class GameService : BackgroundService
             case Screen.Host:
                 var hostView = derby != null ? new DerbyViews(derby).ForHost(connectedIds, undo.Count > 0)
                     : museum != null ? new MuseumViews(museum).ForHost(connectedIds, undo.Count > 0)
+                    : quiz != null ? new QuizViews(quiz).ForHost(connectedIds, undo.Count > 0)
                     : WithMenu(views.ForHost(connectedIds, undo.Count > 0));
                 hostView["awaitingResume"] = awaitingResume;
                 hostView["volume"] = volume;
@@ -689,9 +773,9 @@ public class GameService : BackgroundService
                 return hostView;
             case Screen.Player:
                 var player = engine.Find(connection.PlayerId);
-                return player == null ? null : derby != null ? new DerbyViews(derby).ForPlayer(player) : museum != null ? new MuseumViews(museum).ForPlayer(player) : WithMenu(views.ForPlayer(player));
+                return player == null ? null : derby != null ? new DerbyViews(derby).ForPlayer(player) : museum != null ? new MuseumViews(museum).ForPlayer(player) : quiz != null ? new QuizViews(quiz).ForPlayer(player) : WithMenu(views.ForPlayer(player));
             default:
-                var tvView = derby != null ? new DerbyViews(derby).Tv() : museum != null ? new MuseumViews(museum).Tv() : WithMenu(views.Tv());
+                var tvView = derby != null ? new DerbyViews(derby).Tv() : museum != null ? new MuseumViews(museum).Tv() : quiz != null ? new QuizViews(quiz).Tv() : WithMenu(views.Tv());
                 tvView["joinUrl"] = JoinUrl;
                 tvView["volume"] = volume;
                 tvView["musicOff"] = musicOff;
@@ -730,7 +814,8 @@ public class GameService : BackgroundService
                 revealed |= !awaitingResume && engine.TickBomb();
                 revealed |= !awaitingResume && derby?.Tick() == true;
                 revealed |= !awaitingResume && museum?.Tick() == true;
-                revealed |= !awaitingResume && pretend.Act(engine, museum);
+                revealed |= !awaitingResume && quiz?.Tick() == true;
+                revealed |= !awaitingResume && pretend.Act(engine, museum, quiz);
                 if (revealed)
                 {
                     SaveSession();
@@ -750,6 +835,7 @@ public class GameService : BackgroundService
         Save("session.json", engine.State);
         Save("derby.json", derby?.State);
         Save("museum.json", museum?.State);
+        Save("quiz.json", quiz?.State);
         Save("undo.json", undo);
     }
 

@@ -25,6 +25,9 @@ Changes: silence trimmed from the ends, volume evened out, and converted to a sm
 "Funkorama"                         The Derby: inside a giant
 "Moonlight Hall"                    The Museum of You: menu
 "Brittle Rille"                     The Museum of You
+"Graveyard Shift"                   Two Heads: menu
+"Chee Zee Lab"                      Two Heads
+"Mega Hyper Ultrastorm"             Two Heads: the final
 
 SOUND EFFECTS
 

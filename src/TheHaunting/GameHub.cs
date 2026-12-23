@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using TheHaunting.Derby;
 using TheHaunting.Game;
 using TheHaunting.Museum;
+using TheHaunting.Quiz;
 
 namespace TheHaunting;
 
@@ -120,7 +121,34 @@ public class GameHub(GameService game) : Hub
             ? game.ChangeMuseum(playerId, change)
             : "Your phone has lost its seat. Refresh the page.";
 
+    public string? LockAnswer(int option) => AsContestant((quiz, player) => quiz.LockIn(player, option));
+
+    public string? GuessNumber(long number) => AsContestant((quiz, player) => quiz.Guess(player, number));
+
+    public string? PlaceBet(int stake) => AsContestant((quiz, player) => quiz.Bet(player, stake));
+
+    public string? PickTopic(string topic) => AsContestant((quiz, player) => quiz.ChooseTopic(player, topic));
+
+    public string? FinishCard(int number, bool isGot) => AsContestant((quiz, player) => quiz.FinishCard(player, number, isGot));
+
+    public string? BuzzCard(int number) => AsContestant((quiz, player) => quiz.Buzz(player, number));
+
+    public string? AnswerDash(int position, bool isTrue) => AsContestant((quiz, player) => quiz.AnswerDash(player, position, isTrue));
+
+    private string? AsContestant(Func<QuizEngine, Player, string?> change) =>
+        game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
+            ? game.ChangeQuiz(playerId, change)
+            : "Your phone has lost its seat. Refresh the page.";
+
     // ---------- Host ----------
+
+    public string? ShuffleTeams() => AsHost(() => game.ChangeQuiz(quiz => quiz.Shuffle()));
+
+    public string? SwapPlayers(string oneId, string otherId) => AsHost(() => game.ChangeQuiz(quiz => quiz.Swap(oneId, otherId)));
+
+    public string? SkipQuestion() => AsHost(() => game.ChangeQuiz(quiz => quiz.Skip()));
+
+    public string? AdjustScore(string teamId, int points) => AsHost(() => game.ChangeQuiz(quiz => quiz.Adjust(teamId, points)));
 
     public string? ChooseGame(string? gameId) => AsHost(() => game.ChooseGame(gameId));
 

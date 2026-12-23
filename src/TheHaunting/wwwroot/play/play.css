@@ -71,6 +71,7 @@ textarea { width: 100%; padding: .6rem .9rem; border: 2px solid var(--faded); bo
 body.menu { background: radial-gradient(circle at 50% 12rem, #1f5f68, #0f2f38 34rem) fixed #0f2f38; }
 body.menu[data-choice="broadcast"] { background: radial-gradient(circle at 50% 12rem, #84283f, #2a0f22 34rem) fixed #2a0f22; }
 body.menu[data-choice="derby"] { background: radial-gradient(circle at 50% 12rem, #2c9a5a, #0f4a35 34rem) fixed #0f4a35; }
+body.menu[data-choice="quiz"] { background: radial-gradient(circle at 50% 12rem, #6a4bb0, #1c1233 34rem) fixed #1c1233; }
 body.menu[data-choice="museum"] { background: radial-gradient(circle at 50% 12rem, #3d5190, #10152a 34rem) fixed #10152a; }
 .menu main { overflow: hidden; }
 .menu h1 { text-align: center; }

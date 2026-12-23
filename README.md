@@ -5,6 +5,7 @@ Party games for up to 10 players and a host. The Steam Deck runs them and shows 
 - **The Last Broadcast**, 7 to 10 players: find the murderers before the show ends.
 - **The Derby**, 2 to 10 players: ridiculous 3D races, with everyone's selfie on the riders.
 - **The Museum of You**, 3 to 10 players: spot the real answer about each person, and fool everyone with your fakes.
+- **Two Heads**, 4 to 10 players: a quiz for teams of two, stitched together as two-headed monsters.
 
 ## What you need
 
@@ -50,7 +51,7 @@ The TV screen opens by itself. Press Alt+F4 to stop the game, or close it from t
 3. The host picks a game on the tablet. It shows what to read aloud, and one big button moves things on.
 4. To change game, choose **Quit to the main menu** from Options. Nobody has to join again.
 
-**First time playing?** Pick a game on the tablet and choose its practice underneath: a practice round, a practice race or a practice visit. Each one explains itself on the TV and phones, and nothing counts.
+**First time playing?** Pick a game on the tablet and choose its practice underneath: a practice round, race, visit or experiment. Each one explains itself on the TV and phones, and nothing counts.
 
 You can run a practice before anyone has joined, to show people how a game works. Made-up players fill the empty seats, then leave when it ends. They never appear in a real game.
 
@@ -113,6 +114,22 @@ There are 150 questions and 28 for the double act, and none come back until the 
 - **Take down** removes anything you'd rather not have on the TV. You see every answer before the room does.
 - **Skip this exhibit** (or **Skip the heist**) moves on without scoring.
 - **Show secrets** shows who wrote what, and which answer is real.
+
+## Two Heads
+
+The Doctor has sewn everyone into pairs, and only the cleverest monster gets brought to life. Right answers earn volts. With an odd number of players, one team has three.
+
+1. **Split Brain:** one phone has the question and the other has the answers, so you have to talk.
+2. **Average Intelligence:** you each guess a number, and your team's answer is the average.
+3. **Tongue-Tied:** describe words to your partner without the banned ones. Rivals can see the card, and buzz if you slip up.
+4. **Trust Your Other Half:** you see the topic, and bet on your partner knowing the answer. A wrong answer loses the bet.
+5. **Great Minds:** no talking. You only score if you're both right.
+6. **Crossed Wires:** you choose the topic another team has to face.
+7. **It's Alive!:** quick true or false. A wrong answer, or three right in a row, passes it to your partner.
+
+Before the first round, you can shuffle the teams or swap people on the tablet. During the game, the tablet shows every question with its answer. You can skip one, or add and take off volts if you disagree with the game.
+
+Used questions don't come back until the rest have been played.
 
 ## Good to know
 

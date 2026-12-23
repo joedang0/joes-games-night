@@ -2,6 +2,7 @@ import { h, byId, card, capital, connect, createTimer, clock, title } from "/sha
 import { wake, play } from "/tv/sound.js";
 import { derbyScreen } from "/derby/play.js";
 import { museumContent, museumScreen } from "/museum/play.js";
+import { quizContent, quizScreen } from "/quiz/play.js";
 import { canSpeak, allowSpeech, speakAs, hush } from "./speech.js";
 
 const app = document.getElementById("app");
@@ -74,6 +75,7 @@ function receive(newView) {
 function show(newView) {
   document.body.classList.toggle("derby", newView.game === "derby");
   document.body.classList.toggle("museum", newView.game === "museum");
+  document.body.classList.toggle("quiz", newView.game === "quiz");
   if (newView.game) {
     showOtherGame(newView);
     return;
@@ -122,15 +124,15 @@ function show(newView) {
   setFuse(view.fuse);
 }
 
-/** The Derby and the museum look after their own screens. */
+/** The other games look after their own screens. */
 function showOtherGame(newView) {
-  const moved = view?.phase !== newView.phase || view?.raceNumber !== newView.raceNumber || view?.exhibit?.id !== newView.exhibit?.id;
+  const moved = view?.phase !== newView.phase || view?.raceNumber !== newView.raceNumber || view?.exhibit?.id !== newView.exhibit?.id || view?.number !== newView.number;
   const tasksLeft = v => v?.tasks?.filter(t => !t.sent).length;
   const nextTask = tasksLeft(view) !== tasksLeft(newView);
   view = newView;
   draftKey = "";
   hush();
-  const content = view.game === "museum" ? museumContent(view) : JSON.stringify(view);
+  const content = view.game === "museum" ? museumContent(view) : view.game === "quiz" ? quizContent(view) : JSON.stringify(view);
   if (moved || nextTask) {
     strokes = [];
   }
@@ -198,7 +200,7 @@ function arriveOnce(screen) {
 
 function render() {
   const inLobby = view?.phase === "Lobby";
-  arriveOnce(!view ? `join ${usingSeatCode}` : inLobby ? photo ? "photo" : "lobby" : `${view.phase} ${view.exhibit?.id ?? view.tasks?.filter(t => !t.sent).length ?? ""}`);
+  arriveOnce(!view ? `join ${usingSeatCode}` : inLobby ? photo ? "photo" : "lobby" : `${view.phase} ${view.exhibit?.id ?? view.tasks?.filter(t => !t.sent).length ?? view.number ?? ""}`);
   if (!view) {
     app.replaceChildren(...joinScreen());
   } else if (view.phase === "Resume") {
@@ -216,7 +218,7 @@ function render() {
       return;
     }
     if (view.game) {
-      const screen = view.game === "derby" ? derbyScreen(view, send, render) : museumScreen(view, { send, redraw: render, pad: drawingPad });
+      const screen = view.game === "derby" ? derbyScreen(view, send, render) : view.game === "quiz" ? quizScreen(view, { send }) : museumScreen(view, { send, redraw: render, pad: drawingPad });
       app.replaceChildren(...[view.tutorial?.tip && h("p", { class: "tip" }, h("b", {}, "Practice:"), ` ${view.tutorial.tip}`), screen].flat(2).filter(Boolean));
       setTimer(view.timer);
       shownPhotoScreen = null;
