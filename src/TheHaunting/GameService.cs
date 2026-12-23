@@ -1,0 +1,446 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.SignalR;
+using TheHaunting.Game;
+
+namespace TheHaunting;
+
+public enum Screen { Tv, Host, Player }
+
+public record Connection(Screen Screen, string? PlayerId, bool OnThisMachine);
+
+/// <summary>Owns the running game: one lock around every change, then save and send each screen its view.</summary>
+public class GameService : BackgroundService
+{
+    private const int MaxWrongPins = 5;
+    private static readonly TimeSpan PinLockout = TimeSpan.FromSeconds(30);
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    private readonly Lock gate = new();
+    private readonly IHubContext<GameHub> hub;
+    private readonly GameHistory history;
+    private readonly GameEngine engine;
+    private readonly ViewBuilder views;
+    private readonly string dataFolder;
+    private readonly string photoFolder;
+    private readonly HostAccess access;
+    private readonly Dictionary<string, Connection> connections = [];
+    private readonly Dictionary<string, string> seatCodes = [];
+    private List<string> undo;
+    private bool awaitingResume;
+    private bool hostHasConnected;
+    private int wrongPins;
+    private DateTime pinLockedUntil;
+
+    public GameService(IHubContext<GameHub> hub, ContentLibrary content, GameSettings settings)
+    {
+        this.hub = hub;
+        JoinUrl = settings.JoinUrl;
+        dataFolder = settings.DataFolder;
+        photoFolder = Path.Combine(dataFolder, "photos");
+        Directory.CreateDirectory(photoFolder);
+        history = Load<GameHistory>("history.json") ?? new GameHistory();
+        access = Load<HostAccess>("host.json") ?? new HostAccess(RandomNumberGenerator.GetInt32(1000, 10000).ToString(), Guid.NewGuid().ToString("N"));
+        Save("host.json", access);
+        engine = new GameEngine(content, history, new Random());
+        views = new ViewBuilder(engine);
+        undo = Load<List<string>>("undo.json") ?? [];
+        var saved = Load<GameState>("session.json");
+        if (saved is { Players.Count: > 0 })
+        {
+            engine.State = saved;
+            awaitingResume = true;
+        }
+    }
+
+    public string JoinUrl { get; }
+
+    // ---------- Connections ----------
+
+    public void Connect(string connectionId, Connection connection)
+    {
+        lock (gate)
+        {
+            connections[connectionId] = connection;
+            hostHasConnected |= connection.Screen == Screen.Host;
+        }
+        Broadcast();
+    }
+
+    public void Disconnect(string connectionId)
+    {
+        lock (gate)
+        {
+            connections.Remove(connectionId);
+        }
+        Broadcast();
+    }
+
+    public Connection? GetConnection(string connectionId)
+    {
+        lock (gate)
+        {
+            return connections.GetValueOrDefault(connectionId);
+        }
+    }
+
+    public Player? FindByToken(string token)
+    {
+        lock (gate)
+        {
+            return engine.State.Players.FirstOrDefault(p => p.Token == token);
+        }
+    }
+
+    public (string? Token, string? Error) HostLogin(string pin)
+    {
+        lock (gate)
+        {
+            if (DateTime.UtcNow < pinLockedUntil)
+            {
+                return (null, "Too many wrong tries. Wait 30 seconds.");
+            }
+            if (pin == access.Pin)
+            {
+                wrongPins = 0;
+                return (access.Token, null);
+            }
+            wrongPins++;
+            if (wrongPins >= MaxWrongPins)
+            {
+                wrongPins = 0;
+                pinLockedUntil = DateTime.UtcNow + PinLockout;
+            }
+            return (null, "That's not the PIN. Press H on the TV screen to see it.");
+        }
+    }
+
+    public bool IsHostToken(string token) => token == access.Token;
+
+    public string HostPin => access.Pin;
+
+    // ---------- Changing the game ----------
+
+    /// <summary>Runs a change and returns null, or the message explaining why it was refused.</summary>
+    public string? Change(Func<GameEngine, string?> change)
+    {
+        string? error;
+        lock (gate)
+        {
+            if (awaitingResume)
+            {
+                return "The host hasn't resumed the game yet.";
+            }
+            error = change(engine);
+            if (error == null)
+            {
+                SaveSession();
+            }
+        }
+        if (error == null)
+        {
+            Broadcast();
+        }
+        return error;
+    }
+
+    public string? ChangePlayer(string playerId, Func<GameEngine, Player, string?> change) =>
+        Change(e => e.Find(playerId) is { } player ? change(e, player) : "You're no longer in this game.");
+
+    public (Player? Player, string? Error) Join(string name)
+    {
+        Player? player = null;
+        var error = Change(e =>
+        {
+            (player, var refusal) = e.Join(name);
+            return refusal;
+        });
+        return (player, error);
+    }
+
+    /// <param name="expected">The phase and round the host was looking at, so a double tap can't skip a phase.</param>
+    public string? Next(string expected) => Change(e =>
+    {
+        if (expected != $"{e.State.Phase}:{e.State.Round}")
+        {
+            return null;
+        }
+        var before = JsonSerializer.Serialize(e.State, Json);
+        var error = e.Next();
+        if (error == null)
+        {
+            undo.Add(before);
+            undo = undo.TakeLast(15).ToList();
+            Save("history.json", history);
+        }
+        return error;
+    });
+
+    public string? Back() => Change(e =>
+    {
+        if (undo.Count == 0)
+        {
+            return "There's nothing to go back to.";
+        }
+        var earlier = JsonSerializer.Deserialize<GameState>(undo[^1], Json)!;
+        undo.RemoveAt(undo.Count - 1);
+        foreach (var player in earlier.Players)
+        {
+            if (e.Find(player.Id) is { } current)
+            {
+                player.Token = current.Token;
+                player.PhotoVersion = current.PhotoVersion;
+                player.RetakeRequested = current.RetakeRequested;
+            }
+        }
+        e.State = earlier;
+        return null;
+    });
+
+    public string? NewGame() => Change(e =>
+    {
+        foreach (var leaver in e.State.Players.Where(p => p.Fate == Fate.Left))
+        {
+            File.Delete(PhotoPath(leaver.Id));
+        }
+        e.NewGame();
+        undo.Clear();
+        Save("history.json", history);
+        return null;
+    });
+
+    public string? RemovePlayer(string playerId) => Change(e =>
+    {
+        var inLobby = e.State.Phase == Phase.Lobby;
+        e.RemovePlayer(playerId);
+        if (inLobby)
+        {
+            undo.Clear();
+            File.Delete(PhotoPath(playerId));
+        }
+        return null;
+    });
+
+    public void Resume()
+    {
+        lock (gate)
+        {
+            awaitingResume = false;
+        }
+        Broadcast();
+    }
+
+    /// <summary>Deletes everyone's photos and the saved game. The history of used stories is kept.</summary>
+    public void EndSession()
+    {
+        lock (gate)
+        {
+            foreach (var photo in Directory.GetFiles(photoFolder, "*.jpg"))
+            {
+                File.Delete(photo);
+            }
+            engine.State = new GameState();
+            undo.Clear();
+            seatCodes.Clear();
+            awaitingResume = false;
+            SaveSession();
+        }
+        Broadcast();
+    }
+
+    public void ResetHistory()
+    {
+        lock (gate)
+        {
+            history.Uses.Clear();
+            history.LastGameId = null;
+            history.LastWinner = null;
+            history.LastWinnerNames.Clear();
+            Save("history.json", history);
+        }
+    }
+
+    // ---------- Moving a seat to another phone ----------
+
+    public string CreateSeatCode(string playerId)
+    {
+        lock (gate)
+        {
+            string code;
+            do
+            {
+                code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            }
+            while (!seatCodes.TryAdd(code, playerId));
+            return code;
+        }
+    }
+
+    public Player? ClaimSeat(string code)
+    {
+        Player? player = null;
+        Change(e =>
+        {
+            if (!seatCodes.Remove(code, out var playerId))
+            {
+                return "Unknown code";
+            }
+            player = e.Find(playerId);
+            if (player != null)
+            {
+                player.Token = Guid.NewGuid().ToString("N");
+                foreach (var old in connections.Where(c => c.Value.PlayerId == playerId).Select(c => c.Key).ToList())
+                {
+                    connections.Remove(old);
+                    _ = hub.Clients.Client(old).SendAsync("seatLost");
+                }
+            }
+            return null;
+        });
+        return player;
+    }
+
+    // ---------- Photos ----------
+
+    public string PhotoPath(string playerId) => Path.Combine(photoFolder, playerId + ".jpg");
+
+    public bool HasPlayer(string playerId)
+    {
+        lock (gate)
+        {
+            return engine.Find(playerId) != null;
+        }
+    }
+
+    public string? SavePhoto(string token, byte[] photo) => Change(e =>
+    {
+        var player = e.State.Players.FirstOrDefault(p => p.Token == token);
+        if (player == null)
+        {
+            return "You're no longer in this game.";
+        }
+        if (e.State.Phase != Phase.Lobby && !player.RetakeRequested)
+        {
+            return "Photos can only be changed in the lobby.";
+        }
+        if (photo is not [0xFF, 0xD8, 0xFF, ..])
+        {
+            return "That file isn't a photo.";
+        }
+        File.WriteAllBytes(PhotoPath(player.Id), photo);
+        player.PhotoVersion = Math.Max(player.PhotoVersion + 1, (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        player.RetakeRequested = false;
+        return null;
+    });
+
+    public string? RemovePhoto(string playerId, bool askForRetake) => ChangePlayer(playerId, (_, player) =>
+    {
+        if (askForRetake)
+        {
+            player.RetakeRequested = true;
+        }
+        else
+        {
+            File.Delete(PhotoPath(playerId));
+            player.PhotoVersion = 0;
+        }
+        return null;
+    });
+
+    // ---------- Sending views ----------
+
+    public void Broadcast()
+    {
+        lock (gate)
+        {
+            var connectedIds = connections.Values.Where(c => c.PlayerId != null).Select(c => c.PlayerId!).ToHashSet();
+            foreach (var (connectionId, connection) in connections.ToList())
+            {
+                var view = BuildView(connection, connectedIds);
+                _ = view == null
+                    ? hub.Clients.Client(connectionId).SendAsync("seatLost")
+                    : hub.Clients.Client(connectionId).SendAsync("view", view);
+            }
+        }
+    }
+
+    private Dictionary<string, object?>? BuildView(Connection connection, HashSet<string> connectedIds)
+    {
+        if (awaitingResume && connection.Screen != Screen.Host)
+        {
+            return new Dictionary<string, object?> { ["phase"] = "Resume" };
+        }
+        switch (connection.Screen)
+        {
+            case Screen.Host:
+                var hostView = views.ForHost(connectedIds, undo.Count > 0);
+                hostView["awaitingResume"] = awaitingResume;
+                return hostView;
+            case Screen.Player:
+                var player = engine.Find(connection.PlayerId);
+                return player == null ? null : views.ForPlayer(player);
+            default:
+                var tvView = views.Tv();
+                tvView["joinUrl"] = JoinUrl;
+                tvView["hostPin"] = connection.OnThisMachine && !hostHasConnected ? access.Pin : null;
+                return tvView;
+        }
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            bool revealed;
+            lock (gate)
+            {
+                revealed = !awaitingResume && engine.RevealNext();
+                if (revealed)
+                {
+                    SaveSession();
+                }
+            }
+            if (revealed)
+            {
+                Broadcast();
+            }
+        }
+    }
+
+    // ---------- Files ----------
+
+    private void SaveSession()
+    {
+        Save("session.json", engine.State);
+        Save("undo.json", undo);
+    }
+
+    /// <summary>Writes to a temporary file first so a power cut can't leave a half-written save.</summary>
+    private void Save<T>(string file, T value)
+    {
+        var path = Path.Combine(dataFolder, file);
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(value, Json));
+        File.Move(path + ".tmp", path, overwrite: true);
+    }
+
+    private T? Load<T>(string file) where T : class
+    {
+        var path = Path.Combine(dataFolder, file);
+        try
+        {
+            return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json) : null;
+        }
+        catch (JsonException)
+        {
+            File.Move(path, path + ".unreadable", overwrite: true);
+            return null;
+        }
+    }
+}
+
+public record HostAccess(string Pin, string Token);
+
+public record GameSettings(string JoinUrl, string DataFolder);

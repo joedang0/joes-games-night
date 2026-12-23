@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "TheHaunting": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "HAUNTING_DATA": ".data"
+      }
+    }
+  }
+}

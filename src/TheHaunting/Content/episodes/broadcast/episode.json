@@ -1,0 +1,158 @@
+{
+  "id": "broadcast",
+  "title": "The Last Broadcast",
+  "tagline": "Live from 1983. Nobody else is.",
+  "deadHost": "Monty Vale",
+  "cast": [
+    { "id": "captain", "title": "Captain", "description": "Has never been on a boat." },
+    { "id": "chef", "title": "Chef", "description": "Cooked for royalty. Once. There was an inquiry." },
+    { "id": "professor", "title": "Professor", "description": "Of what? They'd rather not say." },
+    { "id": "psychic", "title": "Psychic", "description": "Did not see any of this coming." },
+    { "id": "doctor", "title": "Doctor", "description": "The certificate is laminated, so it must be real." },
+    { "id": "newsreader", "title": "Newsreader", "description": "Terrible news, beautifully read." },
+    { "id": "magician", "title": "Magician", "description": "Still owes somebody half an assistant." },
+    { "id": "detective", "title": "Detective", "description": "Solved one case. It was a suitcase." },
+    { "id": "astronaut", "title": "Astronaut", "description": "Went up. Came down. Won't talk about it." },
+    { "id": "reverend", "title": "Reverend", "description": "Here to forgive you, for a small fee." },
+    { "id": "colonel", "title": "Colonel", "description": "Decorated many times, mostly at Christmas." },
+    { "id": "stunt", "title": "Daredevil", "description": "Has broken every bone, two of them on purpose." }
+  ],
+  "openings": [
+    [
+      "Good evening, and welcome to The Last Broadcast, the game show that went off air in 1983.",
+      "Our original host, Monty Vale, died live on this very stage. He was reaching for the star prize. It was a caravan. It fell.",
+      "Nobody has switched the cameras off since. Tonight, for the first time in years, the red light has come on, and here you all are.",
+      "But Monty never left. He wants an audience that can't walk out, and he's promised stardom to anyone who'll help him. Somebody in this room has already said yes."
+    ],
+    [
+      "Three, two, one, and we're live. We've been live since 1983. Nobody can find the switch.",
+      "You're tonight's contestants. You don't remember applying. The doors have locked themselves, and the audience is dead. I don't mean quiet.",
+      "Our late host, Monty Vale, would like some company. He's been offering fame and fortune to anyone willing to kill for it.",
+      "Find the murderers and vote them off, before they vote you off in their own special way."
+    ],
+    [
+      "Do not adjust your set. Your set has already adjusted you.",
+      "In 1983, Monty Vale promised his viewers a finale they'd never forget. Then the studio lights fell, and so did Monty.",
+      "Tonight his final episode is being finished. The prize is leaving the building.",
+      "Monty has hired help this time, and it's somebody you know. Smile. You're on camera."
+    ]
+  ],
+  "nights": [
+    "That's all for tonight, folks. The studio lights go out one by one. One of them screams, but that's just the wiring.",
+    "We're going to a commercial break. It's a long one. Lock your dressing room doors.",
+    "Closedown. The national anthem plays backwards, and something hums along.",
+    "The cameras are off. The red light is still on. Good night, everybody.",
+    "Off to your dressing rooms. If you hear applause in the night, do not take a bow.",
+    "The test card comes up. The little girl on it isn't there any more."
+  ],
+  "ghosts": [
+    "Let's go over to our studio audience, who have been dead for some time. Some of them very recently.",
+    "There's a voice in the static. It's either the departed or a minicab firm.",
+    "The applause sign is flickering, and all the seats are empty. Audience, have you anything to say?",
+    "Phone lines are now open to the other side. Calls cost everything you had."
+  ],
+  "deaths": [
+    "{full} was found under the star prize. It was a caravan. It's always a caravan.",
+    "{full} was buzzed in, then buzzed through, then buzzed all the way out.",
+    "{full} opened Door Number Two. It turned out to be the lift shaft.",
+    "{full} was struck by a giant novelty cheque. {name} would have been rich.",
+    "{full} was spun to death on the Wheel of Fortune-Telling. It landed on \"Lose a turn\".",
+    "{full} was drowned in the gunge tank. Health and safety had only just signed it off.",
+    "{full} was smothered by the audience's cushions, all three hundred of them.",
+    "{full} got tangled in the curtain. The curtain finished it, and then took a bow.",
+    "{full} was found inside the camera. We don't know how. The footage is extraordinary.",
+    "{full} was flattened by the letter Q, which had never been used before.",
+    "{full} was mistaken for a prop and put into storage, vertically, in a horizontal box.",
+    "{full} was hit by a boom microphone. The last word was picked up beautifully. It was \"ow\".",
+    "{full} was electrocuted by the applause sign. {name} always did want a big reaction.",
+    "{full} was taken by the trapdoor. The trapdoor was removed in 1981.",
+    "{full} ate the display food. It was mostly varnish, and it was from the pilot episode.",
+    "{full} was swallowed by the smoke machine. When it cleared, there was only a shoe and polite clapping.",
+    "{full} was found in the make-up chair, fully powdered. The powder was plaster.",
+    "{full} was crushed by a falling spotlight. {name} had finally found the light.",
+    "{full} read the autocue out loud. The autocue said \"die\". A professional to the last.",
+    "{full} was edited out. We have the tape. There is simply a gap where {name} should be."
+  ],
+  "survivals": [
+    "Good morning. We've counted you twice, and everybody is alive. The undertaker has gone home in a sulk.",
+    "Something scratched at a dressing room door all night. This morning there's nobody missing, and a lot of scratches.",
+    "No bodies this morning. The studio would like to apologise for the lack of entertainment.",
+    "Everyone has made it to breakfast. Breakfast is from 1983, so don't celebrate yet.",
+    "The cameras rolled all night and caught nothing at all. That is either very good news or very clever."
+  ],
+  "banishedInnocent": [
+    "{full} walks off through the audience. Nobody claps. Somebody in this room is trying hard not to smile.",
+    "{full} is escorted to the exit, waving bravely. {name} had done nothing wrong, except trust you.",
+    "The spotlight goes out on {full}. You'll feel dreadful about this in a moment.",
+    "{full} leaves with tonight's consolation prize, a carriage clock and a lasting grudge."
+  ],
+  "banishedMurderer": [
+    "{full} smiles with too many teeth, says \"we'll be right back\", and is dragged off set.",
+    "Every screen shows {full}'s face at once. Then static. Good riddance.",
+    "{full} takes a deep bow, and keeps bending. Security, please.",
+    "The lights flare, and {full} drops the act. It had been a very good act."
+  ],
+  "banishedFinale": [
+    "{full} steps into the dark. Were you right? You'll find out when the credits roll.",
+    "The spotlight goes out on {full}. Nobody will tell you what you've just done.",
+    "{full} leaves without a word. That could mean anything, and it's supposed to."
+  ],
+  "finales": [
+    [
+      "Ladies and gentlemen, this is it. This is the Final Transmission.",
+      "In a few moments the show will end for ever, and the doors will open. Whoever is still in this studio will walk out into the world with you."
+    ],
+    [
+      "The countdown clock has started by itself. We've reached the last few minutes of the last show there will ever be.",
+      "Look at the people standing next to you. They've made it this far. Ask yourself how."
+    ]
+  ],
+  "events": [
+    { "id": "schedule", "title": "Running Over", "text": "We're behind schedule, and the ten o'clock news is getting angry.", "effect": "shortDebate", "rule": "Today's debate lasts two minutes." },
+    { "id": "delay", "title": "Technical Difficulties", "text": "The next programme has caught fire, so please fill the time.", "effect": "longDebate", "rule": "Today's debate lasts seven minutes." },
+    { "id": "censored", "title": "Names Withheld", "text": "Our lawyers have asked us to protect the guilty. And the innocent, if there's time.", "effect": "secretBallot", "rule": "Today's votes will be revealed without saying who cast them." },
+    { "id": "fanmail", "title": "Fan Mail", "text": "A letter has been pushed under a dressing room door. The postmark says 1983.", "effect": "letter", "rule": "One living player has secretly learned that somebody is innocent." },
+    { "id": "double", "title": "Double or Nothing", "text": "The studio is feeling generous. It won't last.", "effect": "doubleClue", "rule": "Win the next challenge and you'll earn two clues." },
+    { "id": "standards", "title": "Broadcasting Standards", "text": "The regulator has called. The studio has been told to stop making things up.", "effect": "honestStation", "rule": "The studio's own message tonight will be true. The ghosts can say what they like." },
+    { "id": "favourite", "title": "Audience Favourite", "text": "The dead have taken a shine to {name}.", "effect": "immunity", "rule": "{name} can't be voted for today." },
+    { "id": "muted", "title": "Microphone Fault", "text": "Sound to one contestant has been lost.", "effect": "silence", "rule": "{name} can't speak during today's debate. Miming is encouraged." }
+  ],
+  "calls": {
+    "tip": [
+      "Good evening, it's Monty. Here's something true, and it's yours to share or keep: {clue}",
+      "Don't say my name out loud. A little gift, and every word is true: {clue}",
+      "Hello, superfan. You've won tonight's phone-in. Your prize is a fact: {clue}"
+    ],
+    "bluff": [
+      "I've nothing to tell you, I was just lonely. But they all saw you answer, so you'd better make something up.",
+      "Wrong number. Still, everyone is staring at you now. Tell them whatever you like.",
+      "Nod slowly. Look shocked. Lovely. I've no news at all, so do invent some."
+    ],
+    "bribe": [
+      "Let's make a deal. Vote for {name} today, and nobody will be able to murder you tonight.",
+      "I can keep you alive until morning. All it costs is your vote today, against {name}."
+    ],
+    "threat": [
+      "{name} is good for ratings. Vote for them today, and tonight I'll tell everyone not to trust you.",
+      "Keep your vote away from {name} today. Cross me, and tonight's message from the studio will be about you."
+    ]
+  },
+  "endings": {
+    "contestantsEasy": [
+      "The red light goes out, for the first time since 1983. {murderers} did Monty's dirty work, and you put a stop to it before it got out of hand. The doors open. It's raining. It's wonderful.",
+      "It's over, and you were right to end it. Monty had bought {murderers} for the price of a caravan, and you saw straight through it. That same caravan is tonight's star prize. Please stand clear of it."
+    ],
+    "contestants": [
+      "The screens go dark, and stay dark. {murderers} did the killing, and it's over. So are several of your friends. You've won. Try to look pleased.",
+      "Silence. Real silence. The murderous career of {murderers} has been cancelled for good. The survivors walk out past a great many empty seats."
+    ],
+    "murderersFlawless": [
+      "The doors open, and everybody walks out, murderers and all. It was {murderers} the whole way through, and none of you caught a thing. See you all at Christmas.",
+      "You ended the show, and let a murderer hold the door. {murderers} fooled every single one of you. Ratings are through the roof."
+    ],
+    "murderers": [
+      "You caught one, and thought that was that. It was {murderers} all along, and it only takes one to get away with it. They'll be on every channel by morning.",
+      "So close. You'd seen through part of the act, but not all of it. It was {murderers}, and there's still blood on the way out."
+    ]
+  }
+}

@@ -1,0 +1,502 @@
+import { h, byId, card, connect, createTimer, clock } from "/shared/common.js";
+import { wake, play } from "/tv/sound.js";
+
+const app = document.getElementById("app");
+const TOKEN = "haunting-token";
+const PHOTO_SIZE = 600;
+
+let view = null;
+let draft = {};
+let draftKey = "";
+let photo = null;
+let photoSkipped = false;
+let strokes = [];
+let joinName = "";
+let usingSeatCode = false;
+let toastTimer = null;
+let shownPhotoScreen = null;
+let previousContent = "";
+
+const isRinging = () => view?.phase === "Debate" && Boolean(view.prompt) && !view.prompt.answered;
+
+// Browsers only allow sound after a tap, so the ringtone is prepared on the first one.
+document.addEventListener("pointerdown", wake);
+setInterval(() => {
+  if (isRinging()) {
+    play("phone");
+    navigator.vibrate?.([300, 150, 300]);
+  }
+}, 3000);
+
+const setTimer = createTimer((seconds, paused) => {
+  const element = document.getElementById("timer");
+  if (element) {
+    element.textContent = seconds === null ? "" : `${clock(seconds)}${paused ? " (paused)" : ""}`;
+  }
+});
+
+const hub = connect({
+  hello: async hub => {
+    const token = localStorage.getItem(TOKEN);
+    if (!token || !await hub.invoke("PlayerHello", token)) {
+      forgetSeat();
+    }
+  },
+  handlers: { view: receive, seatLost: forgetSeat },
+  onStatus: online => { document.getElementById("offline").hidden = online; }
+});
+
+function receive(newView) {
+  const previousPhase = view?.phase;
+  const wasRinging = isRinging();
+  view = newView;
+  const key = `${view.gameId}:${view.phase}:${view.round}:${view.tiedIds?.length}`;
+  if (key !== draftKey) {
+    draftKey = key;
+    draft = Array.isArray(view.prompt?.chosen) ? { answers: view.prompt.chosen } : { ...view.prompt?.chosen };
+    draft.sent = Boolean(view.prompt?.answered);
+    strokes = [];
+    if (previousPhase) {
+      navigator.vibrate?.(200);
+      scrollTo(0, 0);
+    }
+  }
+  const content = JSON.stringify({ ...view, timer: null });
+  // Redrawing the page in the middle of a pen stroke or while typing the code would interrupt it.
+  const busy = previousPhase === "Challenge" && view.phase === "Challenge" && !draft.sent
+    && (view.challenge.kind === "WrongPicture" || view.prompt?.isOperator)
+    || previousPhase === "Ghosts" && view.phase === "Ghosts" && view.prompt?.lastWords && !draft.sent;
+  if (content !== previousContent && !busy) {
+    previousContent = content;
+    render();
+  }
+  if (isRinging() && !wasRinging) {
+    scrollTo(0, 0);
+  }
+  setTimer(view.timer);
+}
+
+function forgetSeat() {
+  previousContent = "";
+  localStorage.removeItem(TOKEN);
+  view = null;
+  photo = null;
+  photoSkipped = false;
+  render();
+}
+
+/** Calls the server and shows its message if it refuses. Returns true when accepted. */
+async function send(method, ...args) {
+  try {
+    const error = await hub.invoke(method, ...args);
+    if (error) {
+      toast(error);
+    }
+    return !error;
+  } catch {
+    toast("That didn't get through. Try again in a moment.");
+    return false;
+  }
+}
+
+function toast(message) {
+  const element = document.getElementById("toast");
+  element.textContent = message;
+  element.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { element.hidden = true; }, 4000);
+}
+
+function button(label, onclick, { plain = false, disabled = false } = {}) {
+  return h("button", { type: "button", class: `button ${plain ? "plain" : ""}`, onclick, disabled }, label);
+}
+
+function render() {
+  if (!view) {
+    app.replaceChildren(...joinScreen());
+  } else if (view.phase === "Resume") {
+    app.replaceChildren(h("h1", {}, "One moment"), h("p", {}, "The host is deciding whether to carry on with the last game."));
+  } else {
+    const me = byId(view, view.you.id);
+    const needsPhoto = view.phase === "Lobby" ? !me.photo && !photoSkipped : view.you.retakeRequested;
+    if (needsPhoto || photo) {
+      // Redrawing would remove the file input while the phone's camera is still open.
+      const screen = photo?.url ?? "camera";
+      if (shownPhotoScreen !== screen) {
+        app.replaceChildren(...photoScreen(me).filter(Boolean));
+        shownPhotoScreen = screen;
+      }
+      return;
+    }
+    app.replaceChildren(...gameScreen(me).flat().filter(Boolean));
+  }
+  shownPhotoScreen = null;
+}
+
+// ---------- Joining ----------
+
+function joinScreen() {
+  const input = h("input", {
+    type: "text",
+    id: "join-value",
+    maxlength: usingSeatCode ? 6 : 14,
+    inputmode: usingSeatCode ? "numeric" : null,
+    autocomplete: "off",
+    enterkeyhint: "go"
+  });
+  input.value = joinName;
+  input.addEventListener("input", () => { joinName = input.value; });
+  const submit = async event => {
+    event.preventDefault();
+    try {
+      const result = await hub.invoke(usingSeatCode ? "ClaimSeat" : "Join", input.value);
+      if (result.error) {
+        toast(result.error);
+        return;
+      }
+      joinName = "";
+      usingSeatCode = false;
+      localStorage.setItem(TOKEN, result.token);
+      await hub.invoke("PlayerHello", result.token);
+    } catch {
+      toast("The studio isn't answering. Check you're on the right Wi-Fi.");
+    }
+  };
+  return [
+    h("h1", {}, "The Last Broadcast"),
+    h("form", { class: "panel", onsubmit: submit },
+      h("label", { for: "join-value" }, usingSeatCode ? "Six-digit seat code from the host" : "Your name", input),
+      h("button", { class: "button" }, usingSeatCode ? "Take my seat" : "Join the show")),
+    button(usingSeatCode ? "I'm new here" : "I was already playing on another phone", () => {
+      usingSeatCode = !usingSeatCode;
+      joinName = "";
+      render();
+    }, { plain: true })
+  ];
+}
+
+function photoScreen(me) {
+  const chooser = label => h("label", {},
+    h("input", { type: "file", accept: "image/*", capture: "user", onchange: photoChosen }),
+    h("span", { class: `button ${photo ? "plain" : ""}` }, label));
+  if (photo) {
+    return [
+      h("h1", {}, "Gorgeous"),
+      h("div", { class: "selfie" }, card({ ...me, photo: photo.url })),
+      button("Keep it", uploadPhoto),
+      chooser("Take another")
+    ];
+  }
+  return [
+    h("h1", {}, "Get camera ready"),
+    h("p", {}, "Take a selfie. It follows you through the whole game, in life and in death. It stays on the host's machine and is deleted at the end of the night."),
+    chooser("Take selfie"),
+    view.phase === "Lobby" && button("Skip and use a cartoon face", () => { photoSkipped = true; render(); }, { plain: true })
+  ];
+}
+
+async function photoChosen(event) {
+  const file = event.target.files[0];
+  if (!file) {
+    return;
+  }
+  const image = new Image();
+  const source = URL.createObjectURL(file);
+  image.src = source;
+  try {
+    await image.decode();
+  } catch {
+    toast("That photo couldn't be read. Try again.");
+    return;
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+  const side = Math.min(image.naturalWidth, image.naturalHeight);
+  const canvas = h("canvas", { width: PHOTO_SIZE, height: PHOTO_SIZE });
+  canvas.getContext("2d").drawImage(image,
+    (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
+  const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+  photo = { blob, url: URL.createObjectURL(blob) };
+  render();
+}
+
+async function uploadPhoto() {
+  try {
+    const response = await fetch("/photo", {
+      method: "POST",
+      headers: { "X-Player-Token": localStorage.getItem(TOKEN) },
+      body: photo.blob
+    });
+    if (!response.ok) {
+      toast(await response.json());
+      return;
+    }
+    photo = null;
+    render();
+  } catch {
+    toast("The photo didn't get through. Try again.");
+  }
+}
+
+// ---------- Playing ----------
+
+function gameScreen(me) {
+  const playing = !["Lobby", "Credits", "Awards"].includes(view.phase);
+  const proof = view.clues.filter(c => c.proven);
+  const messages = view.clues.filter(c => !c.proven);
+  return [
+    h("div", { class: "me" }, card(me),
+      h("div", {}, h("h1", {}, me.fullName), me.description && h("div", { class: "quiet" }, me.description))),
+    h("h2", {}, heading(me), " ", h("span", { id: "timer", class: "quiet" })),
+    actionPanel(),
+    playing && secretPanel(),
+    proof.length > 0 && h("div", { class: "panel" }, h("h2", {}, "Proven clues"),
+      h("ul", { class: "proof" }, proof.map(c => h("li", {}, c.text)))),
+    messages.length > 0 && h("div", { class: "panel" }, h("h2", {}, "Ghost messages, may be lies"),
+      h("ul", {}, messages.map(c => h("li", {}, `Night ${c.round - 1}: ${c.text}`)))),
+    view.players.length > 1 && h("div", { class: "people" }, view.players.filter(p => p.id !== me.id).map(p => card(p)))
+  ];
+}
+
+function heading(me) {
+  if (view.phase === "Credits" || view.phase === "Awards") {
+    const wasMurderer = me.revealedMurderer;
+    return wasMurderer === view.ending.murderersWon ? "You won" : "You lost";
+  }
+  if (!me.alive && !view.prompt) {
+    return me.fate === "Left" ? "You've left the show" : "You're a ghost. Say nothing, and look mournful.";
+  }
+  return {
+    Lobby: "You're in. Watch the TV for the others.",
+    Roles: "Your secret",
+    Opening: "Listen to your host",
+    Challenge: view.challenge?.title,
+    Debate: view.isFinale ? "The Final Transmission" : view.prompt ? isRinging() ? "Your phone is ringing" : "Monty's on the line" : "The debate",
+    HotSeat: view.prompt ? "You're in the hot seat" : "Watch the hot seat",
+    Advert: view.advert?.playerIds.includes(me.id) ? "You're on. Sell it!" : "A word from our sponsors",
+    AdvertVote: view.prompt ? "Who sold it better?" : "They're judging you",
+    Footage: "Watch the TV",
+    Night: "Night",
+    Ghosts: me.alive ? "Your last words" : "Send a message to the living",
+    Vote: me.alive ? "The vote" : "If it's a tie, the ghosts decide",
+    Choice: "End the show, or keep going?"
+  }[view.phase] ?? "Watch the TV";
+}
+
+function actionPanel() {
+  const { phase, prompt, you } = view;
+  if (phase === "Lobby") {
+    return h("p", { class: "quiet" }, "Keep this page open. If your phone locks, just open it again.");
+  }
+  if (phase === "Roles") {
+    return button(you.ready ? "Waiting for the others" : "I know who I am", () => send("Ready"), { disabled: you.ready });
+  }
+  if (!prompt) {
+    return null;
+  }
+  return h("div", { class: "panel action" }, PANELS[phase](prompt));
+}
+
+const PANELS = {
+  Challenge: prompt => CHALLENGES[view.challenge.kind](prompt),
+  Vote: prompt => [
+    h("h2", {}, "Who should go?"),
+    picker(prompt.options),
+    submitButton("SubmitVote", () => draft.targetId, Boolean(draft.targetId))
+  ],
+  Night: prompt => [
+    h("h2", {}, prompt.question),
+    prompt.partners.map(line => h("p", {}, line, " If you disagree, fate picks.")),
+    picker(prompt.options),
+    h("button", {
+      type: "button", class: "chip nobody", "aria-pressed": String(draft.targetId === null), onclick: () => change({ targetId: null })
+    }, "Nobody tonight"),
+    submitButton("SubmitNight", () => ({ targetId: draft.targetId }), draft.targetId !== undefined)
+  ],
+  Debate: prompt => prompt.answered
+    ? [h("p", {}, "Monty says:"), h("p", { class: "private message" }, prompt.text),
+      h("p", { class: "quiet" }, "You can tell the others the truth, a lie or nothing at all. It's saved in your secret notes."),
+      button("Hang up", () => send("HangUp"))]
+    : [h("p", {}, "Take your phone somewhere private, then answer. Everyone has seen that you've got a call."),
+      button("Answer", () => send("AnswerCall"))],
+  HotSeat: prompt => {
+    const said = draft.said ?? [];
+    return [
+      h("p", {}, "Say each answer out loud, and tap the same one here. You're allowed to lie."),
+      prompt.questions.map((question, i) => [
+        h("h2", {}, question.text),
+        h("p", { class: "quiet" }, `The true answer is ${question.truth ? "yes" : "no"}.`),
+        h("div", { class: "pair" }, [true, false].map(answer => h("button", {
+          type: "button", class: "chip", "aria-pressed": String(said[i] === answer),
+          onclick: () => change({ said: prompt.questions.map((_, j) => j === i ? answer : said[j] ?? null) })
+        }, answer ? "Yes" : "No")))
+      ]),
+      submitButton("SubmitLieAnswers", () => draft.said, said.length === prompt.questions.length && said.every(a => a !== null))
+    ];
+  },
+  AdvertVote: prompt => [
+    picker(prompt.options),
+    submitButton("SubmitAdvertVote", () => draft.targetId, Boolean(draft.targetId))
+  ],
+  Ghosts: prompt => prompt.lastWords ? lastWords() : [
+    h("p", {}, h("b", {}, prompt.fragment)),
+    h("div", { class: "chips" }, choiceChip("Trust", "trust", true), choiceChip("Don't trust", "trust", false)),
+    picker(prompt.options),
+    submitButton("SubmitMessage", () => ({ targetId: draft.targetId, trust: draft.trust }), Boolean(draft.targetId) && draft.trust !== undefined)
+  ],
+  Choice: () => [
+    h("p", {}, "The show only ends if everyone chooses to end it. If a murderer is still here, they win."),
+    h("div", { class: "pair" },
+      h("button", { type: "button", class: "button end", "aria-pressed": String(draft.end === true), onclick: () => change({ end: true }) }, "End the show"),
+      h("button", { type: "button", class: "button go", "aria-pressed": String(draft.end === false), onclick: () => change({ end: false }) }, "Keep going")),
+    submitButton("SubmitChoice", () => draft.end, typeof draft.end === "boolean")
+  ]
+};
+
+const CHALLENGES = {
+  WrongPicture: prompt => draft.sent
+    ? h("p", {}, "Your masterpiece is in. Say nothing about what it is.")
+    : [h("p", {}, "Draw:"), h("p", { class: "private" }, prompt.private), drawingPad()],
+  DeadAir: prompt => {
+    const parts = [h("p", {}, "Say this out loud, or something like it:"), h("p", { class: "private" }, prompt.private)];
+    if (!prompt.isOperator) {
+      return parts;
+    }
+    const input = h("input", {
+      type: "text", id: "code", class: "keypad", inputmode: "numeric", autocomplete: "off", maxlength: view.challenge.digits, disabled: draft.sent,
+      oninput: () => { draft.answers = [input.value]; confirm.disabled = !new RegExp(`^\\d{${view.challenge.digits}}$`).test(input.value); }
+    });
+    input.value = draft.answers?.[0] ?? "";
+    const confirm = button(draft.sent ? "Code sent" : "Send the code", async () => {
+      if (await send("SubmitAnswers", draft.answers)) {
+        change({ sent: true });
+      }
+    }, { disabled: true });
+    return [...parts, h("label", { for: "code" }, `You're entering the code. ${view.challenge.digits} digits, one try.`, input), confirm];
+  },
+  Blackout: () => [
+    h("p", {}, "Which box changed? Hold the panel below for your private note."),
+    h("div", { class: "boxes" }, Array.from({ length: 12 }, (_, i) => h("button", {
+      type: "button", class: "chip", "aria-pressed": String(draft.answers?.[0] === String(i)), onclick: () => change({ answers: [String(i)] })
+    }, i + 1))),
+    submitButton("SubmitAnswers", () => draft.answers, Boolean(draft.answers))
+  ],
+  MostLikely: () => {
+    const answers = draft.answers ?? [];
+    return [
+      view.challenge.questions.map((question, i) => [
+        h("h2", {}, question),
+        h("div", { class: "chips" }, view.players.filter(p => p.alive).map(p => h("button", {
+          type: "button", class: "chip", "aria-pressed": String(answers[i] === p.id),
+          onclick: () => change({ answers: view.challenge.questions.map((_, j) => j === i ? p.id : answers[j] ?? null) })
+        }, p.name)))
+      ]),
+      submitButton("SubmitAnswers", () => draft.answers, answers.length === view.challenge.questions.length && answers.every(Boolean))
+    ];
+  }
+};
+
+function lastWords() {
+  return draft.sent
+    ? h("p", {}, "Saved. Let's hope nobody ever sees it.")
+    : [h("p", {}, "Draw something to help the others if you don't wake up. No letters or numbers. It's only shown if you're murdered."), drawingPad()];
+}
+
+function drawingPad() {
+  const canvas = h("canvas", { class: "pad", width: 1000, height: 1000 });
+  const pen = canvas.getContext("2d");
+  pen.lineWidth = 18;
+  pen.lineCap = pen.lineJoin = "round";
+  pen.strokeStyle = "#1d2b2c";
+  const redraw = () => {
+    pen.clearRect(0, 0, 1000, 1000);
+    for (const stroke of strokes) {
+      pen.beginPath();
+      pen.moveTo(stroke[0], stroke[1]);
+      for (let i = 0; i < stroke.length; i += 2) {
+        pen.lineTo(stroke[i], stroke[i + 1]);
+      }
+      pen.stroke();
+    }
+    done.disabled = strokes.length === 0;
+  };
+  const position = event => {
+    const bounds = canvas.getBoundingClientRect();
+    return [event.clientX - bounds.left, event.clientY - bounds.top]
+      .map(n => Math.max(0, Math.min(1000, Math.round(n / bounds.width * 1000))));
+  };
+  canvas.addEventListener("pointerdown", event => {
+    canvas.setPointerCapture(event.pointerId);
+    strokes.push(position(event));
+    redraw();
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (!event.buttons || strokes.length === 0) {
+      return;
+    }
+    const stroke = strokes.at(-1);
+    const [x, y] = position(event);
+    if (Math.hypot(x - stroke.at(-2), y - stroke.at(-1)) > 9) {
+      stroke.push(x, y);
+      redraw();
+    }
+  });
+  const done = button("Finished", async () => {
+    if (await send("SubmitDrawing", strokes)) {
+      change({ sent: true });
+    }
+  });
+  redraw();
+  return [canvas, h("div", { class: "pair" },
+    button("Undo", () => { strokes.pop(); redraw(); }, { plain: true }),
+    button("Clear", () => { strokes = []; redraw(); }, { plain: true })), done];
+}
+
+function picker(ids) {
+  return h("div", { class: "picker" }, ids.map(id => h("button", {
+    type: "button",
+    class: "pick",
+    "aria-pressed": String(draft.targetId === id),
+    onclick: () => change({ targetId: id })
+  }, card(byId(view, id)))));
+}
+
+function choiceChip(label, field, value) {
+  return h("button", { type: "button", class: "chip", "aria-pressed": String(draft[field] === value), onclick: () => change({ [field]: value }) }, label);
+}
+
+function change(fields) {
+  draft = { ...draft, sent: false, ...fields };
+  const scroll = scrollY;
+  render();
+  setTimer(view.timer);
+  scrollTo(0, scroll);
+}
+
+function submitButton(method, build, possible) {
+  return button(draft.sent ? "Sent. You can still change it." : "Confirm", async () => {
+    if (await send(method, build())) {
+      change({ sent: true });
+    }
+  }, { disabled: !possible || draft.sent });
+}
+
+/** Hidden until held down, because people sit close together. */
+function secretPanel() {
+  const { you } = view;
+  const privateNote = view.challenge?.kind === "Blackout" && view.prompt?.private;
+  const panel = h("button", { type: "button", class: "panel secret" },
+    h("span", { class: "cover" }, "Hold to see your secret role and notes"),
+    h("span", { class: "shown" },
+      privateNote && h("b", {}, privateNote),
+      h("h2", {}, `You are ${you.roleName}`),
+      h("span", {}, you.roleHelp),
+      you.isMurderer && h("b", {}, you.accomplices.length > 0 ? `Your fellow murderer${you.accomplices.length > 1 ? "s" : ""}: ${you.accomplices.join(" and ")}.` : "You work alone."),
+      you.notes.length > 0 && h("ul", {}, you.notes.map(n => h("li", {}, `Day ${n.round}: ${n.text}`)))));
+  const show = open => () => panel.classList.toggle("open", open);
+  panel.addEventListener("pointerdown", show(true));
+  ["pointerup", "pointercancel", "pointerleave", "blur", "keyup"].forEach(e => panel.addEventListener(e, show(false)));
+  panel.addEventListener("keydown", event => { if (event.key === " " || event.key === "Enter") { show(true)(); } });
+  panel.addEventListener("contextmenu", event => event.preventDefault());
+  return panel;
+}

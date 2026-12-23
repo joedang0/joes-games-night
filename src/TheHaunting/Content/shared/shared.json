@@ -1,0 +1,59 @@
+{
+  "lastWinner": {
+    "murderers": [
+      "Viewers may remember our last show, which {names} survived rather too well. We received eleven complaints and one marriage proposal.",
+      "A warning from last time: you all trusted {names}. Look how that turned out."
+    ],
+    "contestants": [
+      "Last time the living won, thanks in part to {names}. The studio has not forgiven them.",
+      "Congratulations again to {names}, winners of our last show. Your prizes are still in the post, and always will be."
+    ]
+  },
+  "pictures": ["moon", "star", "key", "candle", "ghost", "skull", "clock", "eye", "heart", "bolt", "umbrella", "fish", "cup", "bell", "tree", "crown"],
+  "products": [
+    "gravy you can wear", "a ladder for short ghosts", "second-hand toothpaste", "a self-buttering cat",
+    "invisible curtains", "decaf water", "the world's loudest slippers", "a hat for your other hat",
+    "scented candles that smell of Dad", "a trampoline for the bath", "one single, enormous pea", "emergency trousers",
+    "haunted double glazing", "a sandwich you rent", "perfume for sheds", "an umbrella for indoors"
+  ],
+  "drawingPairs": [
+    ["a cat", "a fox"], ["a snowman", "a ghost"], ["a lighthouse", "a rocket"], ["a bee", "a fly"],
+    ["a guitar", "a violin"], ["a castle", "a church"], ["a snake", "a worm"], ["a mermaid", "a fish"],
+    ["an octopus", "a spider"], ["a birthday cake", "a top hat"], ["a sheep", "a cloud"], ["a pirate", "a cowboy"],
+    ["a banana", "a crescent moon"], ["a bicycle", "a motorbike"], ["a carrot", "an ice cream cone"], ["a duck", "a swan"],
+    ["a helicopter", "a dragonfly"], ["a hedgehog", "a cactus"], ["a teapot", "a watering can"], ["a vampire", "a wizard"],
+    ["a sausage dog", "a crocodile"], ["a jellyfish", "an umbrella"], ["a snail", "a tortoise"], ["a robot", "a fridge"]
+  ],
+  "mostLikely": [
+    "Who would hide a body best?",
+    "Who would crack first under questioning?",
+    "Who would survive a horror film?",
+    "Who would die first in a horror film?",
+    "Who would sell out a friend for a free holiday?",
+    "Who has the best poker face?",
+    "Who tells the worst lies?",
+    "Who would join a cult by accident?",
+    "Who would start a cult on purpose?",
+    "Who would laugh at a funeral?",
+    "Who would get lost in their own street?",
+    "Who would talk their way out of prison?",
+    "Who would become famous for the wrong reason?",
+    "Who would befriend a ghost?",
+    "Who would lead us into the woods and forget the way back?",
+    "Who would eat the last biscuit and blame somebody else?",
+    "Who would win a fight against a goose?",
+    "Who would lose a fight against a goose?",
+    "Who would press a big red button marked \"Do not press\"?",
+    "Who is secretly the most competitive?",
+    "Who would fake an injury to win a board game?",
+    "Who would read somebody else's diary?",
+    "Who would run back into a burning house for their phone?",
+    "Who would make the best spy?",
+    "Who would make the worst spy?",
+    "Who would forget they had committed a crime?",
+    "Who would get banned from a supermarket?",
+    "Who would argue with a sat nav?",
+    "Who would sleep through the end of the world?",
+    "Who would you least like to share a lift with for six hours?"
+  ]
+}

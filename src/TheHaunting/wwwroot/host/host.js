@@ -1,0 +1,212 @@
+import { h, byId, card, connect, createTimer, clock } from "/shared/common.js";
+
+const app = document.getElementById("app");
+const dialog = document.getElementById("dialog");
+const TOKEN = "haunting-host";
+const PHASES = {
+  Lobby: "Lobby", Roles: "Secret roles", Opening: "The story begins", Challenge: "Challenge", ChallengeResult: "Challenge result",
+  Debate: "Debate", Vote: "Vote", VoteReveal: "The votes", Banished: "Banished", Night: "Night", Ghosts: "Ghosts writing in",
+  Messages: "Ghost messages", Morning: "Morning", FinaleIntro: "Final Transmission", Choice: "End it or keep going?",
+  ChoiceReveal: "The choices", Credits: "The credits", Awards: "The awards",
+  HotSeat: "Lie detector", Advert: "Commercial break", AdvertVote: "Judging the advert", AdvertResult: "Advert winner", Footage: "Caught on camera"
+};
+const WAITS_FOR_PLAYERS = ["Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote"];
+
+let view = null;
+let showSecrets = false;
+let toastTimer = null;
+
+const setTimer = createTimer(seconds => {
+  const element = document.getElementById("time");
+  if (element) {
+    element.textContent = seconds === null ? "" : clock(seconds);
+  }
+});
+
+const hub = connect({
+  hello: async hub => {
+    const token = localStorage.getItem(TOKEN);
+    if (!token || !await hub.invoke("HostHello", token)) {
+      view = null;
+      render();
+    }
+  },
+  handlers: {
+    view: newView => { view = newView; render(); setTimer(view.timer); },
+    seatLost: () => {}
+  },
+  onStatus: online => { document.getElementById("offline").hidden = online; }
+});
+
+async function send(method, ...args) {
+  try {
+    const error = await hub.invoke(method, ...args);
+    if (error) {
+      toast(error);
+    }
+  } catch {
+    toast("That didn't get through. Try again in a moment.");
+  }
+}
+
+function toast(message) {
+  const element = document.getElementById("toast");
+  element.textContent = message;
+  element.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { element.hidden = true; }, 4000);
+}
+
+function button(label, onclick, options = {}) {
+  return h("button", { type: "button", onclick, ...options }, label);
+}
+
+function openDialog(title, body, actions = []) {
+  dialog.replaceChildren(h("div", {},
+    h("h2", {}, title),
+    body,
+    h("div", { class: "row" },
+      actions.map(([label, action, danger]) => button(label, () => { dialog.close(); action(); }, { class: danger ? "danger" : null })),
+      button("Close", () => dialog.close()))));
+  dialog.showModal();
+}
+
+function confirmThen(title, text, label, action) {
+  openDialog(title, h("p", {}, text), [[label, action, true]]);
+}
+
+function render() {
+  if (!view) {
+    app.replaceChildren(login());
+  } else if (view.awaitingResume) {
+    app.replaceChildren(h("div", { class: "login" },
+      h("h1", {}, "A game was interrupted"),
+      h("p", {}, `${view.players.length} players, ${view.round ? `day ${view.round}` : "not started"}. Carry on, or delete it along with everyone's photos?`),
+      button("Carry on", () => send("Resume"), { class: "main" }),
+      button("Delete it and start afresh", () => send("EndSession"), { class: "danger" })));
+  } else {
+    app.replaceChildren(h("div", { class: "board" }, topBar(), storyColumn(), peopleColumn()));
+  }
+}
+
+function login() {
+  const input = h("input", { type: "text", id: "host-pin", inputmode: "numeric", maxlength: 4, autocomplete: "off" });
+  return h("form", {
+    class: "login",
+    onsubmit: async event => {
+      event.preventDefault();
+      const result = await hub.invoke("HostLogin", input.value);
+      if (result.error) {
+        toast(result.error);
+        input.value = "";
+        return;
+      }
+      localStorage.setItem(TOKEN, result.token);
+      await hub.invoke("HostHello", result.token);
+    }
+  }, h("h1", {}, "Host the evening"), h("label", { for: "host-pin" }, "PIN shown on the TV"), input, h("button", { class: "main" }, "Take charge"));
+}
+
+function topBar() {
+  return h("div", { class: "top" },
+    h("h1", {}, view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
+    view.timer && [
+      h("span", { id: "time", class: "time", role: "timer" }),
+      button(view.timer.paused ? "Resume" : "Pause", () => send("TogglePause")),
+      button("+1 minute", () => send("AddTime", 60))
+    ],
+    view.ready && h("span", { class: "quiet" }, `${view.ready.done} of ${view.ready.total} ready`),
+    h("span", { class: "end row" },
+      button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
+      button("Options", options)));
+}
+
+function next() {
+  if (view.phase === "Awards") {
+    return send("NewGame");
+  }
+  const expected = `${view.phase}:${view.round}`;
+  const waiting = view.ready && view.ready.done < view.ready.total && WAITS_FOR_PLAYERS.includes(view.phase);
+  if (waiting) {
+    const names = view.allPlayers.filter(p => p.waiting).map(p => byId(view, p.id).name).join(", ");
+    return confirmThen("Not everyone has finished", `Still waiting for ${names}. Move on without them?`, "Move on", () => send("Next", expected));
+  }
+  return send("Next", expected);
+}
+
+function storyColumn() {
+  return h("div", {},
+    view.phase === "Lobby" ? lobbyPanel() : h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
+    button(view.nextLabel, next, { class: "main", disabled: view.phase === "Lobby" && view.players.length < view.minPlayers }),
+    (view.canRingPhone || view.canUseLieDetector) && h("div", { class: "row" },
+      view.canRingPhone && button("Make a phone ring", () => send("RingPhone")),
+      view.canUseLieDetector && button("Use the lie detector", chooseHotSeat)),
+    showSecrets && view.callSecret && h("div", { class: "panel" },
+      h("h2", {}, `Monty's call to ${view.callSecret.name}`), h("p", {}, view.callSecret.text)),
+    showSecrets && view.messageSources.length > 0 && h("div", { class: "panel" },
+      h("h2", {}, "Who sent the messages"),
+      h("ul", {}, view.messageSources.map(m => h("li", {}, `Night ${m.round - 1}. "${m.text}" ${m.source}, ${m.honest ? "honest" : "a lie"}`)))));
+}
+
+function chooseHotSeat() {
+  openDialog("Who's in the hot seat?", h("p", {}, "It works once tonight, so let the room agree on somebody first."),
+    view.players.filter(p => p.alive).map(p => [p.name, () => send("StartLieDetector", p.id)]));
+}
+
+function lobbyPanel() {
+  const missing = view.minPlayers - view.players.length;
+  const choice = h("select", { id: "episode", onchange: event => send("ChooseEpisode", event.target.value || null) },
+    h("option", { value: "" }, "Surprise us with something unplayed"),
+    view.episodes.map(e => h("option", { value: e.id, selected: e.id === view.episodeChoice }, e.title)));
+  return h("div", { class: "panel" },
+    h("h2", {}, "Tonight's story"),
+    h("label", { for: "episode" }, "Episode"), choice,
+    h("p", { class: "quiet" }, missing > 0 ? `${missing} more players needed.` : "You're ready to start, or wait for more people."));
+}
+
+function peopleColumn() {
+  return h("div", {}, h("div", { class: "panel" },
+    h("h2", {}, "Contestants"),
+    view.players.length === 0 && h("p", { class: "quiet" }, "Nobody yet. Ask everyone to scan the code on the TV."),
+    view.players.map(p => {
+      const secret = view.allPlayers.find(x => x.id === p.id);
+      const status = !p.alive ? p.fate === "Left" ? "left the show" : `ghost, ${p.fate.toLowerCase()}` : "";
+      return h("div", { class: "player" },
+        card(p),
+        h("div", {},
+          h("b", {}, p.fullName), " ", h("span", { class: "quiet" }, status),
+          !secret.connected && h("div", { class: "away" }, "Phone asleep or disconnected"),
+          secret.waiting && h("div", { class: "waiting" }, "Still choosing"),
+          showSecrets && secret.roleName && h("div", { class: "quiet" }, secret.roleName)),
+        button("Manage", () => managePlayer(p, secret), { "aria-label": `Manage ${p.name}` }));
+    })));
+}
+
+function managePlayer(player, secret) {
+  const actions = [["Move to another phone", async () => {
+    const code = await hub.invoke("CreateSeatCode", player.id);
+    openDialog(`New phone for ${player.name}`, h("div", {},
+      h("p", {}, "Open the game on the new phone, choose \"I was already playing on another phone\", and enter:"),
+      h("p", { class: "code" }, code)));
+  }], ["Ask for a new selfie", () => send("RemovePhoto", player.id, true)]];
+  if (secret.hasPhoto) {
+    actions.push(["Remove photo", () => send("RemovePhoto", player.id, false)]);
+  }
+  if (player.alive) {
+    actions.push(["Remove from game", () => confirmThen(`Remove ${player.name}?`, "They'll be out for the rest of this game.", "Remove", () => send("RemovePlayer", player.id)), true]);
+  }
+  openDialog(player.name, null, actions);
+}
+
+function options() {
+  const actions = [];
+  if (view.canGoBack) {
+    actions.push(["Go back one step", () => confirmThen("Go back one step?", "Anything chosen since then will be undone.", "Go back", () => send("Back"))]);
+  }
+  if (!["Lobby", "Credits", "Awards"].includes(view.phase)) {
+    actions.push(["Abandon this game", () => confirmThen("Abandon this game?", "Everyone returns to the lobby with their names and photos.", "Abandon", () => send("NewGame")), true]);
+  }
+  actions.push(["Forget which stories we've had", () => confirmThen("Forget past stories?", "Episodes, deaths and challenges you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
+  actions.push(["End the night", () => confirmThen("End the night?", "This removes everyone and permanently deletes all their photos.", "End and delete photos", () => send("EndSession")), true]);
+  openDialog("Options", null, actions);
+}

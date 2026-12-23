@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "the-haunting",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/TheHaunting"],
+      "port": 8080
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Last Broadcast</title>
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <header id="bar" hidden><h2 id="where"></h2><div id="ready"></div><div id="timer" role="timer"></div></header>
+  <main id="stage"></main>
+  <div id="call" role="status"></div>
+  <footer id="guests"></footer>
+  <div id="pin" hidden></div>
+  <div id="offline" hidden>Reconnecting…</div>
+  <div id="static" aria-hidden="true"></div>
+  <script src="/lib/signalr.min.js"></script>
+  <script type="module" src="tv.js"></script>
+</body>
+</html>

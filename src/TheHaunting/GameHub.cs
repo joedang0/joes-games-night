@@ -1,0 +1,143 @@
+using System.Net;
+using Microsoft.AspNetCore.SignalR;
+using TheHaunting.Game;
+
+namespace TheHaunting;
+
+public class GameHub(GameService game) : Hub
+{
+    private const string NotAllowed = "Only the host can do that.";
+
+    private bool OnThisMachine => Context.GetHttpContext()?.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address);
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        game.Disconnect(Context.ConnectionId);
+        return base.OnDisconnectedAsync(exception);
+    }
+
+    // ---------- Arriving ----------
+
+    public void TvHello() => game.Connect(Context.ConnectionId, new Connection(Screen.Tv, null, OnThisMachine));
+
+    public string? ShowHostPin() => OnThisMachine ? game.HostPin : null;
+
+    public object HostLogin(string pin)
+    {
+        var (token, error) = game.HostLogin(pin);
+        return new { token, error };
+    }
+
+    public bool HostHello(string token)
+    {
+        if (!game.IsHostToken(token))
+        {
+            return false;
+        }
+        game.Connect(Context.ConnectionId, new Connection(Screen.Host, null, OnThisMachine));
+        return true;
+    }
+
+    public object Join(string name)
+    {
+        var (player, error) = game.Join(name ?? "");
+        return new { token = player?.Token, error };
+    }
+
+    public object ClaimSeat(string code)
+    {
+        var player = game.ClaimSeat(code);
+        return new { token = player?.Token, error = player == null ? "That code doesn't work. Ask the host for a new one." : null };
+    }
+
+    public bool PlayerHello(string token)
+    {
+        var player = game.FindByToken(token);
+        if (player == null)
+        {
+            return false;
+        }
+        game.Connect(Context.ConnectionId, new Connection(Screen.Player, player.Id, OnThisMachine));
+        return true;
+    }
+
+    // ---------- Players ----------
+
+    public string? Ready() => AsPlayer((_, player) =>
+    {
+        player.Ready = true;
+        return null;
+    });
+
+    public string? SubmitAnswers(List<string> answers) => AsPlayer((engine, player) => engine.SubmitAnswers(player, answers));
+
+    public string? SubmitDrawing(List<List<int>> strokes) => AsPlayer((engine, player) => engine.State.Phase == Phase.Ghosts ? engine.SubmitLastWords(player, strokes) : engine.SubmitDrawing(player, strokes));
+
+    public string? SubmitVote(string targetId) => AsPlayer((engine, player) => engine.SubmitVote(player, targetId));
+
+    public string? SubmitNight(NightChoice choice) => AsPlayer((engine, player) => engine.SubmitNight(player, choice));
+
+    public string? SubmitMessage(GhostMessage message) => AsPlayer((engine, player) => engine.SubmitMessage(player, message));
+
+    public string? SubmitChoice(bool end) => AsPlayer((engine, player) => engine.SubmitChoice(player, end));
+
+    public string? AnswerCall() => AsPlayer((engine, player) => engine.AnswerCall(player));
+
+    public string? HangUp() => AsPlayer((engine, player) => engine.HangUp(player));
+
+    public string? SubmitAdvertVote(string performerId) => AsPlayer((engine, player) => engine.SubmitAdvertVote(player, performerId));
+
+    public string? SubmitLieAnswers(List<bool> answers) => AsPlayer((engine, player) => engine.SubmitLieAnswers(player, answers));
+
+    private string? AsPlayer(Func<GameEngine, Player, string?> change) =>
+        game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
+            ? game.ChangePlayer(playerId, change)
+            : "Your phone has lost its seat. Refresh the page.";
+
+    // ---------- Host ----------
+
+    public string? Next(string expected) => AsHost(() => game.Next(expected));
+
+    public string? Back() => AsHost(game.Back);
+
+    public string? TogglePause() => AsHost(e => e.TogglePause());
+
+    public string? AddTime(int seconds) => AsHost(e => e.AddTime(seconds));
+
+    public string? RingPhone() => AsHost(() => game.Change(e => e.RingPhone()));
+
+    public string? StartLieDetector(string playerId) => AsHost(() => game.Change(e => e.StartLieDetector(playerId)));
+
+    public string? RemovePlayer(string playerId) => AsHost(() => game.RemovePlayer(playerId));
+
+    public string? RemovePhoto(string playerId, bool askForRetake) => AsHost(() => game.RemovePhoto(playerId, askForRetake));
+
+    public string? NewGame() => AsHost(game.NewGame);
+
+    public string? ChooseEpisode(string? episodeId) => AsHost(e =>
+        e.State.EpisodeChoice = e.Content.Episodes.Any(x => x.Id == episodeId) ? episodeId : null);
+
+    public string? CreateSeatCode(string playerId) => IsHost ? game.CreateSeatCode(playerId) : null;
+
+    public string? Resume() => AsHost(() => Run(game.Resume));
+
+    public string? EndSession() => AsHost(() => Run(game.EndSession));
+
+    public string? ResetHistory() => AsHost(() => Run(game.ResetHistory));
+
+    private bool IsHost => game.GetConnection(Context.ConnectionId)?.Screen == Screen.Host;
+
+    private string? AsHost(Func<string?> action) => IsHost ? action() : NotAllowed;
+
+    private string? AsHost(Action<GameEngine> change) => AsHost(() => game.Change(engine =>
+    {
+        change(engine);
+        return null;
+    }));
+
+    private static string? Run(Action action)
+    {
+        action();
+        return null;
+    }
+}
