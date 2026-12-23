@@ -44,7 +44,7 @@ export function createMenu(root) {
     parts.posters.museum = h("section", { class: "poster museum" }, gallery(parts.bust), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     root.replaceChildren(
       h("div", { class: "rays" }), h("div", { class: "tint broadcast" }), h("div", { class: "tint derby" }), h("div", { class: "tint museum" }), bulbs("top"), bulbs("bottom"),
-      h("header", {}, title("Games Night"), h("div", { class: "join" }, h("div", {}, h("p", {}, "Scan to join"), parts.url, h("p", { class: "wifi" }, "on this Wi-Fi")), parts.code)),
+      h("header", {}, title("Joe's Games Night"), h("div", { class: "join" }, h("div", {}, h("p", {}, "Scan to join"), parts.url, h("p", { class: "wifi" }, "on this Wi-Fi")), parts.code)),
       h("div", { class: "posters" }, Object.values(parts.posters)),
       h("footer", {}, parts.seats, parts.count));
   }

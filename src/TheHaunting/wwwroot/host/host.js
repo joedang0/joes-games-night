@@ -1,10 +1,11 @@
 import { h, byId, card, connect, drawing, createTimer, clock } from "/shared/common.js";
 
 const app = document.getElementById("app");
+let shownScript = "";
 const dialog = document.getElementById("dialog");
 const TOKEN = "haunting-host";
 const PHASES = {
-  Lobby: "Lobby", Roles: "Secret roles", Opening: "The story begins", Sharing: "Everyone writing", SharingResult: "The sharing circle", Challenge: "Challenge", ChallengeResult: "Challenge result",
+  Lobby: "Joe's Games Night", Roles: "Secret roles", Opening: "The story begins", Sharing: "Everyone writing", SharingResult: "The sharing circle", Challenge: "Challenge", ChallengeResult: "Challenge result",
   Debate: "Debate", Vote: "Vote", VoteReveal: "The votes", Banished: "Banished", Night: "Night", Ghosts: "Ghosts writing in",
   Messages: "Ghost messages", Morning: "Morning", FinaleIntro: "The finale", Choice: "End it or keep going?",
   ChoiceReveal: "The choices", Credits: "The credits", Awards: "The awards",
@@ -12,7 +13,7 @@ const PHASES = {
   TutorialEnd: "End of practice"
 };
 const DERBY_PHASES = { LineUp: "Lining up", Race: "Racing", Result: "The result" };
-const MUSEUM_PHASES = { Welcome: "Welcome", Writing: "Writing labels", Perform: "The performance", Guess: "Guessing", Reveal: "The reveal", Scores: "Half time", Statues: "The statues", Finish: "The winner" };
+const MUSEUM_PHASES = { Welcome: "Welcome", Writing: "Writing labels", Perform: "The performance", Guess: "Guessing", Reveal: "The reveal", Scores: "Half time", Statues: "The statues", Finish: "The winner", PracticeOver: "End of practice" };
 const WAITS_FOR_PLAYERS = ["Writing", "Guess", "Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing", "Betting", "Stables"];
 
 let view = null;
@@ -99,6 +100,14 @@ function confirmThen(title, text, label, action) {
   openDialog(title, h("p", {}, text), [[label, action, true]]);
 }
 
+/** The words slide in when they're new, but stay still when the page is only being updated. */
+function script() {
+  const words = view.script.join("|");
+  const isNew = words !== shownScript;
+  shownScript = words;
+  return h("div", { class: `script ${isNew ? "new" : ""}` }, view.script.map(line => h("p", {}, line)));
+}
+
 function render() {
   if (!view) {
     app.replaceChildren(login());
@@ -128,7 +137,7 @@ function login() {
       localStorage.setItem(TOKEN, result.token);
       await hub.invoke("HostHello", result.token);
     }
-  }, h("h1", {}, "Host the evening"), h("label", { for: "host-pin" }, "PIN shown on the TV"), input, h("button", { class: "main" }, "Take charge"));
+  }, h("h1", {}, "Joe's Games Night"), h("p", {}, "You're the host."), h("label", { for: "host-pin" }, "PIN shown on the TV"), input, h("button", { class: "main" }, "Take charge"));
 }
 
 const isDerby = () => view.game === "derby";
@@ -137,7 +146,7 @@ const isRacing = () => view.phase === "Race";
 
 function topBar() {
   return h("div", { class: "top" },
-    h("h1", {}, isDerby() ? `Race ${view.raceNumber}: ${DERBY_PHASES[view.phase].toLowerCase()}` : isMuseum() ? museumTitle() : view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
+    h("h1", {}, isDerby() ? `${view.tutorial ? "Practice race" : `Race ${view.raceNumber}`}: ${DERBY_PHASES[view.phase].toLowerCase()}` : isMuseum() ? museumTitle() : view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
     view.timer && [
       h("span", { id: "time", class: "time", role: "timer" }),
       button(view.timer.paused ? "Resume" : "Pause", () => send("TogglePause")),
@@ -172,11 +181,13 @@ function next() {
   return send("Next", view.step);
 }
 
-const museumTitle = () => view.exhibit ? `${MUSEUM_PHASES[view.phase]}, ${view.exhibit.number} of ${view.exhibit.total}` : MUSEUM_PHASES[view.phase];
+const museumTitle = () => (view.tutorial && view.phase !== "PracticeOver" ? "Practice: " : "") + museumPlace();
+
+const museumPlace = () => view.exhibit ? `${MUSEUM_PHASES[view.phase]}, ${view.exhibit.number} of ${view.exhibit.total}` : MUSEUM_PHASES[view.phase];
 
 function museumColumn() {
   return h("div", {},
-    h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
+    script(),
     button(view.nextLabel, next, { class: "main" }),
     h("div", { class: "row" }, ["Perform", "Guess"].includes(view.phase) && button("Skip this exhibit", () => confirmThen("Skip this exhibit?", "Nobody scores for it.", "Skip", () => send("SkipExhibit"))), musicButton()),
     view.written.length > 0 && h("div", { class: "panel" },
@@ -189,7 +200,7 @@ function museumColumn() {
 
 function derbyColumn() {
   return h("div", {},
-    h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
+    script(),
     isRacing()
       ? button(view.geeseReleased ? "The geese are out" : "Release the geese", () => send("ReleaseGeese"), { class: "main", disabled: view.geeseReleased || view.paused })
       : button(view.nextLabel, next, { class: "main" }),
@@ -212,7 +223,7 @@ function menuPanel() {
     chosen?.id === "broadcast" && lobbyPanel(),
     chosen && missing > 0 && h("p", {}, `${missing} more player${missing === 1 ? "" : "s"} needed.`),
     button(chosen ? `Start ${chosen.title}` : "Pick a game to start", next, { class: "main", disabled: !chosen || missing > 0 }),
-    chosen?.id === "broadcast" && practicePanel()
+    chosen && practicePanel(chosen)
   ];
 }
 
@@ -227,7 +238,7 @@ function storyColumn() {
     return h("div", {}, menuPanel());
   }
   return h("div", {},
-    h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
+    script(),
     button(tvIsBusy ? "Watch the TV" : view.nextLabel, next, { class: "main", disabled: tvIsBusy }),
     view.shares?.length > 0 && h("div", { class: "panel" },
       h("h2", {}, "What people wrote"),
@@ -259,13 +270,19 @@ function lobbyPanel() {
     chosen?.twist && h("p", {}, chosen.twist));
 }
 
-function practicePanel() {
-  const missing = view.minTutorialPlayers - view.players.length;
+const PRACTICES = {
+  broadcast: { name: "Play a practice round", about: "One quick day and night on the real screens, with explanations. It doesn't count, and everyone gets a new role afterwards." },
+  derby: { name: "Run a practice race", about: "One race with explanations. Then it goes straight on to the real ones." },
+  museum: { name: "Try a practice exhibit", about: "Everyone writes one answer, and up to three people go on show, with explanations. Then it goes on to the real game." }
+};
+
+function practicePanel(game) {
+  const practice = PRACTICES[game.id];
+  const isShort = view.players.length < (game.id === "broadcast" ? view.minTutorialPlayers : game.minPlayers);
   return h("div", { class: "panel" },
     h("h2", {}, "First time playing?"),
-    h("p", { class: "quiet" }, "One quick day and night on the real screens, with explanations. It doesn't count, and everyone gets a new role afterwards."
-      + (missing > 0 ? ` ${missing} more player${missing === 1 ? "" : "s"} needed.` : "")),
-    button("Play a practice round", () => send("StartTutorial"), { disabled: missing > 0 }));
+    h("p", { class: "quiet" }, practice.about + (isShort ? " You can run it now to show how it works. Made-up players fill the empty seats, and they leave when it ends." : "")),
+    button(practice.name, () => send("StartTutorial")));
 }
 
 function peopleColumn() {
@@ -311,13 +328,17 @@ function rename(player) {
   openDialog(`Change ${player.name}'s name`, h("div", {}, h("label", { for: "new-name" }, "New name"), input), [["Save", () => send("RenamePlayer", player.id, input.value)]]);
 }
 
+async function credits() {
+  openDialog("Music and sound credits", h("p", { class: "credits" }, await (await fetch("/music/CREDITS.txt")).text()));
+}
+
 function options() {
-  const actions = [];
+  const actions = [["Music and sound credits", credits]];
   if (view.canGoBack) {
     actions.push(["Go back one step", () => confirmThen("Go back one step?", "Anything chosen since then will be undone.", "Go back", () => send("Back"))]);
   }
   if (!["Lobby", "Credits", "Awards", "TutorialEnd"].includes(view.phase)) {
-    const label = view.tutorial ? "End the practice" : "Quit to the main menu";
+    const label = view.tutorial && !view.game ? "End the practice" : "Quit to the main menu";
     actions.push([label, () => confirmThen(`${label}?`, "This game ends for everyone. They keep their names and photos.", label, () => send("NewGame")), true]);
   }
   actions.push(["Forget what we've played", () => confirmThen("Forget what we've played?", "Stories, challenges and museum questions you've already had may come up again.", "Forget", () => send("ResetHistory"))]);

@@ -49,3 +49,19 @@ dialog input[type="text"] { padding: 0 .8rem; border-radius: .5rem; border: 2px 
 .game:active { transform: scale(.97); }
 .games:has([aria-pressed="true"]) .game[aria-pressed="false"] { opacity: .65; }
 .game[aria-pressed="true"] { border-color: var(--mustard); transform: scale(1.02); }
+
+/* Movement */
+button { transition: transform .12s, background-color .2s; }
+button:active:not(:disabled) { transform: scale(.96); }
+dialog[open] { animation: dialog-in .28s cubic-bezier(.2, 1.4, .4, 1); }
+dialog[open]::backdrop { animation: dim .28s; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(1.5rem) scale(.92); } }
+@keyframes dim { from { opacity: 0; } }
+#toast:not([hidden]) { animation: toast-up .35s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes toast-up { from { opacity: 0; transform: translateY(3rem); } }
+.script.new p { animation: turn-page .4s backwards; }
+.script.new p:nth-child(2) { animation-delay: .08s; }
+.script.new p:nth-child(n + 3) { animation-delay: .16s; }
+@keyframes turn-page { from { opacity: 0; transform: translateX(1.2rem); } }
+
+.credits { white-space: pre-line; max-height: 60vh; overflow-y: auto; }

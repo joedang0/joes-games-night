@@ -1,0 +1,32 @@
+MUSIC
+
+All of the music is by Kevin MacLeod (https://incompetech.com).
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: silence trimmed from the ends, volume evened out, and converted to a smaller file. The games also loop the tunes, speed them up and slow them down.
+
+"Quirky Dog"                        main menu
+"The Curtain Rises"                 The Last Broadcast: opening titles
+"Sneaky Snitch"                     The Last Broadcast: menu
+"Marty Gots a Plan"                 The Last Broadcast: daytime
+"Stay the Course"                   The Last Broadcast: night
+"Happy Happy Game Show"             The Last Broadcast: adverts, credits and awards
+"Run Amok"                          The Derby: menu
+"Merry Go"                          The Derby: Seaside Pier
+"Faster Does It"                    The Derby: Multi-Storey Mayhem
+"Pixel Peeker Polka - faster"       The Derby: Alpine Plunge
+"Hall of the Mountain King"         The Derby: Mount Custard
+"Fluffing a Duck"                   The Derby: Giant's Kitchen
+"Laser Groove"                      The Derby: Moon Base Nine
+"Scheming Weasel (faster version)"  The Derby: the haunted house
+"Surf Shimmy"                       The Derby: the water park
+"Local Forecast - Elevator"         The Derby: the supermarket
+"Funkorama"                         The Derby: inside a giant
+"Investigations"                    The Museum of You: menu
+"Hidden Agenda"                     The Museum of You
+
+SOUND EFFECTS
+
+The recorded effects in /sounds are by Kenney (https://kenney.nl), and are free for anyone to use (Creative Commons Zero).
+The rest are made by the browser as the game runs.

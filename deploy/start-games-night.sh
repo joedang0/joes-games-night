@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the game on the Steam Deck and opens the TV screen. Closing the TV screen stops the game.
+# Starts Games Night on the Steam Deck and opens the TV screen. Closing the TV screen stops the game.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 
 export HAUNTING_PORT="${HAUNTING_PORT:-8080}"
@@ -23,7 +23,7 @@ done
 
 stay_awake=()
 if command -v systemd-inhibit > /dev/null; then
-    stay_awake=(systemd-inhibit --what=idle:sleep --who="The Last Broadcast" --why="A game is running")
+    stay_awake=(systemd-inhibit --what=idle:sleep --who="Joe's Games Night" --why="A game is running")
 fi
 
 chrome_options=(--kiosk --no-first-run --autoplay-policy=no-user-gesture-required --user-data-dir="$HAUNTING_DATA/browser" "$url")

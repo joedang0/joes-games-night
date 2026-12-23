@@ -29,6 +29,14 @@ public class DerbyEngine(DerbyState state, Func<IReadOnlyList<Player>> roster, R
         return engine;
     }
 
+    /// <summary>One race on the pier with an explanation at each step. It's race 0, so the first real one is still race 1.</summary>
+    public static DerbyEngine StartPractice(Func<IReadOnlyList<Player>> roster, Random random, Func<DateTime>? clock = null)
+    {
+        var engine = new DerbyEngine(new DerbyState { IsPractice = true, Race = new Race { Number = -1 } }, roster, random, clock);
+        engine.LineUp("pier");
+        return engine;
+    }
+
     // ---------- Moving on ----------
 
     public string? Next()
@@ -37,7 +45,10 @@ public class DerbyEngine(DerbyState state, Func<IReadOnlyList<Player>> roster, R
         {
             case DerbyPhase.LineUp: StartRace(); break;
             case DerbyPhase.Race: Enter(DerbyPhase.Result, null); break;
-            case DerbyPhase.Result: LineUp(null); break;
+            case DerbyPhase.Result:
+                State.IsPractice = false;
+                LineUp(null);
+                break;
         }
         return null;
     }

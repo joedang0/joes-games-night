@@ -41,6 +41,7 @@ public class GameService : BackgroundService
     private readonly IHubContext<GameHub> hub;
     private readonly GameHistory history;
     private readonly GameEngine engine;
+    private readonly PretendPlayers pretend = new(new Random());
     private readonly ViewBuilder views;
     private readonly string dataFolder;
     private readonly string photoFolder;
@@ -263,13 +264,13 @@ public class GameService : BackgroundService
         return error;
     });
 
-    private string? StartDerby(GameEngine e)
+    private string? StartDerby(GameEngine e, bool isPractice = false)
     {
-        if (e.State.Players.Count < DerbyEngine.MinPlayers)
+        if (!isPractice && e.State.Players.Count < DerbyEngine.MinPlayers)
         {
             return $"You need at least {DerbyEngine.MinPlayers} players.";
         }
-        derby = DerbyEngine.Start(() => engine.State.Players, new Random());
+        derby = isPractice ? DerbyEngine.StartPractice(() => engine.State.Players, new Random()) : DerbyEngine.Start(() => engine.State.Players, new Random());
         undo.Clear();
         return null;
     }
@@ -280,18 +281,40 @@ public class GameService : BackgroundService
         {
             return null;
         }
+        if (race.State is { IsPractice: true, Phase: DerbyPhase.Result })
+        {
+            return EndPractice(race.Next, DerbyEngine.MinPlayers);
+        }
         undo.Add(JsonSerializer.Serialize(race.State, Json));
         undo = undo.TakeLast(15).ToList();
         return race.Next();
     }
 
-    private string? StartMuseum(GameEngine e)
+    /// <summary>The made-up players go home. With enough real ones it goes straight on to the real game, and otherwise back to the menu.</summary>
+    private string? EndPractice(Func<string?> startForReal, int needed)
     {
+        undo.Clear();
+        PretendPlayers.Leave(engine.State);
+        if (engine.State.Players.Count >= needed)
+        {
+            return startForReal();
+        }
+        derby = null;
+        museum = null;
+        return null;
+    }
+
+    private string? StartMuseum(GameEngine e, bool isPractice = false)
+    {
+        if (isPractice)
+        {
+            PretendPlayers.FillSeats(e.State, MuseumEngine.MinPlayers);
+        }
         if (e.State.Players.Count < MuseumEngine.MinPlayers)
         {
             return $"You need at least {MuseumEngine.MinPlayers} players.";
         }
-        museum = MuseumEngine.Start(() => engine.State.Players, history, new Random());
+        museum = MuseumEngine.Start(() => engine.State.Players, history, new Random(), isPractice: isPractice);
         undo.Clear();
         return null;
     }
@@ -301,6 +324,10 @@ public class GameService : BackgroundService
         if (expected != visit.Step)
         {
             return null;
+        }
+        if (visit.State.Phase == MuseumPhase.PracticeOver)
+        {
+            return EndPractice(visit.Next, MuseumEngine.MinPlayers);
         }
         var before = JsonSerializer.Serialize(visit.State, Json);
         var error = visit.Next();
@@ -365,6 +392,18 @@ public class GameService : BackgroundService
 
     public string? StartTutorial() => Change(e =>
     {
+        if (derby != null || museum != null)
+        {
+            return "Finish this game first.";
+        }
+        if (e.State is { Phase: Phase.Lobby, GameChoice: DerbyId or MuseumId })
+        {
+            return e.State.GameChoice == DerbyId ? StartDerby(e, true) : StartMuseum(e, true);
+        }
+        if (e.State.Phase == Phase.Lobby)
+        {
+            PretendPlayers.FillSeats(e.State, GameEngine.MinTutorialPlayers);
+        }
         var error = e.StartTutorial();
         if (error == null)
         {
@@ -415,6 +454,7 @@ public class GameService : BackgroundService
             derby = null;
             museum = null;
             undo.Clear();
+            PretendPlayers.Leave(e.State);
             e.State.GameChoice = null;
             return null;
         }
@@ -620,7 +660,7 @@ public class GameService : BackgroundService
     {
         lock (gate)
         {
-            var connectedIds = connections.Values.Where(c => c.PlayerId != null).Select(c => c.PlayerId!).ToHashSet();
+            var connectedIds = connections.Values.Where(c => c.PlayerId != null).Select(c => c.PlayerId!).Concat(engine.State.Players.Where(p => p.IsPretend).Select(p => p.Id)).ToHashSet();
             foreach (var (connectionId, connection) in connections.ToList())
             {
                 var view = BuildView(connection, connectedIds);
@@ -690,6 +730,7 @@ public class GameService : BackgroundService
                 revealed |= !awaitingResume && engine.TickBomb();
                 revealed |= !awaitingResume && derby?.Tick() == true;
                 revealed |= !awaitingResume && museum?.Tick() == true;
+                revealed |= !awaitingResume && pretend.Act(engine, museum);
                 if (revealed)
                 {
                     SaveSession();

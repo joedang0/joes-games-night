@@ -223,7 +223,7 @@ public partial class GameEngine
         {
             GameChoice = State.IsTutorial ? State.GameChoice : null,
             EpisodeChoice = State.IsTutorial ? State.EpisodeChoice : null,
-            Players = State.Players.Where(p => p.Fate != Fate.Left).Select(p => new Player
+            Players = State.Players.Where(p => p.Fate != Fate.Left && !p.IsPretend).Select(p => new Player
             {
                 Id = p.Id,
                 Token = p.Token,

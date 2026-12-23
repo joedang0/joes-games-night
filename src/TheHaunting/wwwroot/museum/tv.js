@@ -1,6 +1,7 @@
 import { h, clock, createTimer, drawing, illustration } from "/shared/common.js";
 import { play } from "/tv/sound.js";
 import { setMusic } from "/tv/music.js";
+import { countUp, fadeAway, pop } from "/shared/motion.js";
 import { createGallery, MYSTERY } from "./gallery.js";
 
 const LETTERS = "ABCDE";
@@ -20,6 +21,7 @@ export function createMuseum(root) {
   const panel = h("div", { class: "panel-layer" });
   const timer = h("div", { class: "clock", role: "timer" });
   const ready = h("div", { class: "ready" });
+  const coach = h("p", { class: "coach" });
 
   const setTimer = createTimer((seconds, paused) => {
     timer.textContent = seconds === null ? "" : clock(seconds);
@@ -28,6 +30,7 @@ export function createMuseum(root) {
     const whole = seconds === null ? null : Math.ceil(seconds);
     if (view && whole !== lastTick && !paused && whole !== null && whole <= 5) {
       play(whole > 0 ? "tick" : lastTick === 1 ? "bell" : "");
+      pop(timer);
     }
     lastTick = whole;
   });
@@ -38,7 +41,7 @@ export function createMuseum(root) {
     root.hidden = false;
     if (isNew) {
       gallery ??= createGallery();
-      root.replaceChildren(gallery.canvas, h("div", { class: "vignette" }), panel, timer, ready);
+      root.replaceChildren(gallery.canvas, h("div", { class: "vignette" }), panel, timer, ready, coach);
       // The brass plates are drawn with the page's fonts, so those have to be ready first.
       document.fonts.load("700 20px Alegreya").finally(() => { if (view) { gallery.setCast(view.players); arrangeSheets(); } });
     } else {
@@ -47,14 +50,17 @@ export function createMuseum(root) {
     root.dataset.phase = view.phase;
     setTimer(view.timer);
     showReady();
+    coach.hidden = !view.tutorial?.tip;
+    coach.replaceChildren(...view.tutorial?.tip ? [h("b", {}, "Practice"), h("span", {}, view.tutorial.tip)] : []);
     const { exhibit, statue } = view;
     const latest = [["Perform", "Reveal"].includes(view.phase) ? "Guess" : view.phase, view.half, exhibit?.id, statue?.playerId].join();
     if (latest !== scene) {
       scene = latest;
       cards = new Map();
       excitedUntil = 0;
+      fadeAway(panel);
       panel.replaceChildren(...[PANELS[view.phase]?.(view)].flat().filter(Boolean));
-      play({ Welcome: "gong", Writing: "bell", Perform: "whoosh", Guess: "toll", Scores: "fanfare", Statues: "toll", Finish: "cheer" }[view.phase]);
+      play({ Welcome: "gong", Writing: "bell", Perform: "whoosh", Guess: "toll", Scores: "fanfare", Statues: "toll", Finish: "cheer", PracticeOver: "fanfare" }[view.phase]);
       if (view.phase === "Finish") {
         play("fanfare", 0.4);
       }
@@ -87,7 +93,12 @@ export function createMuseum(root) {
   }
 
   function showReady() {
-    ready.replaceChildren(...view.ready ? view.players.map(p => h("div", { class: `visitor ${view.readyIds.includes(p.id) ? "done" : ""}` }, face(p))) : []);
+    const before = new Set([...ready.querySelectorAll(".done")].map(v => v.dataset.key));
+    const hadAnyone = ready.childElementCount > 0;
+    ready.replaceChildren(...view.ready ? view.players.map(p => h("div", { class: `visitor ${view.readyIds.includes(p.id) ? "done" : ""}`, "data-key": p.id }, face(p))) : []);
+    if (hadAnyone) {
+      ready.querySelectorAll(".done").forEach(v => before.has(v.dataset.key) || pop(v, 1.5, 450));
+    }
   }
 
   // ---------- The labels on the wall ----------
@@ -121,7 +132,7 @@ export function createMuseum(root) {
       cards.set(answer.id, card);
       return card;
     });
-    return h("section", { class: `exhibit ${exhibit.isDrawing ? "sketches" : ""}` },
+    return h("section", { class: `exhibit ${exhibit.isDrawing ? "sketches sketching" : ""}` },
       heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.question), h("div", { class: "labels" }, labels), h("p", { class: "pitch" }, exhibit.isDrawing ? `Explain your art, ${exhibit.name}!` : `Convince us, ${exhibit.name}!`), h("div", { class: "points" }));
   }
 
@@ -168,20 +179,30 @@ export function createMuseum(root) {
 
   // ---------- Everything else ----------
 
+  function points(score, delay) {
+    const element = h("b", {});
+    countUp(element, score, { delay });
+    return element;
+  }
+
   const standings = (scores, title) => h("section", { class: "standings" }, h("h1", {}, title),
-    h("ol", {}, scores.map((s, i) => h("li", { style: `--n: ${scores.length - i}` }, face(view.players.find(p => p.id === s.id)), h("span", {}, s.name), h("b", {}, s.score.toLocaleString("en-GB"))))));
+    h("ol", {}, scores.map((s, i) => h("li", { style: `--n: ${scores.length - i}` }, face(view.players.find(p => p.id === s.id)), h("span", {}, s.name), points(s.score, (scores.length - i) * 300)))));
 
   const PANELS = {
-    Welcome: () => h("section", { class: "welcome" }, h("p", {}, "The year is 2526"), h("h1", {}, "The Museum of You"),
-      h("ol", {}, h("li", {}, "Write one true answer about yourself."), h("li", {}, "Write two fakes about other people."), h("li", {}, "Spot the real label, and fool everyone with yours."))),
-    Writing: v => h("section", { class: "welcome" }, h("p", {}, v.half === 1 ? "The first collection" : "The second collection, for double points"), h("h1", {}, "Write your labels"),
+    Welcome: v => h("section", { class: "welcome" }, h("p", {}, v.tutorial ? "A quick practice" : "The year is 2526"), h("h1", {}, "The Museum of You"),
+      h("ol", {}, (v.tutorial
+        ? ["A few of you write something true about yourselves.", "Everyone else writes fakes about them.", "Spot the real label, and fool everyone with yours."]
+        : ["Write one true answer about yourself.", "Write two fakes about other people.", "Spot the real label, and fool everyone with yours."]).map(rule => h("li", {}, rule)))),
+    Writing: v => v.tutorial ? h("section", { class: "welcome" }, h("p", {}, "Practice"), h("h1", {}, "Write your label")) : h("section", { class: "welcome" }, h("p", {}, v.half === 1 ? "The first collection" : "The second collection, for double points"), h("h1", {}, "Write your labels"),
       h("p", { class: "lead" }, "One truth about you. Two fakes about other people.")),
     Perform: exhibitPanel,
     Guess: exhibitPanel,
     Reveal: exhibitPanel,
+    PracticeOver: v => h("section", { class: "welcome" }, h("p", {}, "That's how it works"), h("h1", {}, "You're ready"),
+      h("div", { class: "more" }, h("h2", {}, "Also in the real game"), h("ul", {}, v.tutorial.stillToCome.map(line => h("li", {}, line))))),
     Scores: v => standings(v.scores, "Half time"),
     Statues: ({ statue }) => h("section", { class: "plaque" }, h("p", { class: "number" }, "On permanent display"), h("h1", {}, statue.name), h("p", { class: "note" }, statue.note),
-      statue.facts.map((fact, i) => h("div", { class: "fact", style: `--n: ${i}` }, h("p", {}, fact.question), fact.strokes ? drawing(fact.strokes) : h("b", {}, fact.text)))),
+      statue.facts.map((fact, i) => h("div", { class: "fact sketching", style: `--n: ${i}` }, h("p", {}, fact.question), fact.strokes ? drawing(fact.strokes) : h("b", {}, fact.text)))),
     Finish: v => [h("section", { class: "winner" }, h("p", {}, "The star attraction"), h("h1", {}, v.scores[0].name)),
       h("section", { class: "prizes" }, v.prizes.map((p, i) => h("div", { style: `--n: ${i}` }, face(v.players.find(x => x.id === p.playerId)), h("div", {}, h("b", {}, p.title), h("p", {}, `${v.players.find(x => x.id === p.playerId).name} ${p.why}`))))),
       h("p", { class: "final" }, v.scores.map(s => h("span", {}, `${s.name} `, h("b", {}, s.score.toLocaleString("en-GB")))))]

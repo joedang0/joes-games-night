@@ -6,6 +6,8 @@ public enum DerbyPhase { LineUp, Race, Result }
 public class DerbyState
 {
     public DerbyPhase Phase { get; set; }
+    /// <summary>The first race, with an explanation at each step. It ends when the next race lines up.</summary>
+    public bool IsPractice { get; set; }
     public Race Race { get; set; } = new();
     /// <summary>Tracks already raced, so they all get a turn before any comes round again.</summary>
     public List<string> TracksUsed { get; set; } = [];

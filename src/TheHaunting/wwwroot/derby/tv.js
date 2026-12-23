@@ -1,6 +1,7 @@
 import { h, clock } from "/shared/common.js";
 import { play } from "/tv/sound.js";
 import { setMusic } from "/tv/music.js";
+import { confetti, glide, pop } from "/shared/motion.js";
 import { rider, SILKS } from "./riders.js";
 import { createScene } from "./scene.js";
 
@@ -21,6 +22,7 @@ export function createDerby(root) {
   let loadedRace = null;
   let frame = null;
   let shownPhase = "";
+  let shownPanel = "";
   let shownElapsed = null;
   let phaseBegan = 0;
   let replaying = false;
@@ -71,8 +73,15 @@ export function createDerby(root) {
 
   function showPanels() {
     const age = (performance.now() - phaseBegan) / 1000;
-    const panel = replaying ? h("div", { class: "replay" }, h("b", {}, "Replay"), h("span", {}, "Because it was funny")) : PANELS[view.phase]?.(view, age);
-    root.replaceChildren(...[scene.canvas, view.phase === "Race" && overlay.element, panel].flat().filter(Boolean));
+    // Somebody changing their hat mustn't replay the big entrances.
+    const key = `${shownPhase}${replaying}`;
+    const isFresh = key !== shownPanel;
+    shownPanel = key;
+    if (!isFresh && view.phase === "Race") {
+      return;
+    }
+    const panel = replaying ? [h("div", { class: "bars" }), h("div", { class: "replay" }, h("b", {}, "Replay"), h("span", {}, "Because it was funny"))] : PANELS[view.phase]?.(view, age, isFresh);
+    root.replaceChildren(...[scene.canvas, view.phase === "Race" && overlay.element, panel, !replaying && coach(view)].flat().filter(Boolean));
   }
 
   function stop() {
@@ -83,7 +92,7 @@ export function createDerby(root) {
       root.replaceChildren();
       scene?.clear();
       view = overlay = loadedRace = frame = null;
-      content = shownPhase = "";
+      content = shownPhase = shownPanel = "";
     }
   }
 
@@ -225,7 +234,7 @@ function createOverlay(view) {
         const order = [...finishers, ...running].slice(0, 5);
         if (order.join() !== boardOrder) {
           boardOrder = order.join();
-          board.replaceChildren(...order.map(i => h("li", { style: `--silk: ${SILKS[i]}` }, view.runners[i].name)));
+          glide(board, () => board.replaceChildren(...order.map(i => h("li", { style: `--silk: ${SILKS[i]}`, "data-key": String(i) }, h("span", {}, view.runners[i].name)))));
         }
       }
       if (race.winningTime && time >= race.winningTime && !finished) {
@@ -246,6 +255,11 @@ function createOverlay(view) {
         lastCount = count;
         starter.classList.toggle("words", count > 3);
         starter.textContent = count > 3 ? "Riders ready" : count > 0 ? count : "";
+        if (count > 0 && count <= 3) {
+          starter.animate([{ transform: "scale(2.6)", opacity: 0 }, { transform: "scale(1)", opacity: 1, offset: .25 }, { transform: "scale(.9)", opacity: 1, offset: .8 }, { transform: "scale(.5)", opacity: 0 }], { duration: 980, easing: "ease-out" });
+        } else {
+          pop(starter);
+        }
       }
     }
   };
@@ -260,16 +274,21 @@ const courseStrip = view => h("div", { class: "strip" }, view.course.map(s => h(
 
 const byId = (view, id) => view.runners.find(r => r.id === id);
 
+const raceName = view => view.tutorial ? "Practice race" : `Race ${view.raceNumber}`;
+
+/** What to do next, in the practice race. It goes once the riders are off, so the race stays clear. */
+const coach = view => view.tutorial && h("p", { class: "coach" }, h("b", {}, "Practice"), h("span", {}, view.tutorial.tip));
+
 const PANELS = {
-  LineUp: (view, age) => [
-    age < TRACK_SECONDS && h("section", { class: "track-title" }, h("p", {}, `Race ${view.raceNumber}`), h("h1", {}, view.track.name), h("p", {}, view.track.tagline)),
-    h("section", { class: `sheet ${age < TRACK_SECONDS ? "later" : ""}`, style: `animation-delay: ${TRACK_SECONDS - 0.4 - age}s` },
-      h("header", { class: "heading" }, h("div", {}, h("p", { class: "eyebrow" }, `Race ${view.raceNumber}`), h("h1", {}, view.track.name), h("p", {}, "First over the line wins."))),
+  LineUp: (view, age, isFresh) => [
+    age < TRACK_SECONDS && h("section", { class: `track-title ${isFresh || age < 1.5 ? "fresh" : ""}` }, h("p", {}, raceName(view)), h("h1", {}, view.track.name), h("p", {}, view.track.tagline)),
+    h("section", { class: `sheet ${age < TRACK_SECONDS ? "later" : ""}`, style: `--at: ${TRACK_SECONDS - 0.4 - age}s; --clock: -${Math.round(performance.now() % 4200)}ms; animation-delay: var(--at)` },
+      h("header", { class: "heading" }, h("div", {}, h("p", { class: "eyebrow" }, raceName(view)), h("h1", {}, view.track.name), h("p", {}, "First over the line wins."))),
       courseStrip(view),
-      h("div", { class: `runners ${view.runners.length > 6 ? "two" : ""}` }, view.runners.map((runner, lane) => h("div", { class: "entry", style: `--silk: ${SILKS[lane % SILKS.length]}` },
+      h("div", { class: `runners ${view.runners.length > 6 || view.tutorial ? "two" : ""}` }, view.runners.map((runner, lane) => h("div", { class: "entry", style: `--n: ${lane}; --silk: ${SILKS[lane % SILKS.length]}` },
         rider(runner, lane), h("div", {}, h("h2", {}, runner.name), h("p", {}, `on ${runner.mount}`), h("p", { class: "form" }, runner.form))))))
   ],
-  Result: view => h("section", { class: "result" },
+  Result: (view, age, isFresh) => [isFresh && confetti(36), h("section", { class: `result ${isFresh ? "fresh" : ""}` },
     h("h1", {}, view.photoFinish ? `Photo finish! ${byId(view, view.order[0]).name} wins!` : `${byId(view, view.order[0]).name} wins!`),
-    h("div", { class: "awards" }, view.awards.map(a => h("div", {}, h("span", {}, a.title), h("b", {}, byId(view, a.runnerId).name)))))
+    h("div", { class: "awards" }, view.awards.map((a, n) => h("div", { style: `--n: ${n}` }, h("span", {}, a.title), h("b", {}, byId(view, a.runnerId).name)))))]
 };

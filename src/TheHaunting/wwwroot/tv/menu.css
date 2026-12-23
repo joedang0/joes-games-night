@@ -21,7 +21,7 @@
 @keyframes menu-bulb { 0%, 45% { opacity: 1; } 55%, 100% { opacity: .22; } }
 
 #menu header { display: flex; justify-content: space-between; align-items: center; }
-#menu .title { font-size: 8.4rem; line-height: 1; text-shadow: .05em .05em 0 #071a20; }
+#menu .title { font-size: 5.6rem; line-height: 1; text-shadow: .05em .05em 0 #071a20; }
 #menu .join { display: flex; align-items: center; gap: 1.4rem; text-align: right; }
 #menu .join p { font-size: 1.9rem; }
 #menu .join b { display: block; font: 2.5rem/1.1 Righteous, sans-serif; color: #ffce4f; }
@@ -42,6 +42,7 @@
 #menu .words p { font-size: 1.8rem; }
 #menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) h2 { font-size: 2.2rem; }
 #menu .poster.chosen h2 { font-size: 3.6rem; }
+#menu .words p { white-space: normal; line-height: 1.15; }
 #menu[data-choice]:not([data-choice=""]) .poster:not(.chosen) p { font-size: 1.35rem; line-height: 1.1; white-space: normal; }
 #menu .scene { position: absolute; inset: 0; }
 #menu .scene > * { position: absolute; }

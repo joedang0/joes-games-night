@@ -74,7 +74,7 @@ body.menu[data-choice="derby"] { background: radial-gradient(circle at 50% 12rem
 body.menu[data-choice="museum"] { background: radial-gradient(circle at 50% 12rem, #3d5190, #10152a 34rem) fixed #10152a; }
 .menu main { overflow: hidden; }
 .menu h1 { text-align: center; }
-.menu .title { font-size: 3.3rem; padding: 1.4rem 0 .4rem; text-shadow: .06em .06em 0 #071a20; }
+.menu .title { font-size: min(2.3rem, 9.4vw); padding: 1.4rem 0 .4rem; text-shadow: .06em .06em 0 #071a20; }
 .menu .button { min-height: 3.6rem; font-size: 1.2rem; border-radius: 1.8rem; box-shadow: 0 .3rem 0 #0005; transition: transform .1s; }
 .menu .button:active { transform: translateY(.2rem) scale(.98); }
 .arriving > * { animation: slide-in .5s cubic-bezier(.2, 1.3, .5, 1) backwards; }
@@ -91,3 +91,14 @@ body.menu[data-choice="museum"] { background: radial-gradient(circle at 50% 12re
 .spotlit .frame { border-radius: 50%; border-color: #ffce4f; }
 .next-up { text-align: center; }
 .next-up h2 { color: #ffce4f; }
+
+/* Movement */
+button, .chip, .pick { transition: transform .12s, background-color .2s, border-color .2s; }
+button:active:not(:disabled), input[type="file"]:active + .button { transform: scale(.95); }
+.arriving :is(.picker, .guesses, .suspects, .people) > * { animation: pop-in .4s calc(.15s + var(--i) * .04s) cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.secret.open .shown { animation: unfold .3s cubic-bezier(.2, 1.3, .4, 1); transform-origin: 50% 0; }
+@keyframes unfold { from { opacity: 0; transform: perspective(30rem) rotateX(-70deg); } }
+#toast:not([hidden]) { animation: toast-up .35s cubic-bezier(.2, 1.5, .4, 1); }
+#offline:not([hidden]) { animation: toast-down .35s; }
+@keyframes toast-up { from { opacity: 0; transform: translateY(4rem); } }
+@keyframes toast-down { from { opacity: 0; transform: translateY(-3rem); } }

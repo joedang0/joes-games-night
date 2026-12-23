@@ -23,9 +23,9 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     public Exhibit? Current => State.Exhibits.FirstOrDefault(e => e.Id == State.CurrentId);
     public string Step => $"{State.Phase}:{State.Half}:{State.CurrentId}:{(State.Phase == MuseumPhase.Statues ? State.Shown : IsRevealed)}";
 
-    public static MuseumEngine Start(Func<IReadOnlyList<Player>> roster, GameHistory history, Random random, Func<DateTime>? clock = null)
+    public static MuseumEngine Start(Func<IReadOnlyList<Player>> roster, GameHistory history, Random random, Func<DateTime>? clock = null, bool isPractice = false)
     {
-        var engine = new MuseumEngine(new MuseumState(), roster, history, random, clock);
+        var engine = new MuseumEngine(new MuseumState { IsPractice = isPractice }, roster, history, random, clock);
         engine.Enter(MuseumPhase.Welcome, null);
         return engine;
     }
@@ -36,6 +36,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
     {
         switch (State.Phase)
         {
+            case MuseumPhase.Welcome when State.IsPractice: BeginPractice(); break;
             case MuseumPhase.Welcome: BeginWriting(1); break;
             case MuseumPhase.Writing: return OpenExhibits();
             case MuseumPhase.Perform: Enter(MuseumPhase.Guess, GuessSeconds); break;
@@ -45,7 +46,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             case MuseumPhase.Scores: BeginWriting(2); break;
             case MuseumPhase.Statues when State.Shown < State.Statues.Count: ShowStatue(State.Shown + 1); break;
             case MuseumPhase.Statues: Finish(); break;
-            case MuseumPhase.Finish:
+            case MuseumPhase.Finish or MuseumPhase.PracticeOver:
                 State = new MuseumState();
                 Enter(MuseumPhase.Welcome, null);
                 break;
@@ -125,6 +126,49 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
 
     // ---------- Writing ----------
 
+    /// <summary>One, two or three people go on show, and everybody else writes a fake about one of them, so there's only one thing each to write.</summary>
+    private void BeginPractice()
+    {
+        var people = Players.ToArray();
+        random.Shuffle(people);
+        var starCount = people.Length <= 4 ? 1 : people.Length <= 8 ? 2 : 3;
+        var fakers = people.Skip(starCount).ToList();
+        var used = new List<string>();
+        for (var i = 0; i < starCount; i++)
+        {
+            State.Exhibits.Add(MakeExhibit(people[i], 1, history.Pick(Questions.Facts, q => "museum:" + q.Text, used, random), false,
+                fakers.Where((_, n) => n % starCount == i).Select(p => p.Id)));
+        }
+        MarkUsed(used);
+        Enter(MuseumPhase.Writing, WritingSeconds);
+    }
+
+    private Exhibit MakeExhibit(Player star, int half, Question question, bool isDrawing, IEnumerable<string> fakers)
+    {
+        var stock = question.Stock.ToArray();
+        random.Shuffle(stock);
+        return new Exhibit
+        {
+            Id = GameState.NewId(),
+            PlayerId = star.Id,
+            Name = star.Name,
+            Half = half,
+            ToThem = question.ToThem,
+            Text = question.About(star.Name),
+            IsDrawing = isDrawing,
+            Stock = [.. stock],
+            Fakers = fakers.ToList()
+        };
+    }
+
+    private void MarkUsed(List<string> used)
+    {
+        foreach (var key in used)
+        {
+            history.Uses[key] = history.Uses.GetValueOrDefault(key) + 1;
+        }
+    }
+
     private void BeginWriting(int half)
     {
         State.Half = half;
@@ -138,20 +182,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             var isDrawing = i < sketches;
             var pool = isDrawing ? Questions.Sketches : half == 1 ? Questions.Facts : Questions.WhatIfs;
             var question = history.Pick(pool, q => "museum:" + q.Text, used, random);
-            var stock = question.Stock.ToArray();
-            random.Shuffle(stock);
-            State.Exhibits.Add(new Exhibit
-            {
-                Id = GameState.NewId(),
-                PlayerId = stars[i].Id,
-                Name = stars[i].Name,
-                Half = half,
-                ToThem = question.ToThem,
-                Text = question.About(stars[i].Name),
-                IsDrawing = isDrawing,
-                Stock = [.. stock],
-                Fakers = Enumerable.Range(1, FakesEach).Select(n => stars[(i + n) % stars.Length].Id).ToList()
-            });
+            State.Exhibits.Add(MakeExhibit(stars[i], half, question, isDrawing, Enumerable.Range(1, FakesEach).Select(n => stars[(i + n) % stars.Length].Id)));
         }
         Exhibit? mystery = null;
         if (stars.Length >= MinPlayersForMystery)
@@ -161,10 +192,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             var question = history.Pick(half == 1 ? Questions.Facts : Questions.WhatIfs, q => "museum:" + q.Text, used, random);
             mystery = new Exhibit { Id = GameState.NewId(), PlayerId = star.Id, Name = star.Name, Half = half, ToThem = question.ToThem, Text = question.About("this person"), IsMystery = true };
         }
-        foreach (var key in used)
-        {
-            history.Uses[key] = history.Uses.GetValueOrDefault(key) + 1;
-        }
+        MarkUsed(used);
         // The drawings are more fun once everyone has warmed up.
         var newOnes = State.Exhibits.Where(e => e.Half == half).ToArray();
         State.Exhibits.RemoveAll(e => e.Half == half);
@@ -269,7 +297,11 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         if (next == null)
         {
             State.CurrentId = null;
-            if (State.Half == 1)
+            if (State.IsPractice)
+            {
+                Enter(MuseumPhase.PracticeOver, null);
+            }
+            else if (State.Half == 1)
             {
                 Enter(MuseumPhase.Scores, null);
             }

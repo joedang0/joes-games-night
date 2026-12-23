@@ -49,6 +49,7 @@ public class DerbyViews(DerbyEngine engine)
         {
             DerbyPhase.LineUp => "Start the race",
             DerbyPhase.Race => "Skip to the result",
+            _ when State.IsPractice => engine.Players.Count >= DerbyEngine.MinPlayers ? "Start the real races" : "Back to the main menu",
             _ => "Next race"
         };
         view["canGoBack"] = canGoBack;
@@ -72,6 +73,7 @@ public class DerbyViews(DerbyEngine engine)
         {
             ["game"] = "derby",
             ["phase"] = State.Phase,
+            ["tutorial"] = State.IsPractice ? new { Tip = Tip() } : null,
             ["raceNumber"] = Race.Number,
             ["track"] = new { Track.Id, Track.Name, Track.Tagline, Race.Mirrored },
             ["courseLength"] = RaceSimulator.Length,
@@ -102,8 +104,22 @@ public class DerbyViews(DerbyEngine engine)
 
     private string RunnerName(string runnerId) => engine.NameOf(engine.RunnerOf(runnerId)!);
 
+    private string Tip() => State.Phase switch
+    {
+        DerbyPhase.LineUp => "Pick your ride, hat and victory dance on your phone. They're just for show.",
+        DerbyPhase.Race => "Your riders race by themselves. Find your face, and shout!",
+        _ => "Every race stands alone. First over the line wins, and you can change your ride before the next one."
+    };
+
     private List<string> Script() => State.Phase switch
     {
+        DerbyPhase.LineUp when State.IsPractice =>
+        [
+            "This is a practice race, so it doesn't count.",
+            "On your phone, pick something to ride, a hat and a victory dance. Your face goes on top.",
+            "You don't have to steer. Once we start, just watch the TV and shout.",
+            "First over the line wins!"
+        ],
         DerbyPhase.LineUp =>
         [
             $"Ladies and gentlemen, welcome to {Track.Name}!",
@@ -117,7 +133,8 @@ public class DerbyViews(DerbyEngine engine)
         [
             $"{RunnerName(Race.Order[0])} wins!",
             $"{RunnerName(Race.Order[1])} was second, and {RunnerName(Race.Order[2])} third.",
-            .. Race.Awards.Select(a => $"{a.Title} goes to {RunnerName(a.RunnerId)}.")
+            .. Race.Awards.Select(a => $"{a.Title} goes to {RunnerName(a.RunnerId)}."),
+            .. State.IsPractice ? new[] { "That's all there is to it. There are ten tracks, and they only get dafter. Change your ride now if you like." } : []
         ]
     };
 }

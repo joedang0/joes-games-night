@@ -1,4 +1,4 @@
-# Games Night
+# Joe's Games Night
 
 Party games for up to 10 players and a host. The Steam Deck runs them and shows them on the TV, everyone joins on their phone, and the host runs the show from a tablet. No internet is needed, only the same Wi-Fi.
 
@@ -6,19 +6,42 @@ Party games for up to 10 players and a host. The Steam Deck runs them and shows 
 - **The Derby**, 2 to 10 players: ridiculous 3D races, with everyone's selfie on the riders.
 - **The Museum of You**, 3 to 10 players: spot the real answer about each person, and fool everyone with your fakes.
 
-## Setting up the Steam Deck
+## What you need
 
-1. On the PC, build the package:
+- A Steam Deck or a Windows PC, plugged into the TV.
+- A phone for each player, and a tablet or spare phone for the host.
+- Everything on the same main Wi-Fi. Guest networks often stop devices seeing each other.
 
-   ```powershell
-   .\deploy\publish.ps1
+## Set up on Windows
+
+1. Download **GamesNight-Windows.zip** from this project's **Releases** page on GitHub.
+2. Right-click the zip and choose **Extract All**.
+3. Open the extracted folder and double-click **Play Games Night**.
+4. If Windows asks about network access, tick **Private networks** and choose **Allow**. Phones can't join without it.
+
+The TV screen opens by itself, in Chrome or Edge. Press Alt+F4 to stop the game. If Windows warns that it doesn't recognise the app, that's because it isn't signed. Choose **More info**, then **Run anyway**, but only if you downloaded it from this project.
+
+## Set up on a Steam Deck (SteamOS)
+
+1. Hold the power button and choose **Switch to Desktop**.
+2. Open the **Discover** store and install **Google Chrome**.
+3. Download **GamesNight-SteamDeck.zip** from this project's **Releases** page on GitHub.
+4. In the Downloads folder, right-click the zip and extract it there.
+5. Open the extracted **GamesNight-SteamDeck** folder, right-click an empty space and open a terminal there.
+6. Type this and press Enter. Steam + X brings up the keyboard.
+
+   ```bash
+   bash start-games-night.sh
    ```
 
-2. Copy `publish\TheLastBroadcast` to the Deck, for example on a USB stick.
-3. On the Deck, switch to Desktop Mode and install Google Chrome from the Discover store.
-4. Open Konsole in the copied folder and run `bash start-last-broadcast.sh`. The TV screen opens by itself. Close it with Alt+F4 to stop the game.
+The TV screen opens by itself. Press Alt+F4 to stop the game, or close it from the terminal window.
 
-Everything has to be on the main Wi-Fi. Guest networks often stop devices seeing each other.
+## If something goes wrong
+
+- **Phones can't open the page:** check they're on the same Wi-Fi as the Deck or PC, not mobile data or a guest network. On Windows, also check the firewall allows Games Night on private networks, and that Windows has your Wi-Fi set as a private network.
+- **The QR code shows the wrong address:** this can happen if a VPN is on. Turn it off and start the game again.
+- **It says the game couldn't start:** it's probably already running. Close it, or restart the computer.
+- **No sound:** press `M` in case it's muted, and check the sound is going to the TV.
 
 ## Starting the night
 
@@ -27,11 +50,15 @@ Everything has to be on the main Wi-Fi. Guest networks often stop devices seeing
 3. The host picks a game on the tablet. It shows what to read aloud, and one big button moves things on.
 4. To change game, choose **Quit to the main menu** from Options. Nobody has to join again.
 
+**First time playing?** Pick a game on the tablet and choose its practice underneath: a practice round, a practice race or a practice exhibit. Each one explains itself on the TV and phones, and nothing counts.
+
+You can run a practice before anyone has joined, to show people how a game works. Made-up players fill the empty seats, then leave when it ends. They never appear in a real game.
+
 ## The Last Broadcast
 
 ### First time playing?
 
-Choose **Play a practice round** in the lobby, with 4 or more players. It takes everyone through one short day and night on the real screens, with an explanation at each step. It doesn't count towards anything, and everyone gets a new role for the real show.
+Choose **Play a practice round** in the lobby. It takes everyone through one short day and night on the real screens, with an explanation at each step. It doesn't count towards anything, and everyone gets a new role for the real show.
 
 ### Challenges
 
@@ -54,7 +81,7 @@ Before each race, everyone picks their ride, hat and victory dance on their phon
 There are ten tracks, and each gets a turn before any comes round again. The middle of a track is shuffled every time. Everybody has the same chance, whatever they're riding.
 
 - **Pick a track** while the riders are lining up, or leave it to the game.
-- **Turn the music off** or on at any time, here or on the main menu. It applies to every game. Every track has its own tune, which speeds up near the finish.
+- **Turn the music off** or on at any time, here or on the main menu. It applies to every game. Every track has its own tune, which speeds up on the home straight.
 - **Release the geese**, once per race: they attack one to three riders at random.
 
 If the TV struggles to keep up, the picture gets softer by itself to stay smooth.
@@ -85,13 +112,31 @@ With a keyboard attached, `H` shows the host PIN on the TV and `M` mutes the sou
 
 If the game stops part-way, start it again and choose "Carry on" on the tablet. Selfies are deleted when the host ends the session from Options.
 
-## Trying it on a PC
+## Credits
+
+Music by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Recorded sound effects by [Kenney](https://kenney.nl). Every tune is listed in [CREDITS.txt](src/TheHaunting/wwwroot/music/CREDITS.txt), and on the tablet under **Options**. Keep those credits if you share the games.
+
+## Changing the game
+
+You'll need the [.NET 10 SDK](https://dotnet.microsoft.com/download). To run it from the code:
 
 ```powershell
 dotnet run --project src/TheHaunting
 ```
 
 The TV screen is at `http://localhost:8080/tv/`.
+
+To build both zips into the `publish` folder, on Windows:
+
+```powershell
+.\deploy\publish.ps1
+```
+
+To run the tests:
+
+```powershell
+dotnet test tests/TheHaunting.Tests
+```
 
 ## Adding a story
 
@@ -101,8 +146,3 @@ Each story is one file: `src/TheHaunting/Content/episodes/<name>/episode.json`. 
 - `speech` is how the caller sounds on the phone.
 - `twist` is the story's extra rule: `crown`, `cabins`, `circle` or leave it out.
 - Its colours are in `wwwroot/shared/base.css` and its backdrop is in `wwwroot/tv/scenes.js`.
-
-
-```powershell
-dotnet test tests/TheHaunting.Tests
-```

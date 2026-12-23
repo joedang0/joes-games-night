@@ -69,7 +69,8 @@ public class RuleTests
     public void A_victim_dies_unless_protected_or_spared(bool guarded, bool spared)
     {
         var engine = At(e => e.State.Phase == Phase.Night && e.Living.Select(p => p.Role).Distinct().Count() == 4);
-        var victim = With(engine, Role.Contestant);
+        // Whoever won the advert can't be murdered.
+        var victim = engine.NightTargets(With(engine, Role.Murderer)).First(p => p.Role == Role.Contestant);
         var guard = With(engine, Role.Guard);
         guard.LastProtectedId = null;
         engine.State.QuietNights = 0;

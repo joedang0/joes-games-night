@@ -241,4 +241,21 @@ public class DerbyTests(ITestOutputHelper output)
         Assert.Contains(restored.Race.Runners, r => r.Name == "Late");
         Assert.DoesNotContain(restored.Race.Runners, r => r.Name == "Player 1");
     }
+
+    [Fact]
+    public void A_practice_race_leads_into_the_real_ones()
+    {
+        players.AddRange(Enumerable.Range(1, 3).Select(i => new Player { Name = "Player " + i }));
+        var derby = DerbyEngine.StartPractice(() => players, new Random(1), () => time);
+        Assert.Equal(("pier", 0), (derby.Race.TrackId, derby.Race.Number));
+        foreach (var phase in Enum.GetValues<DerbyPhase>())
+        {
+            Assert.Equal(phase, derby.State.Phase);
+            Assert.NotNull(new DerbyViews(derby).Tv()["tutorial"]);
+            derby.Next();
+        }
+        Assert.Equal((DerbyPhase.LineUp, 1), (derby.State.Phase, derby.Race.Number));
+        Assert.Null(new DerbyViews(derby).Tv()["tutorial"]);
+        Assert.NotEqual("pier", derby.Race.TrackId);
+    }
 }

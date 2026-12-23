@@ -22,5 +22,6 @@ div.guess { min-height: 3.6rem; }
 .suspect .face > * { width: 100%; height: 100%; object-fit: cover; display: block; }
 .suspect[aria-pressed="true"] { border-color: #ffd466; background: #4a3d18; }
 .museum .earned { font-size: 2.4rem; font-weight: 700; color: #ffd466; line-height: 1.1; }
+.arriving .earned { animation: pop-in .6s .45s cubic-bezier(.2, 1.8, .4, 1) backwards; }
 .museum .message { color: #ffb59c; font-weight: 700; }
 .museum .drawing { border-radius: 0; }

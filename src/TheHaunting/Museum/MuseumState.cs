@@ -1,11 +1,13 @@
 namespace TheHaunting.Museum;
 
-public enum MuseumPhase { Welcome, Writing, Perform, Guess, Reveal, Scores, Statues, Finish }
+public enum MuseumPhase { Welcome, Writing, Perform, Guess, Reveal, Scores, Statues, Finish, PracticeOver }
 
 /// <summary>Everything about the museum that is saved. The players themselves belong to the lobby.</summary>
 public class MuseumState
 {
     public MuseumPhase Phase { get; set; }
+    /// <summary>A few quick exhibits to show how it works, with no points kept.</summary>
+    public bool IsPractice { get; set; }
     /// <summary>1 is true things, 2 is what-ifs and drawings for double points.</summary>
     public int Half { get; set; } = 1;
     /// <summary>Both halves, in the order they're shown.</summary>

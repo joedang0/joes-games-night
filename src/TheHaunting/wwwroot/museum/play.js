@@ -18,10 +18,12 @@ const time = () => h("p", { id: "timer", class: "museum-time", role: "timer" });
 const placeName = n => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 
 const SCREENS = {
-  Welcome: () => [h("h1", {}, "The Museum of You"), h("div", { class: "panel ivory" },
+  Welcome: view => view.tutorial ? [h("h1", {}, "The Museum of You"), h("p", {}, "You'll get one question to answer in a moment.")] : [h("h1", {}, "The Museum of You"), h("div", { class: "panel ivory" },
     h("p", {}, "It's the year 2526, and you're an exhibit."),
     h("ol", {}, h("li", {}, "Write one true answer about yourself."), h("li", {}, "Write two fakes about other people."), h("li", {}, "Read out your labels, and spot everyone else's real one.")),
     h("p", {}, "You score for finding the truth, and for everyone your fakes fool."))],
+
+  PracticeOver: () => [h("h1", {}, "You're ready"), h("p", {}, "That's how it works. The real game starts in a moment, with more questions and points that count.")],
 
   Writing(view, { send, redraw, pad }) {
     if (view.tasks.length === 0) {

@@ -383,4 +383,34 @@ public class MuseumTests
         time = time.AddSeconds(6);
         Assert.True(museum.Tick());
     }
+
+    [Theory]
+    [InlineData(3, 1)]
+    [InlineData(4, 1)]
+    [InlineData(5, 2)]
+    [InlineData(8, 2)]
+    [InlineData(10, 3)]
+    public void A_practice_gives_everyone_one_thing_to_write_then_starts_the_real_game(int count, int exhibits)
+    {
+        var people = Enumerable.Range(1, count).Select(i => new Player { Name = "Player " + i }).ToList();
+        var museum = MuseumEngine.Start(() => people, new GameHistory(), new Random(1), isPractice: true);
+        museum.Next();
+        Assert.Equal(exhibits, museum.State.Exhibits.Count);
+        foreach (var player in people)
+        {
+            Assert.Null(museum.SubmitText(player, Assert.Single(museum.TasksFor(player.Id)).Id, "Answer from " + player.Name));
+        }
+        for (var i = 0; i < 30 && museum.State.Phase != MuseumPhase.PracticeOver; i++)
+        {
+            Assert.InRange(museum.Current?.Answers.Count ?? 4, 3, 4);
+            Assert.NotNull(new MuseumViews(museum).Tv()["tutorial"]);
+            museum.Next();
+        }
+        Assert.Equal(MuseumPhase.PracticeOver, museum.State.Phase);
+        Assert.All(museum.State.Exhibits, e => Assert.True(e.IsFinished));
+        museum.Next();
+        Assert.Equal(MuseumPhase.Welcome, museum.State.Phase);
+        Assert.False(museum.State.IsPractice);
+        Assert.Empty(museum.State.Exhibits);
+    }
 }

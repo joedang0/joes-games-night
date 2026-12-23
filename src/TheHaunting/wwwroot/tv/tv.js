@@ -5,13 +5,23 @@ import { createDerby } from "/derby/tv.js";
 import { createMuseum } from "/museum/tv.js";
 import { createMenu } from "./menu.js";
 import { createVoteShow } from "./vote.js";
-import { wake, play, setDrone, toggleMute, setVolume } from "./sound.js";
+import { confetti, pop } from "/shared/motion.js";
+import { openingTitles, endTitles, closeUp, changeCloseUp, haunt, inTime } from "./portraits.js";
+import { wake, play, setDrone, toggleMute, setVolume, loadRecordings } from "./sound.js";
+import { setMusic } from "./music.js";
 
 const $ = id => document.getElementById(id);
 const MEMORISE_SECONDS = 15;
 const DARK_SECONDS = 3;
 const TALKING = ["Sharing", "SharingResult", "Challenge", "ChallengeResult", "Debate", "Morning", "Vote", "Choice"];
 const DARK = ["Footage", "HotSeat", "Night", "Ghosts", "Messages", "VoteReveal", "ChoiceReveal", "Banished", "FinaleIntro"];
+/** The quiet phases aren't listed. Reveals work better in silence. */
+const TUNES = {
+  Roles: ["debate", "gallery"], Opening: ["titles", "result"], Sharing: ["debate", "gallery"], SharingResult: ["debate", "talk"], Challenge: ["debate", "gallery"], ChallengeResult: ["debate", "talk"],
+  Debate: ["debate", "talk"], Vote: ["night", "gallery"], Advert: ["finale", "talk"], AdvertVote: ["finale", "gallery"], AdvertResult: ["finale", "menu"],
+  Night: ["night", "menu"], Ghosts: ["night", "menu"], Messages: ["night", "gallery"], Footage: ["night", "gallery"], FinaleIntro: ["night", "gallery"], Choice: ["night", "gallery"],
+  Credits: ["finale", "result"], Awards: ["finale", "menu"], TutorialEnd: ["finale", "gallery"]
+};
 const SCENE_SOUNDS = { broadcast: "crackle", harvest: "toll", voyage: "horn", retreat: "gong" };
 const PLACES = {
   Sharing: v => v.twist.title,
@@ -76,6 +86,11 @@ setInterval(() => {
   }
 }, 250);
 setInterval(() => {
+  if (current?.phase === "Vote") {
+    changeCloseUp(current.players.filter(p => p.alive));
+  }
+}, 100);
+setInterval(() => {
   if (current?.call && !current.call.answered) {
     play("phone");
   }
@@ -91,10 +106,13 @@ const setTimer = createTimer((seconds, paused) => {
       play("bell");
     } else if (whole !== null && whole > 0 && whole <= 10) {
       play("tick");
+      pop($("timer"));
     }
     lastTick = whole;
   }
 });
+
+loadRecordings();
 
 const hub = connect({
   hello: hub => hub.invoke("TvHello"),
@@ -109,6 +127,10 @@ function receive(view) {
   if (view.phase !== "Lobby") {
     menu.stop();
   }
+  if (view.phase !== "Opening") {
+    endTitles();
+  }
+  haunt(["Ghosts", "Messages"].includes(view.phase) ? view.players.filter(p => !p.alive && p.fate !== "Left") : []);
   for (const [id, game] of Object.entries(others)) {
     if (id !== view.game) {
       game.stop();
@@ -118,11 +140,13 @@ function receive(view) {
     current = null;
     previousContent = previousPhase = "";
     voteShow.stop();
+    setDrone(false);
     setTimer(null);
     others[view.game].update(view);
     return;
   }
   if (view.phase === "Resume") {
+    setMusic(null);
     current = null;
     previousContent = "";
     $("bar").hidden = true;
@@ -137,11 +161,26 @@ function receive(view) {
   current = view;
   setStory(view.episode?.id ?? "broadcast");
   setTimer(view.timer);
+  chooseMusic(view);
   // Phones coming and going must not restart a reveal, so only redraw when something visible changed.
   const content = JSON.stringify({ ...view, timer: null, volume: null, musicOff: null });
   if (content !== previousContent) {
     previousContent = content;
     render(view);
+  }
+}
+
+function chooseMusic(view) {
+  // A beat would help people count to ten.
+  const isSilent = view.musicOff || view.timer?.paused || view.phase === "Challenge" && view.challenge.kind === "TenSeconds";
+  const [tune, mood] = !isSilent && TUNES[view.phase] || [];
+  if (view.phase === "Opening" && view.tutorial) {
+    setMusic(tune && "debate", "talk");
+  } else {
+    setMusic(tune ?? null, view.call ? "hush" : mood);
+  }
+  if (view.phase !== "VoteReveal") {
+    setDrone(DARK.includes(view.phase) && !tune);
   }
 }
 
@@ -173,7 +212,10 @@ function render(view) {
       startChallenge();
     }
     staticBurst();
+    endTitles();
+    $("stage").style.setProperty("--intro", `${view.phase === "Opening" && !view.tutorial ? openingTitles(view.players) : 0}s`);
   }
+  document.body.dataset.phase = view.phase;
   document.body.dataset.mood = DARK.includes(view.phase) ? "dark" : TALKING.includes(view.phase) ? "talk" : "live";
   $("stage").classList.toggle("arrive", newPhase);
   if (view.phase === "VoteReveal") {
@@ -185,14 +227,21 @@ function render(view) {
   $("bar").hidden = !PLACES[view.phase];
   $("where").textContent = PLACES[view.phase]?.(view) ?? "";
   // How many have tapped would give away the time in Ten Seconds to Air.
+  const wasReady = $("ready").textContent;
   $("ready").textContent = view.ready?.total && view.phase !== "Roles" && !(view.phase === "Challenge" && view.challenge.kind === "TenSeconds") ? `${view.ready.done} of ${view.ready.total} ready` : "";
+  if (!newPhase && $("ready").textContent !== wasReady) {
+    pop($("ready"));
+  }
   $("tip").hidden = !view.tutorial;
   $("tip").replaceChildren(...(view.tutorial ? [h("b", {}, `Practice ${view.tutorial.step} of ${view.tutorial.total}`), h("span", {}, view.tutorial.tv)] : []));
+  $("call").classList.toggle("incoming", newCall);
   $("call").replaceChildren(...phoneCall(view));
   if (newCall) {
     play("phone");
   }
+  $("guests").classList.toggle("entering", !$("guests").childElementCount);
   $("guests").replaceChildren(...(SHOWS_GUESTS.includes(view.phase) ? view.players.map(p => card(p)) : []));
+  [...$("guests").children].forEach((guest, n) => guest.style.setProperty("--n", n));
   if (!pinWasAskedFor) {
     $("pin").hidden = true;
   }
@@ -208,6 +257,11 @@ function render(view) {
 const STAGES = {
   Roles: view => [
     h("h1", {}, "Who are you, really?"),
+    h("div", { class: "lineup", style: inTime(view.players.length * 0.5) }, view.players.map((p, n) => {
+      const one = card(p);
+      one.style.cssText = `--n: ${n}; --total: ${view.players.length}`;
+      return one;
+    })),
     h("p", { class: "lead" }, "Look at your phone. Show nobody."),
     h("p", { class: "lead quiet" }, `${view.ready.done} of ${view.ready.total} know their secret`)
   ],
@@ -281,6 +335,7 @@ const STAGES = {
   Vote: view => [
     h("h1", {}, view.tiedIds.length ? "It's a tie" : "Cast your vote"),
     view.tiedIds.length > 0 && h("div", { class: "spotlight" }, view.tiedIds.map(id => card(byId(view, id)))),
+    !view.tiedIds.length && closeUp(view.players.filter(p => p.alive)),
     h("p", { class: "lead" }, view.isFinale ? "Somebody wants to keep going. Ghosts, your votes break a tie." : "Who should be banished? Choose on your phone.")
   ],
   Banished: view => {
@@ -314,7 +369,7 @@ const STAGES = {
     return [
       h("h1", {}, victim ? `${victim.name} is dead` : "Everyone survived"),
       h("div", { class: "obituary" }, victim && card(victim), h("p", { class: "lead" }, view.death.text),
-        view.death.lastWords && h("figure", { class: "last-words" }, drawing(view.death.lastWords), h("figcaption", {}, "Last words"))),
+        view.death.lastWords && h("figure", { class: "last-words sketching" }, drawing(view.death.lastWords), h("figcaption", {}, "Last words"))),
       (view.event || view.twistNews) && h("div", { class: "panel late" },
         view.event && [h("h3", {}, view.event.title), h("p", {}, view.event.text), h("p", { class: "quiet" }, view.event.rule)],
         view.twistNews && h("p", { class: "news" }, view.twistNews)),
@@ -332,9 +387,9 @@ const STAGES = {
     return [h("div", { class: "hotseat" },
       card(byId(view, lieTest.playerId)),
       h("div", { class: "questions" },
-        lieTest.questions.map((question, i) => h("div", { class: "panel question" }, h("span", {}, question),
+        lieTest.questions.map((question, i) => h("div", { class: `panel question ${lieTest.answers.length && lieTest.lies === null ? "answered" : ""}`, style: `--n: ${i}` }, h("span", {}, question),
           h("b", {}, lieTest.answers.length ? lieTest.answers[i] ? "Yes" : "No" : "?"))),
-        h("p", { class: `verdict ${lieTest.lies ? "lied" : ""}` }, lieTest.lies === null
+        h("p", { class: `verdict ${lieTest.lies ? "lied" : ""} ${lieTest.lies !== null ? "final" : lieTest.answers.length ? "thinking" : ""}` }, lieTest.lies === null
           ? lieTest.answers.length ? "The machine is thinking" : "Answer out loud"
           : lieSummary(lieTest))))];
   },
@@ -387,19 +442,22 @@ const STAGES = {
       h("h1", {}, reveal.finished ? `${capital(view.words.show)} ${goOn ? "goes on" : "is over"}` : reveal.holding ? "One light left" : "Your choices"),
       h("div", { class: `choices ${reveal.holding ? "holding" : ""}` }, view.players.filter(p => p.alive).map(p => {
         const choice = reveal.choices.find(c => c.playerId === p.id);
-        return card(p, { extra: h("div", { class: `lampbox ${choice ? choice.end ? "end" : "go" : ""}` }, choice ? choice.end ? "End it" : "Keep going" : "?") });
+        return card(p, { extra: h("div", { class: `lampbox ${choice ? choice.end ? "end" : "go" : ""} ${choice && choice === reveal.choices.at(-1) && !reveal.finished ? "latest" : ""}` }, choice ? choice.end ? "End it" : "Keep going" : "?") });
       })),
       reveal.finished && h("p", { class: "lead" }, goOn ? "Somebody isn't sure. One more of you must be banished." : "You've all chosen to end it. I hope you were right.")
     ];
   },
   Credits: view => {
     const winners = view.players.filter(p => p.revealedMurderer === view.ending.murderersWon);
-    const murderers = view.players.filter(p => p.revealedMurderer).map(p => p.name);
+    const caught = view.players.filter(p => p.revealedMurderer);
+    const murderers = caught.map(p => p.name);
     return [
       h("h1", {}, view.ending.murderersWon ? murderers.length > 1 ? "The murderers win" : "The murderer wins" : `The ${view.words.group} win`),
-      h("div", { class: "winners" }, winners.map(p => card(p, { asLiving: true }))),
+      h("div", { class: `winners ${winners.length > 6 ? "many" : ""}` }, winners.map(p => card(p, { asLiving: true }))),
       h("p", { class: "lead" }, view.ending.text),
-      h("p", { class: "teletext late" }, `${murderers.length > 1 ? "The murderers were" : "The murderer was"} ${murderers.join(", ")}`)
+      h("div", { class: "unmasked late" }, !view.ending.murderersWon && caught.map(p => card(p, { asLiving: true })),
+        h("p", { class: "teletext" }, `${murderers.length > 1 ? "The murderers were" : "The murderer was"} ${murderers.join(", ")}`)),
+      !view.ending.murderersWon && confetti()
     ];
   }
 };
@@ -465,7 +523,7 @@ function challengeResult(view) {
   switch (challenge.kind) {
     case "WrongPicture":
     case "CastingCall":
-      return h("div", { class: "gallery" }, view.players.filter(p => challengePicture(view, p)).map(p =>
+      return h("div", { class: "gallery sketching" }, view.players.filter(p => challengePicture(view, p)).map(p =>
         h("figure", {}, challengePicture(view, p), h("figcaption", {}, p.fullName))));
     case "PassTheBomb":
       return [
@@ -567,7 +625,6 @@ function blackout(view) {
 // ---------- Sound and scenery ----------
 
 function playSounds(view, newPhase) {
-  setDrone(DARK.includes(view.phase));
   if (view.phase === "HotSeat" && !newPhase) {
     play(view.lieTest.lies === null ? "tick" : view.lieTest.lies ? "buzzer" : "relief");
     return;
@@ -586,7 +643,7 @@ function playSounds(view, newPhase) {
     case "ChallengeResult": play(view.challenge.won === false ? "sting" : "relief"); break;
     case "Night": play("midnight"); break;
     case "Messages": [0.5, 1, 1.5].forEach(at => play("whisper", at)); break;
-    case "Morning": play(view.death.victimId ? "crash" : "relief"); break;
+    case "Morning": play(view.death.victimId ? "crash" : "relief"); if (view.death.victimId) { play("slam", 1.9); play("glass", 1.9); } break;
     case "Debate": case "Vote": case "Choice": play("bell"); break;
     case "Banished": {
       const banished = byId(view, view.banished.id);

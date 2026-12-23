@@ -91,6 +91,8 @@ public class Player
     public string Id { get; set; } = GameState.NewId();
     public string Token { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "";
+    /// <summary>Made up to fill a seat in a practice. Never in a real game.</summary>
+    public bool IsPretend { get; set; }
     public int PhotoVersion { get; set; }
     public bool RetakeRequested { get; set; }
 

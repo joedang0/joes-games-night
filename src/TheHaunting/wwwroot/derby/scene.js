@@ -233,9 +233,9 @@ function buildWorld(view, camera) {
       }
       case "start": {
         // A slow pass along the line, nose to nose with every rider.
-        const across = -11 + Math.min(1, since / 5) * 22;
-        path.beside(13, across * 0.7 + 4, eye).y += 3.4;
-        path.beside(-3, across * 0.75, target).y += 2.4;
+        const across = -9 + Math.min(1, since / 5) * 18;
+        path.beside(17.5, across * 0.6 + 4, eye).y += 4.6;
+        path.beside(-3, across * 0.75, target).y += 3.4;
         break;
       }
       case "stunt": {

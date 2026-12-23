@@ -136,6 +136,19 @@ export function createGallery() {
     }) })
   };
 
+  const speeds = { place: new THREE.Vector3(), look: new THREE.Vector3() };
+  /** Eases in as well as out, so a long walk down the hall doesn't start with a jolt. */
+  function drift(from, to, speed, delta) {
+    if (isFirst) {
+      from.copy(to);
+      speed.set(0, 0, 0);
+      return;
+    }
+    const pull = 3.4;
+    speed.addScaledVector(from.clone().sub(to), -pull * pull * delta).multiplyScalar(1 / (1 + 2 * pull * delta));
+    from.addScaledVector(speed, delta);
+  }
+
   function resize() {
     const { clientWidth: width, clientHeight: height } = renderer.domElement;
     const wanted = `${width}x${height}x${sharpness}`;
@@ -220,8 +233,8 @@ export function createGallery() {
         wantedLook.set(x + 3.25, shot === "star" ? 3.45 : 2.95, 0);
       }
       const follow = isFirst ? 1 : 1 - Math.exp(-delta * 2.2);
-      camera.position.lerp(wantedPlace, follow);
-      look.lerp(wantedLook, follow);
+      drift(camera.position, wantedPlace, speeds.place, delta);
+      drift(look, wantedLook, speeds.look, delta);
       camera.lookAt(look);
       const lit = shot === "hall" ? look.x : x;
       spot.target.position.lerp(new THREE.Vector3(lit, 2.6, 0), follow);

@@ -217,7 +217,7 @@ function render() {
     }
     if (view.game) {
       const screen = view.game === "derby" ? derbyScreen(view, send, render) : museumScreen(view, { send, redraw: render, pad: drawingPad });
-      app.replaceChildren(...screen.flat().filter(Boolean));
+      app.replaceChildren(...[view.tutorial?.tip && h("p", { class: "tip" }, h("b", {}, "Practice:"), ` ${view.tutorial.tip}`), screen].flat(2).filter(Boolean));
       setTimer(view.timer);
       shownPhotoScreen = null;
       return;
@@ -257,7 +257,7 @@ function joinScreen() {
     }
   };
   return [
-    title("Games Night"),
+    title("Joe's Games Night"),
     h("form", { class: "panel", onsubmit: submit },
       h("label", { for: "join-value" }, usingSeatCode ? "Six-digit seat code from the host" : "Your name", input),
       h("button", { class: "button" }, usingSeatCode ? "Take my seat" : "Join the game")),

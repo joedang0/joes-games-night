@@ -1,4 +1,4 @@
-/** Every effect is made in the browser, so there are no sound files to license or load. */
+/** Effects made in the browser, with recordings from /sounds in their place on the TV once those have loaded. Phones only make their own. */
 let audio = null;
 let master = null;
 let muted = false;
@@ -10,7 +10,12 @@ export function wake() {
     audio = new AudioContext();
     master = audio.createGain();
     master.gain.value = muted ? 0 : volume;
-    master.connect(audio.destination);
+    // Catches the odd moment when music and several effects land together at full volume.
+    const limiter = audio.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.002;
+    master.connect(limiter).connect(audio.destination);
   }
   audio.resume();
 }
@@ -111,6 +116,7 @@ const EFFECTS = {
   warning: () => [0, 0.3, 0.6].forEach(at => tone(740, { at, length: 0.18, volume: 0.1, type: "square" })),
   rewind: () => [900, 1300, 1000, 1500].forEach((f, i) => tone(f, { at: i * 0.11, length: 0.12, volume: 0.09, type: "sawtooth", slideTo: f * 0.5 })),
   creak: () => tone(190, { length: 1.1, volume: 0.1, type: "sawtooth", slideTo: 330 }),
+  glass: () => noise(0.5, 5000, 0.3),
   crackle: () => noise(0.45, 2600, 0.25),
   toll: () => [147, 294, 349].forEach((f, i) => tone(f, { length: 2.6 - i * 0.5, volume: 0.14 / (i + 1) })),
   horn: () => [87, 110].forEach(f => tone(f, { length: 1.3, volume: 0.1, type: "sawtooth" })),
@@ -137,10 +143,44 @@ const EFFECTS = {
   curtain: () => { noise(0.8, 500, 0.9, "lowpass"); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: 0.5 + i * 0.06, length: 0.9, volume: 0.07, type: "triangle" })); }
 };
 
+/** How many recordings there are, so it isn't the same one every time, and how loud. Layered ones play on top of the made-up sound. */
+const RECORDINGS = {
+  crash: { takes: 3, volume: 0.6 }, slam: { takes: 3, volume: 0.6, layered: true }, splat: { takes: 2, volume: 0.6 }, creak: { takes: 3, volume: 0.45 },
+  rocket: { takes: 1, volume: 0.45 }, ufo: { takes: 1, volume: 0.4 }, tick: { takes: 1, volume: 0.35 }, pop: { takes: 2, volume: 0.4 }, gallop: { takes: 6, volume: 0.3 },
+  crackle: { takes: 3, volume: 0.25 }, glass: { takes: 2, volume: 0.5 }, curtain: { takes: 1, volume: 0.5, layered: true }, knock: { takes: 3, volume: 0.55 },
+  fanfare: { takes: 1, volume: 0.45 }, jingle: { takes: 1, volume: 0.45 }, relief: { takes: 1, volume: 0.45 }, wrong: { takes: 1, volume: 0.4 }
+};
+const clips = new Map();
+
+export function loadRecordings() {
+  for (const [name, { takes }] of Object.entries(RECORDINGS)) {
+    for (let take = 1; take <= takes; take++) {
+      // Decoding works before the browser allows sound. If one won't load, the made-up sound plays instead.
+      fetch(`/sounds/${name}${take}.ogg`).then(r => r.arrayBuffer()).then(data => new OfflineAudioContext(1, 1, 48000).decodeAudioData(data))
+        .then(clip => clips.set(name, [...clips.get(name) ?? [], clip])).catch(() => {});
+    }
+  }
+}
+
+function playRecording(name) {
+  const takes = clips.get(name);
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  source.buffer = takes[Math.floor(Math.random() * takes.length)];
+  gain.gain.value = RECORDINGS[name].volume;
+  source.connect(gain).connect(master);
+  source.start();
+}
+
 export function play(name, delaySeconds = 0) {
   setTimeout(() => {
     if (audio?.state === "running") {
-      EFFECTS[name]?.();
+      if (clips.has(name)) {
+        playRecording(name);
+      }
+      if (!clips.has(name) || RECORDINGS[name].layered) {
+        EFFECTS[name]?.();
+      }
     }
   }, delaySeconds * 1000);
 }

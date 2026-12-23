@@ -105,7 +105,7 @@ const FATES = { Murdered: "Murdered", Banished: "Banished", Left: "Left the game
 
 export function card(player, { extra = null, classes = "", asLiving = false } = {}) {
   const dead = !player.alive && !asLiving;
-  return h("div", { class: `card ${dead ? "dead" : ""} ${player.revealedMurderer ? "murderer" : ""} ${classes}`, "data-id": player.id },
+  return h("div", { class: `card ${dead ? `dead ${player.fate?.toLowerCase() ?? ""}` : ""} ${player.revealedMurderer ? "murderer" : ""} ${classes}`, "data-id": player.id },
     h("div", { class: "frame" }, player.photo ? h("img", { src: player.photo, alt: "" }) : illustration(player)),
     player.badge && h("div", { class: "badge" }, player.badge),
     h("div", { class: "name" }, player.fullName),
@@ -122,9 +122,11 @@ export function drawing(strokes) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 1000 1000");
   svg.setAttribute("class", "drawing");
-  for (const stroke of strokes ?? []) {
+  for (const [n, stroke] of (strokes ?? []).entries()) {
     const line = document.createElementNS(SVG, "polyline");
     line.setAttribute("points", stroke.join(" "));
+    line.setAttribute("pathLength", "1");
+    line.style.setProperty("--stroke", n);
     line.setAttribute("fill", "none");
     line.setAttribute("stroke", "#1d2b2c");
     line.setAttribute("stroke-width", "18");

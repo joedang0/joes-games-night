@@ -63,6 +63,7 @@ public class MuseumViews(MuseumEngine engine)
             ["game"] = "museum",
             ["phase"] = State.Phase,
             ["half"] = State.Half,
+            ["tutorial"] = State.IsPractice ? new { Tip = Tip(), StillToCome } : null,
             ["paused"] = engine.IsPaused,
             ["players"] = engine.Players.Select(p => new { p.Id, p.Name, FullName = p.Name, Photo = PhotoOf(p), Alive = true }),
             ["timer"] = engine.HasTimer ? new { Seconds = engine.SecondsLeft, Paused = engine.IsPaused } : null,
@@ -108,12 +109,33 @@ public class MuseumViews(MuseumEngine engine)
         };
     }
 
+    private static readonly string[] StillToCome =
+    [
+        "Everyone goes on show twice, and writes two fakes each time",
+        "Mystery exhibits, where you guess whose answer it is",
+        "Dafter questions, some drawing and double points in the second half",
+        "A statue of each of you, based on the fakes people believed"
+    ];
+
+    private string? Tip() => State.Phase switch
+    {
+        MuseumPhase.Welcome => "Everything you need will appear on your phone. Points don't count in the practice.",
+        MuseumPhase.Writing => "Look at your phone. If it's about you, tell the truth. If it's about someone else, make it up.",
+        MuseumPhase.Perform => $"{engine.Current!.Name} reads out every answer as if it's true. The rest of you, ask awkward questions.",
+        MuseumPhase.Guess => "Pick the answer you think is real on your phone. You can change your mind until the reveal.",
+        MuseumPhase.Reveal when engine.IsRevealed => "You score for spotting the real one, and for each person your fake fools.",
+        MuseumPhase.Reveal => "The faces show who fell for each fake.",
+        _ => null
+    };
+
     private string? NameOf(string playerId) => engine.Players.FirstOrDefault(p => p.Id == playerId)?.Name;
 
     private static string? PhotoOf(Player player) => player.PhotoVersion > 0 ? $"/photo/{player.Id}?v={player.PhotoVersion}" : null;
 
     private string NextLabel() => State.Phase switch
     {
+        MuseumPhase.PracticeOver when engine.Players.Count(p => !p.IsPretend) < MuseumEngine.MinPlayers => "Back to the main menu",
+        MuseumPhase.PracticeOver => "Play the real game",
         MuseumPhase.Welcome => "Start writing",
         MuseumPhase.Writing => "Open the exhibits",
         MuseumPhase.Perform => "Start the guessing",
@@ -130,6 +152,14 @@ public class MuseumViews(MuseumEngine engine)
 
     private List<string> Script() => State.Phase switch
     {
+        MuseumPhase.Welcome when State.IsPractice =>
+        [
+            "This is a quick practice, so nothing counts.",
+            "The year is 2526, you're all in a museum, and somebody has mixed up the labels.",
+            "Each of you will get one question on your phone. A few of you answer about yourselves, and the rest make something up about them."
+        ],
+        MuseumPhase.Writing when State.IsPractice => ["Phones out. If the question is about you, tell the truth.", "If it's about somebody else, invent an answer everyone will believe."],
+        MuseumPhase.PracticeOver => ["That's how it works! The real game has more of everything.", "Any questions before we start?"],
         MuseumPhase.Welcome =>
         [
             "Welcome to the Museum of You. The year is 2526, and every one of you is an exhibit.",
@@ -139,6 +169,11 @@ public class MuseumViews(MuseumEngine engine)
         ],
         MuseumPhase.Writing when State.Half == 1 => ["Phones out. The first one is about you, so tell the truth.", "The other two are about other people. Write something everyone will believe."],
         MuseumPhase.Writing => ["Second half, and everything is worth double.", "These haven't happened yet, so answer how you think you really would. A couple of you will be drawing."],
+        MuseumPhase.Perform when engine.Players.Any(p => p.Id == engine.Current!.PlayerId && p.IsPretend) =>
+        [
+            $"Our next exhibit: {engine.Current!.Name}, who isn't real.",
+            "In a real game they'd read these out as if they're all true, so read them out yourself."
+        ],
         MuseumPhase.Perform =>
         [
             $"Our next exhibit: {engine.Current!.Name}.",
