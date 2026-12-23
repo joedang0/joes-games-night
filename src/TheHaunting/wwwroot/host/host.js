@@ -217,9 +217,9 @@ function menuPanel() {
   const missing = (chosen?.minPlayers ?? 0) - view.players.length;
   return [
     h("div", { class: "panel" }, h("h2", {}, "Pick a game"),
-      h("div", { class: "games" }, view.menu.map(game => h("button", { type: "button", class: `game ${game.id}`, "aria-pressed": String(game.id === view.gameChoice), onclick: () => send("ChooseGame", game.id) },
+      h("div", { class: "games" }, view.menu.map(game => h("button", { type: "button", class: `game ${game.id}`, "aria-pressed": String(game.id === view.gameChoice), onclick: () => send("ChooseGame", game.id === view.gameChoice ? null : game.id) },
         h("b", {}, game.title), h("span", {}, game.tagline), h("small", {}, `${game.minPlayers} or more players`)))),
-      h("div", { class: "row" }, musicButton())),
+      h("div", { class: "row" }, chosen && button("Back to all games", () => send("ChooseGame", null)), musicButton())),
     chosen?.id === "broadcast" && lobbyPanel(),
     chosen && missing > 0 && h("p", {}, `${missing} more player${missing === 1 ? "" : "s"} needed.`),
     button(chosen ? `Start ${chosen.title}` : "Pick a game to start", next, { class: "main", disabled: !chosen || missing > 0 }),
