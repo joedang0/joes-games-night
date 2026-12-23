@@ -8,7 +8,7 @@ Changes: silence trimmed from the ends, volume evened out, and converted to a sm
 
 "Quirky Dog"                        main menu
 "The Curtain Rises"                 The Last Broadcast: opening titles
-"Sneaky Snitch"                     The Last Broadcast: menu
+"Spy Glass"                         The Last Broadcast: menu
 "Marty Gots a Plan"                 The Last Broadcast: daytime
 "Stay the Course"                   The Last Broadcast: night
 "Happy Happy Game Show"             The Last Broadcast: adverts, credits and awards
@@ -23,8 +23,8 @@ Changes: silence trimmed from the ends, volume evened out, and converted to a sm
 "Surf Shimmy"                       The Derby: the water park
 "Local Forecast - Elevator"         The Derby: the supermarket
 "Funkorama"                         The Derby: inside a giant
-"Investigations"                    The Museum of You: menu
-"Hidden Agenda"                     The Museum of You
+"Moonlight Hall"                    The Museum of You: menu
+"Brittle Rille"                     The Museum of You
 
 SOUND EFFECTS
 
