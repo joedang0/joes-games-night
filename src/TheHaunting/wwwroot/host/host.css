@@ -34,3 +34,7 @@ dialog .code { font-size: 2.6rem; letter-spacing: .2em; text-align: center; colo
 #offline { top: .5rem; background: var(--red); color: #fff; }
 #toast { bottom: 1rem; background: var(--cream); color: var(--off-air); font-weight: 700; }
 @media (max-width: 760px) { .board { grid-template-columns: minmax(0, 1fr); } .script { font-size: 1.25rem; } }
+dialog input { width: 100%; min-height: 2.8rem; margin-top: .4rem; accent-color: var(--mustard); }
+dialog input[type="text"] { padding: 0 .8rem; border-radius: .5rem; border: 2px solid var(--faded); background: var(--off-air); color: inherit; font-size: 1.2rem; }
+.written { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.written p { margin: .4rem 0; overflow-wrap: anywhere; }

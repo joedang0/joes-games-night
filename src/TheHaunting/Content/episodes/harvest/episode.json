@@ -1,0 +1,281 @@
+{
+  "id": "harvest",
+  "title": "The Harvest Supper",
+  "tagline": "Little Dreading welcomes careful visitors. It keeps the others.",
+  "words": {
+    "caller": "Agnes",
+    "voice": "the village",
+    "group": "villagers",
+    "member": "villager",
+    "show": "the festival",
+    "finale": "the Last Supper",
+    "guard": "the Gamekeeper",
+    "watcher": "the Curtain Twitcher",
+    "room": "cottage",
+    "advert": "the market stall",
+    "advertIntro": "The market stall is open, and there's one item left on it.",
+    "advertTitle": "The market stall",
+    "camera": "BADGER CAM 1",
+    "ghostPlace": "the churchyard",
+    "ghostTitle": "Over to the churchyard",
+    "messagesTitle": "Messages from the churchyard",
+    "nightTitle": "Lock your doors"
+  },
+  "speech": {
+    "pitch": 1.5,
+    "rate": 0.85
+  },
+  "twist": {
+    "id": "crown",
+    "title": "The Harvest Crown",
+    "rule": "Each day, somebody wears the Harvest Crown, and their vote counts twice."
+  },
+  "cast": [
+    {
+      "id": "vicar",
+      "title": "Vicar",
+      "description": "Has read most of the Bible. Skipped to the end."
+    },
+    {
+      "id": "farmer",
+      "title": "Farmer",
+      "description": "Outstanding in one field. Banned from another."
+    },
+    {
+      "id": "butcher",
+      "title": "Butcher",
+      "description": "Very friendly. Always asks what you weigh."
+    },
+    {
+      "id": "baker",
+      "title": "Baker",
+      "description": "Up at four every morning. Never says why."
+    },
+    {
+      "id": "constable",
+      "title": "Constable",
+      "description": "The whole police force, and the suspect in two cases."
+    },
+    {
+      "id": "beekeeper",
+      "title": "Beekeeper",
+      "description": "The bees have asked for a new one."
+    },
+    {
+      "id": "squire",
+      "title": "Squire",
+      "description": "Owns the village. Lost it at cards. Won it back."
+    },
+    {
+      "id": "postie",
+      "title": "Postie",
+      "description": "Knows everybody's business. Steams it open."
+    },
+    {
+      "id": "poacher",
+      "title": "Poacher",
+      "description": "Those are not somebody else's pheasants."
+    },
+    {
+      "id": "publican",
+      "title": "Publican",
+      "description": "Has barred everyone at least once, including the vicar."
+    },
+    {
+      "id": "verger",
+      "title": "Verger",
+      "description": "Nobody knows what a verger does. Nor does this one."
+    },
+    {
+      "id": "blacksmith",
+      "title": "Blacksmith",
+      "description": "There are no horses. There have never been any horses."
+    }
+  ],
+  "openings": [
+    [
+      "Welcome to Little Dreading, the prettiest village you'll never find on a map.",
+      "Fifty years ago tonight, Agnes Thorne was crowned at the Harvest Supper. She was thanked, applauded and put inside a very large wicker turnip.",
+      "The crops have been marvellous ever since. This year they've failed, and Agnes says she knows why. She's still owed a few guests.",
+      "Somebody at this table has agreed to help her. Do have some pie."
+    ],
+    [
+      "The road is flooded, the last bus has gone, and the church bell is ringing by itself. It must be the Harvest Supper.",
+      "You all live here now. You signed the visitors' book, and nobody read the small print.",
+      "Old Agnes Thorne has been dead for fifty years, but she never misses a festival. She has promised a splendid harvest to anyone who'll do a little killing.",
+      "Find the murderers and send them down the lane, before you end up in the marrow patch."
+    ],
+    [
+      "Everybody in Little Dreading is smiling. They've been smiling since Tuesday.",
+      "The scarecrows have been moved closer to the houses, and nobody will say who moved them.",
+      "It's what Agnes would have wanted. She was the Harvest Queen, right up until the bonfire, and she'd like some company.",
+      "One of your neighbours has already said yes to her. Pass the chutney."
+    ]
+  ],
+  "nights": [
+    "The lanterns go out along the lane, one by one. The last one goes out twice.",
+    "Everybody home, please. If a scarecrow knocks, you're not in.",
+    "The pub shuts early. The publican has nailed the door closed, from the outside.",
+    "A mist comes up from the turnip field. It's holding hands with itself.",
+    "Bolt your door and close the curtains. The village band is practising, and all of them are dead.",
+    "The owls have stopped. The owls know something."
+  ],
+  "ghosts": [
+    "Let's hear from the churchyard, where it's standing room only.",
+    "The headstones have some new writing on them. The spelling is dreadful.",
+    "The bell ringers would like a word. They've been underneath the bells since 1911.",
+    "Somebody is tapping on the vestry window. It's on the first floor."
+  ],
+  "deaths": [
+    "{full} was found in the giant pumpkin. It had won first prize, and nobody wanted to cut it open.",
+    "{full} was run over by the tombola. {name} never won anything.",
+    "{full} went into the maze and came out as several smaller people.",
+    "{full} was hit by a cheese on Cheese Rolling Hill. It was travelling faster than the ambulance.",
+    "{full} was measured for a new scarecrow. It's an excellent likeness.",
+    "{full} drank the homemade cider. It has also dissolved the table.",
+    "{full} was smothered in chutney. The judges gave it nine out of ten.",
+    "{full} was trampled by morris dancers, who couldn't hear the screaming over the bells.",
+    "{full} was pecked by geese. The geese have hired a solicitor.",
+    "{full} fell down the wishing well. We found three pounds and a shopping trolley under them.",
+    "{full} lost the tug of war. The other team was a tractor.",
+    "{full} was baked in a pie by mistake. Lunch was lovely. We're all very sorry.",
+    "{full} went to complain about the church organ. It has a new low note now.",
+    "{full} was thrown in for the coconut shy. Three goes for a pound.",
+    "{full} was found in the marrow patch, planted head first and watered.",
+    "{full} was swept away by the duck race. The ducks look pleased.",
+    "{full} asked what was in the sausages. {name} is in the sausages.",
+    "{full} was tidied up by the Best Kept Village committee. There's a small plaque.",
+    "{full} was carried off by crows. It took them a while, and they had to stop for a rest.",
+    "{full} was knitted into the village blanket. You can just make out the elbows."
+  ],
+  "survivals": [
+    "Everyone has come down to breakfast. The undertaker has eaten a whole trifle out of spite.",
+    "Nobody died in the night. The parish council has asked what went wrong.",
+    "There are footprints round every cottage this morning, and nobody missing. The footprints are very small.",
+    "All present and correct. The turnips look disappointed.",
+    "A quiet night in Little Dreading. That hasn't happened since the vicar was moved."
+  ],
+  "banishedInnocent": [
+    "{full} is walked to the edge of the village with a packed lunch. {name} had done nothing wrong. It was a very nice lunch.",
+    "{full} waves from the back of the hay cart. Somebody here is waving a little too happily.",
+    "{full} is driven out with pitchforks. It's tradition. It's also a mistake.",
+    "The gate shuts behind {full}. You'll feel dreadful about this once you've finished your pie."
+  ],
+  "banishedMurderer": [
+    "{full} stops smiling for the first time in years, and the milk stops curdling.",
+    "{full} hisses at the vicar and is chased up the lane by geese.",
+    "Every crow on the church roof leaves with {full}. Good riddance.",
+    "{full} drops a sickle, a sack and the act. In that order."
+  ],
+  "banishedFinale": [
+    "{full} walks off into the corn. The corn closes. Were you right? You'll find out at the end.",
+    "{full} leaves by the churchyard gate. Nobody will tell you what you've just done.",
+    "{full} goes without a word. The scarecrows turn to watch."
+  ],
+  "finales": [
+    [
+      "The table is laid and the bonfire is lit. This is the Last Supper.",
+      "At sunrise the festival ends for good, the road opens, and whoever is still at this table goes home with you."
+    ],
+    [
+      "There's only one candle left burning in Little Dreading, and you're all sitting round it.",
+      "Look at the people passing you the gravy. They've made it this far. Ask yourself how."
+    ]
+  ],
+  "events": [
+    {
+      "id": "rain",
+      "title": "Rain Coming",
+      "text": "There's a storm on the way, and the washing is out.",
+      "effect": "shortDebate",
+      "rule": "Today's debate lasts two minutes."
+    },
+    {
+      "id": "sermon",
+      "title": "A Long Sermon",
+      "text": "The vicar has started talking, and it would be rude to leave.",
+      "effect": "longDebate",
+      "rule": "Today's debate lasts seven minutes."
+    },
+    {
+      "id": "collection",
+      "title": "The Collection Plate",
+      "text": "Today we'll be voting on folded paper, in the collection plate, like Christians.",
+      "effect": "secretBallot",
+      "rule": "Today's votes will be revealed without saying who cast them."
+    },
+    {
+      "id": "hymn",
+      "title": "A Note in the Hymn Book",
+      "text": "Somebody has left a letter between the pages of hymn 666.",
+      "effect": "letter",
+      "rule": "One living player has secretly learned that somebody is innocent."
+    },
+    {
+      "id": "bumper",
+      "title": "Bumper Crop",
+      "text": "The turnips have doubled in size overnight. They're also humming.",
+      "effect": "doubleClue",
+      "rule": "Win the next challenge and you'll earn two clues."
+    },
+    {
+      "id": "bells",
+      "title": "Honest Bells",
+      "text": "The church bells have been blessed, and the village can't tell a fib until they're un-blessed.",
+      "effect": "honestStation",
+      "rule": "The village's own message tonight will be true. The ghosts can say what they like."
+    },
+    {
+      "id": "lucky",
+      "title": "Lucky Horseshoe",
+      "text": "A horseshoe has fallen on {name}, which is the lucky way round.",
+      "effect": "immunity",
+      "rule": "{name} can't be voted for today."
+    },
+    {
+      "id": "vow",
+      "title": "A Vow of Silence",
+      "text": "{name} has joined an order of monks by accident.",
+      "effect": "silence",
+      "rule": "{name} can't speak during today's debate. Miming is encouraged."
+    }
+  ],
+  "calls": {
+    "tip": [
+      "Hello, dear, it's Agnes. I'm in the phone box. Here's something true, and it's yours to share or keep: {clue}",
+      "I shouldn't gossip, but I'm dead, so who's going to stop me? This is true: {clue}",
+      "You've got a kind face, so I'll tell you a fact: {clue}"
+    ],
+    "bluff": [
+      "I've no news, dear. I just like to hear it ring. They all saw you answer, though, so you'd better make something up.",
+      "Is that the butcher? No? Never mind. Everyone's staring at you now, so tell them whatever you like.",
+      "Gasp. Now look at somebody. Lovely. I've nothing to tell you, so do invent something."
+    ],
+    "bribe": [
+      "Vote for {name} today, dear, and I'll see that nobody can murder you tonight.",
+      "I can keep you out of the marrow patch until morning. All it costs is your vote today, against {name}."
+    ],
+    "threat": [
+      "{name} is a good customer of mine. Vote for them today, and tonight I'll tell everyone not to trust you.",
+      "Keep your vote away from {name} today. Cross me, and tonight's message from the village will be about you."
+    ]
+  },
+  "endings": {
+    "contestantsEasy": [
+      "The sun comes up, the road is clear, and the turnips are only turnips. {murderers} did Agnes's dirty work, and you put a stop to it early. Take some jam. Don't open it.",
+      "The bonfire goes out by itself. You saw through {murderers} before the pudding, which is a village record. Agnes sends her regards, and a marrow."
+    ],
+    "contestants": [
+      "It's over. The killing was the work of {murderers}, and half the village is now in the other half's compost. You've won. Do help with the washing up.",
+      "The bells stop. You sent {murderers} down the lane, and the survivors walk to the bus stop past a great many fresh flowerbeds."
+    ],
+    "murderersFlawless": [
+      "You all hold hands and sing. One of you is singing louder than the rest. It was {murderers} the whole way through, and the harvest is going to be magnificent.",
+      "You ended the festival and invited a murderer to say grace. {murderers} fooled the entire village. Same time next year?"
+    ],
+    "murderers": [
+      "You caught one bad apple, and forgot to check the barrel. It was {murderers} all along, and there's a new face on every scarecrow.",
+      "So close. You'd pulled up part of it, but not the root. It was {murderers}, and Agnes is having seconds."
+    ]
+  }
+}

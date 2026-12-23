@@ -36,7 +36,7 @@ public class SimulationTests(ITestOutputHelper output)
         var used = new List<string>();
         for (var game = 0; game < 3; game++)
         {
-            var engine = Bots.NewEngine(10, game, history);
+            var engine = Bots.NewEngine(10, game, history, "broadcast");
             new Bots(engine, new Random(game)).PlayToEnd();
             used.AddRange(engine.State.Used);
         }
@@ -47,13 +47,44 @@ public class SimulationTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>A twist should change how a story feels, not who usually wins it.</summary>
+    [Theory]
+    [InlineData("broadcast")]
+    [InlineData("harvest")]
+    [InlineData("voyage")]
+    [InlineData("retreat")]
+    public void Every_story_is_fair(string story)
+    {
+        var wins = Enumerable.Range(0, 800).Count(seed =>
+        {
+            var engine = Bots.NewEngine(7 + seed % 4, seed, story: story);
+            new Bots(engine, new Random(seed)).PlayToEnd();
+            return engine.State.Winner == Role.Contestant;
+        });
+        output.WriteLine($"{story}: contestants win {wins / 800.0:P0}");
+        Assert.InRange(wins / 800.0, 0.3, 0.7);
+    }
+
+    [Fact]
+    public void Four_games_in_a_row_tell_four_stories()
+    {
+        var history = new GameHistory();
+        var stories = Enumerable.Range(0, 4).Select(seed =>
+        {
+            var engine = Bots.NewEngine(8, seed, history);
+            new Bots(engine, new Random(seed)).PlayToEnd();
+            return engine.State.EpisodeId;
+        });
+        Assert.Equal(4, stories.Distinct().Count());
+    }
+
     [Fact]
     public void Every_script_placeholder_is_filled()
     {
         var history = new GameHistory();
         for (var seed = 0; seed < 200; seed++)
         {
-            var engine = Bots.NewEngine(7 + seed % 4, seed, history);
+            var engine = Bots.NewEngine(7 + seed % 4, seed, history, Bots.Content.Episodes[seed / 4 % 4].Id);
             var bots = new Bots(engine, new Random(seed));
             while (engine.State.Phase != Phase.Awards)
             {
@@ -61,6 +92,7 @@ public class SimulationTests(ITestOutputHelper output)
                 engine.Next();
                 Assert.All(engine.State.Script, line => Assert.DoesNotContain("{", line));
                 Assert.DoesNotContain("{", engine.State.Call?.Text ?? "");
+                Assert.All(engine.State.Players.SelectMany(p => p.Notes), note => Assert.DoesNotContain("{", note.Text));
             }
         }
     }
@@ -70,7 +102,7 @@ public class SimulationTests(ITestOutputHelper output)
     {
         foreach (var phase in Enum.GetValues<Phase>().Except([Phase.Lobby, Phase.Credits, Phase.Awards, Phase.TutorialEnd]))
         {
-            var engine = Bots.NewEngine(9, 5);
+            var engine = Bots.NewEngine(9, 5, story: phase is Phase.Sharing or Phase.SharingResult ? "retreat" : null);
             var bots = new Bots(engine, new Random(5));
             bots.PlayUntil(() => engine.State.Phase == phase || engine.State.Phase == Phase.Credits);
             bots.Act();
@@ -92,6 +124,9 @@ public class SimulationTests(ITestOutputHelper output)
             Assert.True(episode.Cast.Count >= GameEngine.MaxPlayers);
             Assert.True(episode.Deaths.Distinct().Count() >= 20);
             Assert.True(episode.Events.Count >= 8);
+            Assert.Equal(Bots.Content.Episodes[0].Words.Keys.Order(), episode.Words.Keys.Order());
+            Assert.Equal(Bots.Content.Episodes[0].Events.Select(e => e.Effect).Order(), episode.Events.Select(e => e.Effect).Order());
+            Assert.True(episode.Twist == null || GameEngine.Twists.Contains(episode.Twist.Id));
             Assert.All(Enum.GetNames<CallKind>(), kind => Assert.NotEmpty(episode.Calls[kind.ToLowerInvariant()]));
             Assert.All(new[] { "contestantsEasy", "contestants", "murderersFlawless", "murderers" }, e => Assert.NotEmpty(episode.Endings[e]));
         });

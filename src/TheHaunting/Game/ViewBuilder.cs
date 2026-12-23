@@ -21,8 +21,9 @@ public class ViewBuilder(GameEngine engine)
         var view = Public();
         view["you"] = You(player);
         view["prompt"] = Prompt(player);
+        view["speech"] = State.EpisodeId == null ? null : engine.Episode.Speech;
         view["fuse"] = engine.BombIsLive && player is { Alive: true, Role: Role.Murderer } ? Timer() : null;
-        view["tip"] = player.Alive ? engine.TutorialStep?.Phone : engine.TutorialStep?.Ghost ?? engine.TutorialStep?.Phone;
+        view["tip"] = engine.TutorialStep is { } step ? engine.Say(player.Alive ? step.Phone : step.Ghost ?? step.Phone) : null;
         return view;
     }
 
@@ -34,13 +35,13 @@ public class ViewBuilder(GameEngine engine)
         view["timer"] = State.Challenge?.BombIsFinished == true && State.Phase == Phase.Challenge ? null : Timer();
         view["nextLabel"] = NextLabel();
         view["canGoBack"] = canGoBack;
-        view["episodes"] = engine.Content.Episodes.Select(e => new { e.Id, e.Title });
+        view["episodes"] = engine.Content.Episodes.Select(e => new { e.Id, e.Title, e.Tagline, Twist = e.Twist?.Rule });
         view["minTutorialPlayers"] = GameEngine.MinTutorialPlayers;
         view["episodeChoice"] = State.EpisodeChoice;
         view["allPlayers"] = State.Players.Select(p => new
         {
             p.Id,
-            RoleName = State.Phase == Phase.Lobby ? null : GameEngine.RoleName(p.Role),
+            RoleName = State.Phase == Phase.Lobby ? null : engine.RoleName(p.Role),
             Connected = connectedIds.Contains(p.Id),
             Waiting = IsExpectedToAct(p) && !HasActed(p),
             HasPhoto = p.PhotoVersion > 0,
@@ -48,6 +49,7 @@ public class ViewBuilder(GameEngine engine)
         });
         view["canRingPhone"] = engine.CanRingPhone;
         view["canUseLieDetector"] = engine.CanUseLieDetector;
+        view["shares"] = State.Phase is Phase.Sharing or Phase.SharingResult ? State.Shares.Select(s => new { s.Id, s.Text }) : null;
         view["callSecret"] = State.Phase == Phase.Debate && State.Call?.Round == State.Round
             ? new { Name = engine.Find(State.Call.PlayerId)?.Name, State.Call.Kind, State.Call.Text }
             : null;
@@ -55,7 +57,7 @@ public class ViewBuilder(GameEngine engine)
         {
             c.Round,
             c.Text,
-            Source = c.AuthorId == null ? "the studio" : engine.Find(c.AuthorId)?.Name,
+            Source = c.AuthorId == null ? engine.Say("{voice}") : engine.Find(c.AuthorId)?.Name,
             c.Honest
         });
         return view;
@@ -73,7 +75,11 @@ public class ViewBuilder(GameEngine engine)
             ["minPlayers"] = GameEngine.MinPlayers,
             ["maxPlayers"] = GameEngine.MaxPlayers,
             ["tutorial"] = TutorialView(),
-            ["episode"] = State.EpisodeId != null ? new { engine.Episode.Title, engine.Episode.Tagline, engine.Episode.DeadHost } : null,
+            ["episode"] = State.EpisodeId != null ? new { engine.Episode.Title, engine.Episode.Tagline, engine.Episode.Id } : null,
+            ["words"] = State.EpisodeId != null ? engine.Episode.Words : null,
+            ["twist"] = engine.Twist == null ? null : new { engine.Twist.Title, engine.Twist.Rule },
+            ["twistNews"] = State.TwistNews,
+            ["sharing"] = SharingView(),
             // Only the murderers and the host may know when the bomb goes off.
             ["timer"] = State is { Phase: Phase.Challenge, Challenge.Kind: ChallengeKind.PassTheBomb } ? null : Timer(),
             ["players"] = State.Players.Select(Card),
@@ -122,10 +128,22 @@ public class ViewBuilder(GameEngine engine)
         {
             Step = tutorial.Steps.IndexOf(step) + 1,
             Total = tutorial.Steps.Count,
-            step.Tv,
-            StillToCome = State.Phase == Phase.TutorialEnd ? tutorial.StillToCome : []
+            Tv = engine.Say(step.Tv),
+            StillToCome = State.Phase == Phase.TutorialEnd ? tutorial.StillToCome.Select(engine.Say) : []
         };
     }
+
+    /// <summary>Nothing is shown until everyone has finished writing, and then only one author is ever named.</summary>
+    private object? SharingView() => State.Phase switch
+    {
+        Phase.Sharing => new { Prompt = State.SharingPrompt },
+        Phase.SharingResult => new
+        {
+            Prompt = State.SharingPrompt,
+            Shares = State.Shares.Select(s => new { s.Text, AuthorId = s.Id == State.NamedShareId ? s.PlayerId : null })
+        },
+        _ => null
+    };
 
     private object Card(Player player) => new
     {
@@ -134,9 +152,10 @@ public class ViewBuilder(GameEngine engine)
         FullName = engine.FullName(player),
         engine.CharacterOf(player)?.Description,
         Photo = player.PhotoVersion > 0 ? $"/photo/{player.Id}?v={player.PhotoVersion}" : null,
+        Badge = engine.BadgeOf(player),
         player.Alive,
         player.Fate,
-        RevealedRole = player.RoleIsPublic ? GameEngine.RoleName(player.Role) : null,
+        RevealedRole = player.RoleIsPublic ? engine.RoleName(player.Role) : null,
         RevealedMurderer = player.RoleIsPublic && player.Role == Role.Murderer
     };
 
@@ -215,7 +234,7 @@ public class ViewBuilder(GameEngine engine)
 
     private bool IsExpectedToAct(Player player) => State.Phase switch
     {
-        Phase.Roles or Phase.Night or Phase.Choice => player.Alive,
+        Phase.Roles or Phase.Night or Phase.Choice or Phase.Sharing => player.Alive,
         Phase.Vote => engine.CanVote(player),
         Phase.Challenge => Challenges.IsExpected(State.Challenge!, player),
         Phase.Ghosts => player.Fate != Fate.Left,
@@ -227,6 +246,7 @@ public class ViewBuilder(GameEngine engine)
     private bool HasActed(Player player) => State.Phase switch
     {
         Phase.Roles => player.Ready,
+        Phase.Sharing => State.Shares.Any(s => s.PlayerId == player.Id),
         Phase.Night => player.Night != null,
         Phase.Choice => player.WantsToEnd != null,
         Phase.Vote => player.VoteId != null,
@@ -252,7 +272,7 @@ public class ViewBuilder(GameEngine engine)
             player.Id,
             player.Ready,
             player.RetakeRequested,
-            RoleName = knowsRole ? GameEngine.RoleName(player.Role) : null,
+            RoleName = knowsRole ? engine.RoleName(player.Role) : null,
             RoleHelp = knowsRole ? RoleHelp(player.Role) : null,
             IsMurderer = isMurderer,
             Accomplices = isMurderer
@@ -276,6 +296,9 @@ public class ViewBuilder(GameEngine engine)
                     Answered = Challenges.HasAnswered(challenge, player),
                     Chosen = challenge.Answers.GetValueOrDefault(player.Id)
                 };
+            case Phase.Sharing when player.Alive:
+                var share = State.Shares.FirstOrDefault(s => s.PlayerId == player.Id);
+                return new { Question = State.SharingPrompt, Answered = share != null, Chosen = new { share?.Text } };
             case Phase.Night when player.Alive:
                 return new
                 {
@@ -283,7 +306,7 @@ public class ViewBuilder(GameEngine engine)
                     {
                         Role.Murderer => "Who dies tonight?",
                         Role.Guard => "Who will you protect?",
-                        Role.Watcher => "Whose door will you film?",
+                        Role.Watcher => "Whose door will you watch?",
                         _ => "Who do you suspect most?"
                     },
                     Options = engine.NightTargets(player).Select(p => p.Id),
@@ -318,15 +341,15 @@ public class ViewBuilder(GameEngine engine)
         }
     }
 
-    private static string RoleHelp(Role role) => role switch
+    private string RoleHelp(Role role) => engine.Say(role switch
     {
-        Role.Murderer => "Each night, choose who dies, or spare everyone to confuse them. Wreck the challenges without being noticed. You win if any murderer is still here when the show ends.",
+        Role.Murderer => "Each night, choose who dies, or spare everyone to confuse them. Wreck the challenges without being noticed. You win if any murderer is still here when {show} ends.",
         Role.Guard => "Each night, protect one person from being killed. You can't pick the same person two nights running.",
-        Role.Watcher => "Each night, film one dressing room door and learn whether that person left. The murderers do when they kill, and so does the Security Guard. One innocent person always pops out for snacks.",
-        _ => "No special powers, just your wits. Find the murderers and vote them off before the show ends."
-    };
+        Role.Watcher => "Each night, watch one {room} door and learn whether that person left. The murderers do when they kill, and so does {guard}. One innocent person always pops out for snacks.",
+        _ => "No special powers, just your wits. Find the murderers and vote them out before {show} ends."
+    });
 
-    private string NextLabel() => State.Phase switch
+    private string NextLabel() => engine.Say(State.Phase switch
     {
         Phase.Lobby => "Go live",
         Phase.Opening when State.IsTutorial => "Give out the roles",
@@ -335,6 +358,8 @@ public class ViewBuilder(GameEngine engine)
         Phase.Morning when State.IsTutorial => "Finish the practice",
         Phase.Roles => "Tell the story",
         Phase.Opening => "Start the challenge",
+        Phase.Sharing => "Read them out",
+        Phase.SharingResult => State.NamedShareId == null && State.Shares.Count > 0 ? "Name one of them" : "Start the challenge",
         Phase.Challenge when Challenges.NeedsStart(State.Challenge!) =>
             State.Challenge!.Kind == ChallengeKind.PassTheBomb ? "Light the fuse" : "Start the clock",
         Phase.Challenge when State.Challenge!.BombIsFinished => "Show who passed it",
@@ -346,8 +371,8 @@ public class ViewBuilder(GameEngine engine)
             : State.RevealCount < State.RevealOrder.Count ? "Reveal the deciding vote" : "Announce the result",
         Phase.Banished => engine.ShowMustEnd ? "Roll the credits"
             : State.IsFinale ? "Keep talking"
-            : engine.FinaleIsDue ? "Begin the Final Transmission"
-            : engine.AdvertIsDue ? "Go to a commercial break" : "Nightfall",
+            : engine.FinaleIsDue ? "Begin {finale}"
+            : engine.AdvertIsDue ? "Go to {advert}" : "Nightfall",
         Phase.HotSeat => State.LieTest!.Answers.Count > 0 && !State.LieTest.Revealed ? "Count the lies" : "Back to the debate",
         Phase.Advert => "Vote on the advert",
         Phase.AdvertVote => "Show the winner",
@@ -356,13 +381,13 @@ public class ViewBuilder(GameEngine engine)
         Phase.Ghosts => "Show the messages",
         Phase.Messages => "Morning comes",
         Phase.Morning or Phase.Footage => engine.ShowMustEnd ? "Roll the credits"
-            : engine.FinaleIsDue ? "Begin the Final Transmission"
-            : State.Phase == Phase.Morning && engine.LastNightsFootage != null ? "Play the camera footage" : "Start the challenge",
+            : engine.FinaleIsDue ? "Begin {finale}"
+            : State.Phase == Phase.Morning && engine.LastNightsFootage != null ? "Play the camera footage" : "Start the day",
         Phase.Credits => "Hand out the awards",
         Phase.Choice => "Lock the choices",
         Phase.ChoiceReveal => State.RevealCount < State.HoldAt ? "Skip ahead"
             : State.RevealCount < State.Choices.Count ? "Reveal the last choice"
             : State.Choices.All(c => c.End) ? "Reveal the truth" : "Vote again",
         _ => "Back to the lobby"
-    };
+    });
 }

@@ -8,7 +8,10 @@ public class Episode
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
     public string Tagline { get; set; } = "";
-    public string DeadHost { get; set; } = "";
+    /// <summary>What this story calls things. "{guard}" in any line becomes the word for guard, and "{Guard}" starts with a capital.</summary>
+    public Dictionary<string, string> Words { get; set; } = [];
+    public Speech Speech { get; set; } = new();
+    public Twist? Twist { get; set; }
     public List<Character> Cast { get; set; } = [];
     public List<List<string>> Openings { get; set; } = [];
     public List<string> Nights { get; set; } = [];
@@ -20,9 +23,26 @@ public class Episode
     public List<string> BanishedFinale { get; set; } = [];
     public List<List<string>> Finales { get; set; } = [];
     public List<GameEvent> Events { get; set; } = [];
-    /// <summary>What Monty says on the phone, by kind of call: tip, bluff, bribe or threat.</summary>
+    /// <summary>What the caller says on the phone, by kind of call: tip, bluff, bribe or threat.</summary>
     public Dictionary<string, List<string>> Calls { get; set; } = [];
     public Dictionary<string, List<string>> Endings { get; set; } = [];
+}
+
+/// <summary>How the caller sounds. 1 is an ordinary voice, and lower is deeper or slower.</summary>
+public class Speech
+{
+    public double Pitch { get; set; } = 1;
+    public double Rate { get; set; } = 1;
+}
+
+/// <summary>The extra rule that makes this story play differently.</summary>
+public class Twist
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Rule { get; set; } = "";
+    /// <summary>What the Sharing Circle asks everyone to write.</summary>
+    public List<string> Prompts { get; set; } = [];
 }
 
 /// <summary>A title added to the player's own name, such as "Captain" for Captain Joe.</summary>

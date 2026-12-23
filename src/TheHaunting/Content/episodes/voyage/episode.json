@@ -1,0 +1,281 @@
+{
+  "id": "voyage",
+  "title": "The Maiden Voyage",
+  "tagline": "The SS Regret. Unsinkable, so far.",
+  "words": {
+    "caller": "Captain Crabbe",
+    "voice": "the ship",
+    "group": "passengers",
+    "member": "passenger",
+    "show": "the voyage",
+    "finale": "the Last Lifeboat",
+    "guard": "the Bosun",
+    "watcher": "the Lookout",
+    "room": "cabin",
+    "advert": "the on-board cabaret",
+    "advertIntro": "It's cabaret time, and the ship's shop has something it needs to get rid of.",
+    "advertTitle": "Cabaret night",
+    "camera": "DECK C",
+    "ghostPlace": "below the waves",
+    "ghostTitle": "Over the side",
+    "messagesTitle": "Messages in bottles",
+    "nightTitle": "Lights out below deck"
+  },
+  "speech": {
+    "pitch": 0.3,
+    "rate": 0.85
+  },
+  "twist": {
+    "id": "cabins",
+    "title": "Cabin Mates",
+    "rule": "Everyone shares a cabin. If your cabin mate is murdered, you secretly find something they left behind."
+  },
+  "cast": [
+    {
+      "id": "admiral",
+      "title": "Admiral",
+      "description": "Commanded a pedalo with distinction."
+    },
+    {
+      "id": "stowaway",
+      "title": "Stowaway",
+      "description": "Has complained about the food twice."
+    },
+    {
+      "id": "smuggler",
+      "title": "Smuggler",
+      "description": "Nothing to declare. Clinking slightly."
+    },
+    {
+      "id": "crooner",
+      "title": "Crooner",
+      "description": "Knows one song. Knows it very loudly."
+    },
+    {
+      "id": "purser",
+      "title": "Purser",
+      "description": "Counts the money. Never gets the same number."
+    },
+    {
+      "id": "navigator",
+      "title": "Navigator",
+      "description": "Says we're in Portugal. We are not in Portugal."
+    },
+    {
+      "id": "surgeon",
+      "title": "Surgeon",
+      "description": "Trained by post. Some of it got lost."
+    },
+    {
+      "id": "gambler",
+      "title": "Gambler",
+      "description": "Bet the lifeboats. Lost the lifeboats."
+    },
+    {
+      "id": "diver",
+      "title": "Diver",
+      "description": "Has seen what's down there. Drinks now."
+    },
+    {
+      "id": "novelist",
+      "title": "Novelist",
+      "description": "Taking notes. Changing the names, but not by much."
+    },
+    {
+      "id": "ambassador",
+      "title": "Ambassador",
+      "description": "Of a country that has asked for them back."
+    },
+    {
+      "id": "steward",
+      "title": "Steward",
+      "description": "Has seen the inside of every suitcase."
+    }
+  ],
+  "openings": [
+    [
+      "Welcome aboard the SS Regret, the most luxurious ship ever to miss its destination.",
+      "We set sail six weeks ago, for a trip that takes four days. Captain Crabbe said he knew a short cut. He then went down with the ship. The ship didn't go down.",
+      "He's been in a terrible mood ever since. He says a captain needs a crew, and he's recruiting the old-fashioned way.",
+      "Somebody on board has already signed up. The buffet closes at nine."
+    ],
+    [
+      "Good evening, passengers. You may have noticed that the band has stopped playing, and that there never was a band.",
+      "The radio is dead. The captain is dead. The shrimp are thinking about it.",
+      "Captain Crabbe would like some of you to join him, permanently, and he has offered a lovely cabin with a window to anyone who'll help.",
+      "Find the murderers and put them off the ship, before they put you over the side."
+    ],
+    [
+      "This is your late captain speaking.",
+      "That's what we heard over the loudspeaker this morning, and the loudspeaker isn't plugged in.",
+      "Captain Crabbe was last seen shaking his fist at an iceberg. The iceberg won. Now he wants company, and one of you has agreed to arrange it.",
+      "Please note the emergency exits. They're all sea."
+    ]
+  ],
+  "nights": [
+    "The engines stop. The footsteps don't.",
+    "Please return to your cabins. If you hear knocking, check which side of the hull it's on.",
+    "The fog comes in through the keyholes and has a look round.",
+    "Lights out. Somebody is still dancing in the ballroom, and they're leaving wet footprints.",
+    "The ship turns round by itself in the dark. It does that. Good night.",
+    "The night bell rings thirteen times. We only have the one bell, and it's in the shop."
+  ],
+  "ghosts": [
+    "There's a tapping on the hull. It's coming from outside, and it would like to speak to you.",
+    "Something has floated up beside the ship. It's the previous passengers, and they have feedback.",
+    "The lifebelts are whispering. Let's hear them out.",
+    "We've had some post. It's damp, and so are the people who sent it."
+  ],
+  "deaths": [
+    "{full} was found in the chocolate fountain. It's been turned off. It's still very popular.",
+    "{full} went to complain about the size of the pool, and discovered the sea.",
+    "{full} was flattened by the grand piano. It played a lovely chord.",
+    "{full} was folded into a deckchair. It took four stewards to get {name} out, and they've lost a leg. The deckchair's.",
+    "{full} was served at the captain's table. The captain sent {name} back.",
+    "{full} was shot out of the ship's horn at breakfast. We all assumed it was the usual noise.",
+    "{full} won at shuffleboard, and then kept sliding.",
+    "{full} was turned into an ice sculpture for the gala dinner. It's a swan. It's a very surprised swan.",
+    "{full} was wound up with the anchor. The anchor is fine.",
+    "{full} pressed the button marked \"Do not press\". It had been marked for a reason.",
+    "{full} tried the all-you-can-eat lobster. The lobsters had the same idea.",
+    "{full} was posted out of a porthole. It was not a large porthole.",
+    "{full} was mangled in the ship's laundry, and has come out two sizes smaller.",
+    "{full} took part in the lifeboat drill. The lifeboat was painted on.",
+    "{full} was carried off by a single enormous seagull. It came back for the chips.",
+    "{full} was knocked out by a flying champagne cork, then by the bottle, then by the waiter.",
+    "{full} was sucked into the vacuum toilet. We did put up a sign.",
+    "{full} was stung by a jellyfish. The jellyfish was in the minibar, and {name} will be charged for it.",
+    "{full} was tangled in the bunting and raised to full mast. We've all saluted.",
+    "{full} asked if the ship was sinking. {name} was only standing in a very deep puddle, for a very long time."
+  ],
+  "survivals": [
+    "Everybody is alive, and seasick. It's the seasickness that's making the noise.",
+    "No one went overboard last night. The sharks have left a bad review.",
+    "All cabins checked, and all passengers breathing. We've checked them twice, because it seemed unlikely.",
+    "Something climbed up the anchor chain in the night, had a look at you all, and climbed back down again.",
+    "A full set of passengers at breakfast. There isn't enough bacon. We hadn't planned for this."
+  ],
+  "banishedInnocent": [
+    "{full} is lowered over the side in a rubber dinghy. {name} was innocent, and the dinghy has a slow puncture.",
+    "{full} is put ashore on a passing rock. There's a seal on it already. Somebody here is trying not to smile.",
+    "{full} walks the plank, bravely, and with good posture. It was the wrong person.",
+    "{full} rows away into the fog, shouting something about being sorry. You'll be the sorry ones."
+  ],
+  "banishedMurderer": [
+    "{full} goes over the side with a snarl, and the sea spits them out again. Good riddance.",
+    "The fog lifts as soon as {full} leaves. That does seem like a clue.",
+    "{full} drops the act, a dagger and three stolen watches, and dives.",
+    "{full} salutes somebody none of you can see, and steps off the end of the ship."
+  ],
+  "banishedFinale": [
+    "{full} drifts off into the dark. Were you right? You'll find out when we reach land.",
+    "The rope is cut and {full} is gone. Nobody will tell you what you've just done.",
+    "{full} leaves without a word. The ship tilts very slightly. That could mean anything."
+  ],
+  "finales": [
+    [
+      "The ship is going down at last, and there's one lifeboat that isn't painted on. This is the Last Lifeboat.",
+      "When it reaches the shore, the voyage is over. Whoever is sitting beside you will be stepping onto the beach with you."
+    ],
+    [
+      "There's a light on the horizon. It's either land or something with a very big lamp on its head.",
+      "Look at the people holding the oars. They've made it this far. Ask yourself how."
+    ]
+  ],
+  "events": [
+    {
+      "id": "tide",
+      "title": "High Tide",
+      "text": "The carpet has started to float, so we'll be brief.",
+      "effect": "shortDebate",
+      "rule": "Today's debate lasts two minutes."
+    },
+    {
+      "id": "becalmed",
+      "title": "Becalmed",
+      "text": "There's no wind, there's no engine, and the quiz machine is broken.",
+      "effect": "longDebate",
+      "rule": "Today's debate lasts seven minutes."
+    },
+    {
+      "id": "masks",
+      "title": "The Masked Ball",
+      "text": "Everyone's in fancy dress this afternoon, and we can't tell who's who.",
+      "effect": "secretBallot",
+      "rule": "Today's votes will be revealed without saying who cast them."
+    },
+    {
+      "id": "pigeon",
+      "title": "Pigeon Post",
+      "text": "A pigeon has landed on the rail with a letter. It's asked for a tip.",
+      "effect": "letter",
+      "rule": "One living player has secretly learned that somebody is innocent."
+    },
+    {
+      "id": "treasure",
+      "title": "Buried Treasure",
+      "text": "There's a map on the back of the breakfast menu.",
+      "effect": "doubleClue",
+      "rule": "Win the next challenge and you'll earn two clues."
+    },
+    {
+      "id": "log",
+      "title": "The Ship's Log",
+      "text": "The log has been checked by the insurance people, and the ship has been told to stop lying in it.",
+      "effect": "honestStation",
+      "rule": "The ship's own message tonight will be true. The ghosts can say what they like."
+    },
+    {
+      "id": "upgrade",
+      "title": "Free Upgrade",
+      "text": "{name} has been moved to first class, where nobody is ever blamed for anything.",
+      "effect": "immunity",
+      "rule": "{name} can't be voted for today."
+    },
+    {
+      "id": "seasick",
+      "title": "Seasick",
+      "text": "{name} would rather not open their mouth just now.",
+      "effect": "silence",
+      "rule": "{name} can't speak during today's debate. Miming is encouraged."
+    }
+  ],
+  "calls": {
+    "tip": [
+      "Captain here. I'm ringing from the sea bed, so I'll be quick. This is true, and it's yours to share or keep: {clue}",
+      "Ahoy. I've had a lot of time to watch you all, and here's a fact: {clue}",
+      "You salute nicely, so here's a reward. Every word is true: {clue}"
+    ],
+    "bluff": [
+      "I've nothing to report. A captain gets lonely. They all saw you answer, though, so you'd better make something up.",
+      "Is that the engine room? No? Well, everybody's looking at you now, so tell them whatever you like.",
+      "Look at the horizon, and go pale. Perfect. I've no news at all, so do invent some."
+    ],
+    "bribe": [
+      "Vote for {name} today, and nobody will be able to murder you tonight. Captain's honour.",
+      "I can keep you dry until morning. All it costs is your vote today, against {name}."
+    ],
+    "threat": [
+      "{name} is a fine member of my crew. Vote for them today, and tonight I'll tell everyone not to trust you.",
+      "Keep your vote away from {name} today. Cross me, and tonight's message from the ship will be about you."
+    ]
+  },
+  "endings": {
+    "contestantsEasy": [
+      "Land! Actual land! {murderers} did the captain's dirty work, and you put a stop to it before we ran out of ice. Mind the gap. It's quite a big gap.",
+      "The fog clears, and we've been fifty yards from the harbour the whole time. You saw through {murderers} straight away, which is more than the captain did with the iceberg."
+    ],
+    "contestants": [
+      "You reach the shore, damp and rather fewer. The killing was the work of {murderers}, and it's finished. Your luggage is in Portugal.",
+      "The SS Regret slides under with a burp. You put {murderers} off the ship in time, and there's plenty of room in the lifeboat now. Try not to think about why."
+    ],
+    "murderersFlawless": [
+      "You all step onto the beach together, murderers and all. It was {murderers} the whole way through. They'd like to thank you for rowing.",
+      "You ended the voyage and let a murderer steer. {murderers} fooled every one of you, and the captain has never been prouder."
+    ],
+    "murderers": [
+      "You threw one overboard, and thought that was that. It was {murderers} all along, and they've already booked your next cruise.",
+      "So close. You'd plugged one hole, and there was another. It was {murderers}, and the lifeboat is suddenly very quiet."
+    ]
+  }
+}

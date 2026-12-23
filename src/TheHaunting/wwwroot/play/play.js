@@ -1,7 +1,9 @@
-import { h, byId, card, connect, createTimer, clock } from "/shared/common.js";
+import { h, byId, card, capital, connect, createTimer, clock } from "/shared/common.js";
 import { wake, play } from "/tv/sound.js";
+import { canSpeak, allowSpeech, speakAs, hush } from "./speech.js";
 
 const app = document.getElementById("app");
+
 const TOKEN = "haunting-token";
 const PHOTO_SIZE = 600;
 
@@ -69,6 +71,7 @@ function receive(newView) {
 function show(newView) {
   const previousPhase = view?.phase;
   const wasRinging = isRinging();
+  const wasTalking = Boolean(view?.prompt?.answered);
   const hadBomb = Boolean(view?.prompt?.hasBomb);
   view = newView;
   const key = `${view.gameId}:${view.phase}:${view.round}:${view.tiedIds?.length}`;
@@ -86,11 +89,18 @@ function show(newView) {
   // Redrawing the page in the middle of a pen stroke or while typing the code would interrupt it.
   const busy = previousPhase === "Challenge" && view.phase === "Challenge" && !draft.sent
     && (["WrongPicture", "CastingCall"].includes(view.challenge.kind) || view.prompt?.isOperator)
+    || previousPhase === "Sharing" && view.phase === "Sharing" && !draft.sent
     || previousPhase === "Ghosts" && view.phase === "Ghosts" && view.prompt?.lastWords && !draft.sent;
   if (content !== previousContent && !busy) {
     previousContent = content;
     render();
   }
+  if (view.phase !== "Debate" || !view.prompt) {
+    hush();
+  } else if (wasRinging && view.prompt.answered && !wasTalking) {
+    speak(view.prompt.text);
+  }
+  document.body.dataset.story = view.episode?.id ?? "broadcast";
   if (isRinging() && !wasRinging) {
     scrollTo(0, 0);
   }
@@ -125,6 +135,10 @@ async function send(method, ...args) {
     toast("That didn't get through. Try again in a moment.");
     return false;
   }
+}
+
+function speak(text) {
+  speakAs(text, view.speech);
 }
 
 function toast(message) {
@@ -187,14 +201,14 @@ function joinScreen() {
       localStorage.setItem(TOKEN, result.token);
       await hub.invoke("PlayerHello", result.token);
     } catch {
-      toast("The studio isn't answering. Check you're on the right Wi-Fi.");
+      toast("The game isn't answering. Check you're on the right Wi-Fi.");
     }
   };
   return [
     h("h1", {}, "The Last Broadcast"),
     h("form", { class: "panel", onsubmit: submit },
       h("label", { for: "join-value" }, usingSeatCode ? "Six-digit seat code from the host" : "Your name", input),
-      h("button", { class: "button" }, usingSeatCode ? "Take my seat" : "Join the show")),
+      h("button", { class: "button" }, usingSeatCode ? "Take my seat" : "Join the game")),
     button(usingSeatCode ? "I'm new here" : "I was already playing on another phone", () => {
       usingSeatCode = !usingSeatCode;
       joinName = "";
@@ -290,6 +304,7 @@ function gameScreen(me) {
     h("div", { class: "me" }, card(me),
       h("div", {}, h("h1", {}, me.fullName), me.description && h("div", { class: "quiet" }, me.description))),
     h("h2", {}, heading(me), " ", h("span", { id: "timer", class: "quiet" })),
+    view.phase === "Opening" && view.twist && h("div", { class: "panel" }, h("h2", {}, view.twist.title), h("p", {}, view.twist.rule)),
     view.tutorial && h("p", { class: "tip" }, h("b", {}, "Practice:"), ` ${view.tip}`),
     actionPanel(),
     playing && secretPanel(),
@@ -307,7 +322,7 @@ function heading(me) {
     return wasMurderer === view.ending.murderersWon ? "You won" : "You lost";
   }
   if (!me.alive && !view.prompt && view.phase !== "TutorialEnd") {
-    return me.fate === "Left" ? "You've left the show" : "You're a ghost. Say nothing, and look mournful.";
+    return me.fate === "Left" ? "You've left the game" : "You're a ghost. Say nothing, and look mournful.";
   }
   return {
     Lobby: "You're in. Watch the TV for the others.",
@@ -315,15 +330,17 @@ function heading(me) {
     TutorialEnd: "You're ready",
     Opening: "Listen to your host",
     Challenge: view.challenge?.title,
-    Debate: view.isFinale ? "The Final Transmission" : view.prompt ? isRinging() ? "Your phone is ringing" : "Monty's on the line" : "The debate",
+    Sharing: view.twist?.title,
+    SharingResult: view.twist?.title,
+    Debate: view.isFinale ? capital(view.words.finale) : view.prompt ? isRinging() ? "Your phone is ringing" : `${view.words.caller} is on the line` : "The debate",
     HotSeat: view.prompt ? "You're in the hot seat" : "Watch the hot seat",
-    Advert: view.advert?.playerIds.includes(me.id) ? "You're on. Sell it!" : "A word from our sponsors",
+    Advert: view.advert?.playerIds.includes(me.id) ? "You're on. Sell it!" : "Watch the performance",
     AdvertVote: view.prompt ? "Who sold it better?" : "They're judging you",
     Footage: "Watch the TV",
     Night: "Night",
     Ghosts: me.alive ? "Your last words" : "Send a message to the living",
     Vote: me.alive ? "The vote" : "If it's a tie, the ghosts decide",
-    Choice: "End the show, or keep going?"
+    Choice: `End ${view.words?.show}, or keep going?`
   }[view.phase] ?? "Watch the TV";
 }
 
@@ -342,6 +359,22 @@ function actionPanel() {
 }
 
 const PANELS = {
+  Sharing: prompt => {
+    const text = h("textarea", { id: "share", maxlength: 120, rows: 4, "aria-label": "Your answer" });
+    text.value = draft.text ?? "";
+    text.addEventListener("input", () => { draft.text = text.value; });
+    return [
+      h("p", { class: "private message" }, prompt.question),
+      draft.sent
+        ? [h("p", {}, "It's in. Look innocent."), button("Change it", () => change({ sent: false }), { plain: true })]
+        : [text, h("p", { class: "quiet" }, "Nobody sees your name, unless yours is the one that gets named."),
+          button("Send it in", async () => {
+            if (await send("SubmitShare", text.value)) {
+              change({ sent: true });
+            }
+          })]
+    ];
+  },
   Challenge: prompt => CHALLENGES[view.challenge.kind](prompt),
   Vote: prompt => [
     h("h2", {}, "Who should go?"),
@@ -358,11 +391,18 @@ const PANELS = {
     submitButton("SubmitNight", () => ({ targetId: draft.targetId }), draft.targetId !== undefined)
   ],
   Debate: prompt => prompt.answered
-    ? [h("p", {}, "Monty says:"), h("p", { class: "private message" }, prompt.text),
+    ? [h("p", {}, `${view.words.caller} says:`), h("p", { class: "private message" }, prompt.text),
+      canSpeak && button("Hear it again", () => speak(prompt.text), { plain: true }),
       h("p", { class: "quiet" }, "You can tell the others the truth, a lie or nothing at all. It's saved in your secret notes."),
-      button("Hang up", () => send("HangUp"))]
-    : [h("p", {}, "Take your phone somewhere private, then answer. Everyone has seen that you've got a call."),
-      button("Answer", () => send("AnswerCall"))],
+      button("Hang up", () => {
+        hush();
+        return send("HangUp");
+      })]
+    : [h("p", {}, canSpeak ? `Turn your volume down low and go somewhere private, then answer. ${view.words.caller} will talk out loud.` : "Take your phone somewhere private, then answer."),
+      button("Answer", () => {
+        allowSpeech();
+        return send("AnswerCall");
+      })],
   HotSeat: prompt => {
     const said = draft.said ?? [];
     return [
@@ -389,9 +429,9 @@ const PANELS = {
     submitButton("SubmitMessage", () => ({ targetId: draft.targetId, trust: draft.trust }), Boolean(draft.targetId) && draft.trust !== undefined)
   ],
   Choice: () => [
-    h("p", {}, "The show only ends if everyone chooses to end it. If a murderer is still here, they win."),
+    h("p", {}, "It only ends if everyone chooses to end it. If a murderer is still here, they win."),
     h("div", { class: "pair" },
-      h("button", { type: "button", class: "button end", "aria-pressed": String(draft.end === true), onclick: () => change({ end: true }) }, "End the show"),
+      h("button", { type: "button", class: "button end", "aria-pressed": String(draft.end === true), onclick: () => change({ end: true }) }, `End ${view.words.show}`),
       h("button", { type: "button", class: "button go", "aria-pressed": String(draft.end === false), onclick: () => change({ end: false }) }, "Keep going")),
     submitButton("SubmitChoice", () => draft.end, typeof draft.end === "boolean")
   ]

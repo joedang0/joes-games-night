@@ -10,13 +10,14 @@ public class Bots(GameEngine engine, Random random)
 
     private GameState State => engine.State;
 
-    public static GameEngine NewEngine(int players, int seed, GameHistory? history = null)
+    public static GameEngine NewEngine(int players, int seed, GameHistory? history = null, string? story = null)
     {
         var engine = new GameEngine(Content, history ?? new GameHistory(), new Random(seed));
         for (var i = 0; i < players; i++)
         {
             Assert.Null(engine.Join("Player" + i).Error);
         }
+        engine.State.EpisodeChoice = story;
         return engine;
     }
 
@@ -41,6 +42,12 @@ public class Bots(GameEngine engine, Random random)
         switch (State.Phase)
         {
             case Phase.Challenge: PlayChallenge(); break;
+            case Phase.Sharing:
+                foreach (var player in engine.Living)
+                {
+                    Assert.Null(engine.SubmitShare(player, "Written by " + player.Name));
+                }
+                break;
             case Phase.Vote:
                 foreach (var voter in State.Players.Where(engine.CanVote))
                 {

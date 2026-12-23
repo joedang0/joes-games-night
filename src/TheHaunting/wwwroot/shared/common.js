@@ -19,6 +19,8 @@ export function h(tag, attributes = {}, ...children) {
   return element;
 }
 
+export const capital = text => text[0].toUpperCase() + text.slice(1);
+
 export const byId = (view, id) => view.players.find(p => p.id === id);
 
 /** Keeps a connection alive for ever, saying hello again each time it comes back. */
@@ -99,12 +101,13 @@ function illustration(player) {
   return holder.firstElementChild;
 }
 
-const FATES = { Murdered: "Murdered", Banished: "Banished", Left: "Left the show" };
+const FATES = { Murdered: "Murdered", Banished: "Banished", Left: "Left the game" };
 
 export function card(player, { extra = null, classes = "", asLiving = false } = {}) {
   const dead = !player.alive && !asLiving;
   return h("div", { class: `card ${dead ? "dead" : ""} ${player.revealedMurderer ? "murderer" : ""} ${classes}`, "data-id": player.id },
     h("div", { class: "frame" }, player.photo ? h("img", { src: player.photo, alt: "" }) : illustration(player)),
+    player.badge && h("div", { class: "badge" }, player.badge),
     h("div", { class: "name" }, player.fullName),
     dead && h("div", { class: "fate" }, player.revealedRole ? `${FATES[player.fate]}: ${player.revealedRole}` : FATES[player.fate]),
     extra);

@@ -28,12 +28,13 @@ public class GameService : BackgroundService
     private readonly ViewBuilder views;
     private readonly string dataFolder;
     private readonly string photoFolder;
-    private readonly HostAccess access;
+    private HostAccess access;
     private readonly Dictionary<string, Connection> connections = [];
     private readonly Dictionary<string, string> seatCodes = [];
     private List<string> undo;
     private bool awaitingResume;
     private bool hostHasConnected;
+    private int volume = 70;
     private int wrongPins;
     private DateTime pinLockedUntil;
 
@@ -108,6 +109,7 @@ public class GameService : BackgroundService
             if (pin == access.Pin)
             {
                 wrongPins = 0;
+                HandOverHosting();
                 return (access.Token, null);
             }
             wrongPins++;
@@ -118,6 +120,28 @@ public class GameService : BackgroundService
             }
             return (null, "That's not the PIN. Press H on the TV screen to see it.");
         }
+    }
+
+    /// <summary>Only one tablet is in charge at a time, and each PIN works once, so nobody can use one they saw on the TV.</summary>
+    private void HandOverHosting()
+    {
+        access = new HostAccess(RandomNumberGenerator.GetInt32(1000, 10000).ToString(), Guid.NewGuid().ToString("N"));
+        Save("host.json", access);
+        foreach (var old in connections.Where(c => c.Value.Screen == Screen.Host).Select(c => c.Key).ToList())
+        {
+            connections.Remove(old);
+            _ = hub.Clients.Client(old).SendAsync("seatLost");
+        }
+    }
+
+    public string? SetVolume(int percent)
+    {
+        lock (gate)
+        {
+            volume = Math.Clamp(percent, 0, 100);
+        }
+        Broadcast();
+        return null;
     }
 
     public bool IsHostToken(string token) => token == access.Token;
@@ -433,6 +457,7 @@ public class GameService : BackgroundService
             case Screen.Host:
                 var hostView = views.ForHost(connectedIds, undo.Count > 0);
                 hostView["awaitingResume"] = awaitingResume;
+                hostView["volume"] = volume;
                 return hostView;
             case Screen.Player:
                 var player = engine.Find(connection.PlayerId);
@@ -440,6 +465,7 @@ public class GameService : BackgroundService
             default:
                 var tvView = views.Tv();
                 tvView["joinUrl"] = JoinUrl;
+                tvView["volume"] = volume;
                 tvView["hostPin"] = connection.OnThisMachine && !hostHasConnected ? access.Pin : null;
                 return tvView;
         }

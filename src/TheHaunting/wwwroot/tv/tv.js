@@ -1,27 +1,31 @@
-import { h, byId, card, drawing, connect, createTimer, clock } from "/shared/common.js";
+import { h, byId, card, capital, drawing, connect, createTimer, clock } from "/shared/common.js";
 import { picture } from "./pictures.js";
+import { drawScene } from "./scenes.js";
 import { createVoteShow } from "./vote.js";
-import { wake, play, setDrone, toggleMute } from "./sound.js";
+import { wake, play, setDrone, toggleMute, setVolume } from "./sound.js";
 
 const $ = id => document.getElementById(id);
 const MEMORISE_SECONDS = 15;
 const DARK_SECONDS = 3;
-const TALKING = ["Challenge", "ChallengeResult", "Debate", "Morning", "Vote", "Choice"];
+const TALKING = ["Sharing", "SharingResult", "Challenge", "ChallengeResult", "Debate", "Morning", "Vote", "Choice"];
 const DARK = ["Footage", "HotSeat", "Night", "Ghosts", "Messages", "VoteReveal", "ChoiceReveal", "Banished", "FinaleIntro"];
+const SCENE_SOUNDS = { broadcast: "crackle", harvest: "toll", voyage: "horn", retreat: "gong" };
 const PLACES = {
+  Sharing: v => v.twist.title,
+  SharingResult: v => v.twist.title,
   Challenge: v => v.challenge.title,
   ChallengeResult: v => v.challenge.title,
-  Debate: v => v.isFinale ? "The Final Transmission" : `Day ${v.round}: the debate`,
+  Debate: v => v.isFinale ? capital(v.words.finale) : `Day ${v.round}: the debate`,
   Vote: v => v.tiedIds.length ? "The revote" : v.isFinale ? "The final vote" : `Day ${v.round}: the vote`,
   VoteReveal: () => voteShow.progress(),
   HotSeat: () => "The lie detector",
   Footage: v => `Night ${v.round - 1}, caught on camera`,
   Night: v => `Night ${v.round - 1}`,
-  Ghosts: () => "The studio audience",
-  Messages: () => "The studio audience",
+  Ghosts: v => capital(v.words.ghostPlace),
+  Messages: v => capital(v.words.ghostPlace),
   Morning: v => `Morning ${v.round}`,
-  Choice: () => "The Final Transmission",
-  ChoiceReveal: () => "The Final Transmission"
+  Choice: v => capital(v.words.finale),
+  ChoiceReveal: v => capital(v.words.finale)
 };
 const SHOWS_GUESTS = ["Opening", "Night", "Ghosts", "Messages"];
 
@@ -34,7 +38,7 @@ let lastTick = null;
 
 const voteShow = createVoteShow({ stage: $("stage"), onProgress: () => { $("where").textContent = voteShow.progress(); } });
 
-drawStudio();
+setStory("broadcast");
 wake();
 document.addEventListener("click", wake);
 document.addEventListener("keydown", async event => {
@@ -93,15 +97,19 @@ const hub = connect({
 });
 
 function receive(view) {
+  if (view.volume !== undefined) {
+    setVolume(view.volume);
+  }
   if (view.phase === "Resume") {
     current = null;
     previousContent = "";
     $("bar").hidden = true;
     $("guests").replaceChildren();
-    $("stage").replaceChildren(h("h1", {}, "Please stand by"), h("p", { class: "lead" }, "The show was interrupted. The host can carry on or start afresh from the tablet."));
+    $("stage").replaceChildren(h("h1", {}, "Please stand by"), h("p", { class: "lead" }, "The game was interrupted. The host can carry on or start afresh from the tablet."));
     return;
   }
   current = view;
+  setStory(view.episode?.id ?? "broadcast");
   setTimer(view.timer);
   // Phones coming and going must not restart a reveal, so only redraw when something visible changed.
   const content = JSON.stringify({ ...view, timer: null });
@@ -170,7 +178,7 @@ const STAGES = {
         h("div", { class: "people" }, view.players.length
           ? view.players.map(p => card(p))
           : h("p", { class: "empty" }, "We're on air, and there's nobody on the set.")),
-        h("p", { class: "count" }, `${view.players.length} of ${view.maxPlayers} contestants` +
+        h("p", { class: "count" }, `${view.players.length} of ${view.maxPlayers} players` +
           (view.players.length < view.minPlayers ? `, ${view.minPlayers - view.players.length} more needed` : ""))))
   ],
   Roles: view => [
@@ -182,10 +190,27 @@ const STAGES = {
     h("h1", {}, "Practice round"),
     h("p", { class: "lead" }, "One quick day and night, to show you how it works. Nothing counts.")
   ] : [
+    view.episode.id !== "broadcast" && h("p", { class: "lead quiet" }, "The Last Broadcast presents"),
     h("h1", {}, view.episode.title),
     h("p", { class: "lead" }, view.episode.tagline),
+    view.twist && h("div", { class: "panel twist" }, h("h3", {}, view.twist.title), h("p", {}, view.twist.rule)),
     h("p", { class: "teletext late" }, "Somebody here is a murderer.")
   ],
+  Sharing: view => [
+    h("h1", {}, view.twist.title),
+    h("p", { class: "lead" }, view.sharing.prompt),
+    h("p", { class: "teletext" }, "It's anonymous, but one of you will be named.")
+  ],
+  SharingResult: view => {
+    const { shares, prompt } = view.sharing;
+    return [
+      h("p", { class: "lead" }, prompt),
+      h("div", { class: `shares ${shares.length > 6 ? "many" : ""} ${shares.some(s => s.authorId) ? "named" : ""}` }, shares.map(share => {
+        const author = share.authorId && byId(view, share.authorId);
+        return h("div", { class: `share panel ${author ? "outed" : ""}` }, author && card(author), h("p", {}, share.text));
+      }))
+    ];
+  },
   Challenge: view => {
     const { challenge } = view;
     if (challenge.kind === "Blackout") {
@@ -221,16 +246,17 @@ const STAGES = {
     clueList(view)
   ] : [h("div", { class: "split" },
     h("div", { class: "evidence" }, clueList(view),
-      (view.event || view.challenge?.recap || view.call?.finished || view.lieDetectorReady) && h("div", { class: "panel" }, h("h3", {}, "Today"), h("ul", {},
+      (view.event || view.twistNews || view.challenge?.recap || view.call?.finished || view.lieDetectorReady) && h("div", { class: "panel" }, h("h3", {}, "Today"), h("ul", {},
         view.event && h("li", {}, view.event.rule),
+        view.twistNews && h("li", {}, view.twistNews),
         view.challenge?.recap && h("li", {}, view.challenge.recap),
-        view.call?.finished && h("li", {}, `Monty phoned ${byId(view, view.call.playerId).name}.`),
-        view.lieDetectorReady && h("li", {}, "The lie detector is ready. It works once tonight.")))),
+        view.call?.finished && h("li", {}, `${view.words.caller} phoned ${byId(view, view.call.playerId).name}.`),
+        view.lieDetectorReady && h("li", {}, "The lie detector is ready. It works once.")))),
     h("div", { class: "people" }, view.players.map(p => withPicture(card(p), challengePicture(view, p)))))],
   Vote: view => [
     h("h1", {}, view.tiedIds.length ? "It's a tie" : "Cast your vote"),
     view.tiedIds.length > 0 && h("div", { class: "spotlight" }, view.tiedIds.map(id => card(byId(view, id)))),
-    h("p", { class: "lead" }, view.isFinale ? "Somebody wants to keep going. Ghosts, your votes break a tie." : "Who should leave the show? Choose on your phone.")
+    h("p", { class: "lead" }, view.isFinale ? "Somebody wants to keep going. Ghosts, your votes break a tie." : "Who should be banished? Choose on your phone.")
   ],
   Banished: view => {
     const player = byId(view, view.banished.id);
@@ -241,22 +267,22 @@ const STAGES = {
       h("h1", {}, `${player.name} is banished`),
       view.banished.tieBreak && h("p", { class: "lead" }, view.banished.tieBreak),
       h("div", { class: "spotlight" }, card({ ...player, revealedRole: null, revealedMurderer: false }, { asLiving: true, classes: "going-dark" })),
-      h("p", { class: "lead late" }, player.revealedRole ? `${player.name} was...` : "Murderer or innocent? You'll find out when the show ends."),
+      h("p", { class: "lead late" }, player.revealedRole ? `${player.name} was...` : "Murderer or innocent? You'll find out when it's all over."),
       player.revealedRole && h("p", { class: `teletext verdict-line later ${player.revealedMurderer ? "proven" : ""}` }, player.revealedRole)
     ];
   },
-  Night: () => [
-    h("h1", {}, "We'll be right back"),
+  Night: view => [
+    h("h1", {}, view.words.nightTitle),
     h("p", { class: "lead" }, "If you still have a pulse, use your phone.")
   ],
-  Ghosts: () => [
-    h("h1", {}, "Over to our audience"),
+  Ghosts: view => [
+    h("h1", {}, view.words.ghostTitle),
     h("p", { class: "lead" }, "The dead are writing in. The living are drawing their last words.")
   ],
   Messages: view => [
-    h("h1", {}, "Messages from the static"),
+    h("h1", {}, view.words.messagesTitle),
     h("div", { class: "messages" }, view.clues.filter(c => !c.proven && c.round === view.round).map(c => h("p", { class: "teletext lie" }, c.text))),
-    h("p", { class: "lead later" }, "One came from the studio itself. Any of them could be a lie.")
+    h("p", { class: "lead later" }, `One came from ${view.words.voice}. Any of them could be a lie.`)
   ],
   Morning: view => {
     const victim = byId(view, view.death.victimId);
@@ -264,15 +290,17 @@ const STAGES = {
       h("h1", {}, victim ? `${victim.name} is dead` : "Everyone survived"),
       h("div", { class: "obituary" }, victim && card(victim), h("p", { class: "lead" }, view.death.text),
         view.death.lastWords && h("figure", { class: "last-words" }, drawing(view.death.lastWords), h("figcaption", {}, "Last words"))),
-      view.event && h("div", { class: "panel late" }, h("h3", {}, view.event.title), h("p", {}, view.event.text), h("p", { class: "quiet" }, view.event.rule)),
-      view.gossip && h("p", { class: "later" }, `The audience is whispering about ${view.gossip}.`)
+      (view.event || view.twistNews) && h("div", { class: "panel late" },
+        view.event && [h("h3", {}, view.event.title), h("p", {}, view.event.text), h("p", { class: "quiet" }, view.event.rule)],
+        view.twistNews && h("p", { class: "news" }, view.twistNews)),
+      view.gossip && h("p", { class: "later" }, `People are whispering about ${view.gossip}.`)
     ];
   },
   Footage: view => [
     h("div", { class: "cctv" },
-      h("div", { class: "camera" }, h("span", {}, "CAM 2  CORRIDOR"), h("span", {}, "03:07:41")),
+      h("div", { class: "camera" }, h("span", {}, view.words.camera), h("span", {}, "03:07:41")),
       h("div", { class: "corridor" }, view.footage.at(-1).playerIds.map(id => suspect(byId(view, id))))),
-    h("p", { class: "lead late" }, `${view.footage.at(-1).playerIds.map(id => byId(view, id).name).join(" and ")} left their dressing rooms. At least one of them only wanted a snack.`)
+    h("p", { class: "lead late" }, `${view.footage.at(-1).playerIds.map(id => byId(view, id).name).join(" and ")} left their ${view.words.room}s. At least one of them only wanted a snack.`)
   ],
   HotSeat: view => {
     const { lieTest } = view;
@@ -286,8 +314,8 @@ const STAGES = {
           : lieSummary(lieTest))))];
   },
   Advert: view => [
-    h("h1", {}, "We'll be right back"),
-    h("p", { class: "teletext proven" }, `Tonight's sponsor: ${view.advert.product}`),
+    h("h1", {}, view.words.advertTitle),
+    h("p", { class: "teletext proven" }, `On sale today: ${view.advert.product}`),
     h("div", { class: "spotlight" }, view.advert.playerIds.map(id => card(byId(view, id)))),
     h("p", { class: "lead" }, "Thirty seconds to sell it. Nobody can murder the better performer tonight.")
   ],
@@ -302,7 +330,7 @@ const STAGES = {
       h("h1", {}, `${winner.name} is a star`),
       h("div", { class: "spotlight" }, card(winner)),
       h("p", { class: "teletext proven" }, `Nobody can murder ${winner.name} tonight.`)
-    ] : [h("h1", {}, "The advert was cancelled")];
+    ] : [h("h1", {}, "The sale was cancelled")];
   },
   Awards: view => [
     h("h1", {}, "Tonight's awards"),
@@ -314,16 +342,16 @@ const STAGES = {
     return [
       h("h1", {}, "You're ready"),
       murderer && h("p", { class: "teletext proven" }, `The practice murderer was ${murderer.name}.`),
-      h("div", { class: "panel still-to-come" }, h("h3", {}, "Also in the real show"), h("ul", {}, view.tutorial.stillToCome.map(line => h("li", {}, line))))
+      h("div", { class: "panel still-to-come" }, h("h3", {}, "Also in the real game"), h("ul", {}, view.tutorial.stillToCome.map(line => h("li", {}, line))))
     ];
   },
   FinaleIntro: view => [
-    h("h1", {}, "The Final Transmission"),
+    h("h1", {}, capital(view.words.finale)),
     h("div", { class: "choices" }, view.players.filter(p => p.alive).map(p => card(p))),
-    h("p", { class: "lead late" }, "If a murderer is still here when the show ends, they win.")
+    h("p", { class: "lead late" }, `If a murderer is still here when ${view.words.show} ends, they win.`)
   ],
   Choice: view => [
-    h("h1", {}, "End the show, or keep going?"),
+    h("h1", {}, `End ${view.words.show}, or keep going?`),
     h("div", { class: "choices" }, view.players.filter(p => p.alive).map(p => card(p, { extra: h("div", { class: "lampbox" }, "?") }))),
     h("p", { class: "lead" }, "Everyone must choose to end it. Choose in secret.")
   ],
@@ -331,10 +359,10 @@ const STAGES = {
     const { reveal } = view;
     const goOn = reveal.choices.some(c => !c.end);
     return [
-      h("h1", {}, reveal.finished ? goOn ? "The show goes on" : "The show is over" : reveal.holding ? "One light left" : "Your choices"),
+      h("h1", {}, reveal.finished ? `${capital(view.words.show)} ${goOn ? "goes on" : "is over"}` : reveal.holding ? "One light left" : "Your choices"),
       h("div", { class: `choices ${reveal.holding ? "holding" : ""}` }, view.players.filter(p => p.alive).map(p => {
         const choice = reveal.choices.find(c => c.playerId === p.id);
-        return card(p, { extra: h("div", { class: `lampbox ${choice ? choice.end ? "end" : "go" : ""}` }, choice ? choice.end ? "End the show" : "Keep going" : "?") });
+        return card(p, { extra: h("div", { class: `lampbox ${choice ? choice.end ? "end" : "go" : ""}` }, choice ? choice.end ? "End it" : "Keep going" : "?") });
       })),
       reveal.finished && h("p", { class: "lead" }, goOn ? "Somebody isn't sure. One more of you must be banished." : "You've all chosen to end it. I hope you were right.")
     ];
@@ -343,7 +371,7 @@ const STAGES = {
     const winners = view.players.filter(p => p.revealedMurderer === view.ending.murderersWon);
     const murderers = view.players.filter(p => p.revealedMurderer).map(p => p.name);
     return [
-      h("h1", {}, view.ending.murderersWon ? murderers.length > 1 ? "The murderers win" : "The murderer wins" : "The contestants win"),
+      h("h1", {}, view.ending.murderersWon ? murderers.length > 1 ? "The murderers win" : "The murderer wins" : `The ${view.words.group} win`),
       h("div", { class: "winners" }, winners.map(p => card(p, { asLiving: true }))),
       h("p", { class: "lead" }, view.ending.text),
       h("p", { class: "teletext late" }, `${murderers.length > 1 ? "The murderers were" : "The murderer was"} ${murderers.join(", ")}`)
@@ -378,7 +406,7 @@ function phoneCall(view) {
   }
   const player = byId(view, view.call.playerId);
   return [h("div", { class: `call ${view.call.answered ? "" : "ringing"}` }, card(player),
-    h("div", {}, h("h2", {}, view.call.answered ? "On the phone to Monty" : "Phone call!"),
+    h("div", {}, h("h2", {}, view.call.answered ? `On the phone to ${view.words.caller}` : "Phone call!"),
       h("p", {}, view.call.answered ? `${player.name} is listening.` : `It's for you, ${player.name}. Answer it in private.`)))];
 }
 
@@ -432,7 +460,7 @@ function challengeResult(view) {
       return [wires(view), h("p", { class: "lead" }, challenge.recap)];
     case "DeadAir":
       return h("p", { class: "lead" }, challenge.entered
-        ? `${byId(view, challenge.operatorId).name} entered ${challenge.entered}. ${challenge.won ? "We're back on air." : "Wrong. Somebody's digit was off."}`
+        ? `${byId(view, challenge.operatorId).name} entered ${challenge.entered}. ${challenge.won ? "The power's back." : "Wrong. Somebody's digit was off."}`
         : "No code was entered in time.");
     case "Blackout":
       return h("p", { class: "lead" }, `It was box ${challenge.changedBox}. ${challenge.correct} of you got it right.`);
@@ -559,7 +587,7 @@ function staticBurst() {
   overlay.classList.remove("burst");
   void overlay.offsetWidth;
   overlay.classList.add("burst");
-  play("crackle");
+  play(SCENE_SOUNDS[document.body.dataset.story]);
 }
 
 function showPin(pin) {
@@ -569,22 +597,12 @@ function showPin(pin) {
   }
 }
 
-function drawStudio() {
-  const bands = ["#d63c2f", "#ef7b30", "#f3b83b", "#43b3a7"];
-  const lamp = i => {
-    const x = 150 + i * 180;
-    return `<g class="lamp"><path class="beam" d="M${x - 30} 70L${x - 190} 1080h380L${x + 30} 70z" fill="#ffe2a0"/>
-      <path d="M${x - 5} 0h10v26h-10z" fill="#0b1617"/><path d="M${x - 24} 24h48l14 44h-76z" fill="#0b1617"/><ellipse class="glass" cx="${x}" cy="69" rx="36" ry="10"/></g>`;
-  };
-  $("scene").innerHTML = `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-    <g class="stripes" fill="none" stroke-width="46">
-      ${bands.map((colour, i) => `<path stroke="${colour}" d="M-60 ${610 + i * 46}H900q${190 - i * 46} 0 ${190 - i * 46} ${-190 + i * 46}V-60"/>`).join("")}
-      ${bands.map((colour, i) => `<path stroke="${colour}" d="M1980 ${900 - i * 46}H1560q${-220 + i * 46} 0 ${-220 + i * 46} ${-220 + i * 46}V-60" opacity=".5"/>`).join("")}
-    </g>
-    <path d="M0 930h1920v150H0z" fill="#0e2324"/><path d="M0 930h1920v8H0z" fill="#b98f55"/>
-    ${Array.from({ length: 10 }, (_, i) => lamp(i)).join("")}
-    <rect class="shade" width="1920" height="1080"/>
-  </svg>`;
+/** Each story has its own scenery, colours and sound for changing scene. Between games it's always the studio. */
+function setStory(story) {
+  if (document.body.dataset.story !== story) {
+    document.body.dataset.story = story;
+    $("scene").innerHTML = drawScene(story);
+  }
 }
 
 function lightLamps(view) {

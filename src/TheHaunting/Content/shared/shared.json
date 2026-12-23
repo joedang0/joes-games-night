@@ -5,7 +5,7 @@
       "A warning from last time: you all trusted {names}. Look how that turned out."
     ],
     "contestants": [
-      "Last time the living won, thanks in part to {names}. The studio has not forgiven them.",
+      "Last time the living won, thanks in part to {names}. The channel has not forgiven them.",
       "Congratulations again to {names}, winners of our last show. Your prizes are still in the post, and always will be."
     ]
   },
@@ -20,11 +20,11 @@
     "steps": [
       {
         "phase": "Opening",
-        "tv": "Contestants vote murderers off the show. Murderers try to stay on it.",
+        "tv": "Find the murderers and vote them out. The murderers try not to be noticed.",
         "phone": "Watch the TV. When it's your turn to do something, it appears here.",
         "script": [
-          "This is a practice round. Nothing counts, and everyone gets a new role for the real show.",
-          "Most of you are innocent contestants. One to three of you are murderers, and nobody will say how many.",
+          "This is a practice round. Nothing counts, and everyone gets a new role for the real game.",
+          "Most of you are innocent. One to three of you are murderers, and nobody will say how many.",
           "The innocents win by voting out every murderer. The murderers win if even one of them is still here at the end.",
           "Keep your phone in your hand. It tells you when to do something."
         ]
@@ -35,8 +35,8 @@
         "phone": "Press and hold the panel below to see your role. When you've read it, tap the button.",
         "script": [
           "Everyone, press and hold the panel that says \"Hold to see your secret role\". Let go and it hides again.",
-          "You might be a murderer, the Security Guard, the Camera Operator or an ordinary contestant. Your phone explains what you can do.",
-          "In the real show, tell nobody. When you've read yours, tap \"I know who I am\"."
+          "You might be a murderer, {guard}, {watcher} or an ordinary {member}. Your phone explains what you can do.",
+          "In the real game, tell nobody. When you've read yours, tap \"I know who I am\"."
         ]
       },
       {
@@ -53,16 +53,16 @@
         "tv": "Win the challenge and you get a clue. Yellow clues are always true.",
         "phone": "Clues are kept on your phone, so you can check them later.",
         "script": [
-          "Win the challenge and the studio gives you a clue. Read it out.",
-          "Yellow clues are always true. In the real show, if you fail, you get nothing. This one's free."
+          "Win the challenge and {voice} gives you a clue. Read it out.",
+          "Yellow clues are always true. In the real game, if you fail, you get nothing. This one's free."
         ]
       },
       {
         "phase": "Debate",
-        "tv": "Talk it over. Monty may ring somebody's phone, and only they hear what he says.",
+        "tv": "Talk it over. {Caller} may ring somebody's phone, and only they hear the message.",
         "phone": "Say who you suspect. If your phone rings, tap Answer and read it in private.",
         "script": [
-          "Now you argue about who the murderer is. You get four minutes in the real show, and one now.",
+          "Now you argue about who the murderer is. You get four minutes in the real game, and one now.",
           "Host, press \"Make a phone ring\" so everyone can see what happens.",
           "If it's you, tap Answer and read it in private. Then tell everyone the truth, or lie."
         ]
@@ -102,7 +102,7 @@
         "ghost": "Ghosts sleep through this bit. Your turn is next.",
         "script": [
           "At night, everyone still alive picks a person on their phone.",
-          "For the murderers, that's who they want to kill. The Security Guard picks somebody to protect. The Camera Operator learns if somebody left their room. Everyone else picks who they suspect.",
+          "For the murderers, that's who they want to kill. {Guard} picks somebody to protect. {Watcher} learns if somebody left their room. Everyone else picks who they suspect.",
           "Everyone taps at the same time, so you can't tell who's doing what."
         ]
       },
@@ -122,36 +122,36 @@
         "phone": "Blue messages might be lies. They're saved here too.",
         "script": [
           "These are the ghosts' messages. Read them out.",
-          "You never find out who sent one. The studio adds one of its own, and any of them could be a lie."
+          "You never find out who sent one. {Voice} adds one of its own, and any of them could be a lie."
         ]
       },
       {
         "phase": "Morning",
         "tv": "In the morning, you find out who died and see their last words.",
         "phone": "If you're murdered, you become a ghost and carry on playing.",
-        "ghost": "You're a ghost. In the real show you'd get a hint and send a message every night.",
+        "ghost": "You're a ghost. In the real game you'd get a hint and send a message every night.",
         "script": [
           "In the morning, you find out who was murdered, and see the picture they drew.",
-          "In this practice somebody always dies. In the real show, everyone might survive the night."
+          "In this practice somebody always dies. In the real game, everyone might survive the night."
         ]
       },
       {
         "phase": "TutorialEnd",
         "tv": "The practice is over. Forget your role, because you'll get a new one.",
-        "phone": "That's all there is to it. You'll get a new role for the real show.",
+        "phone": "That's all there is to it. You'll get a new role for the real game.",
         "script": [
-          "That's one full day and night. The real show has a few of them.",
-          "When only three or four of you are left, you each choose to end the show or keep going. If a murderer is still there when it ends, they win.",
+          "That's one full day and night. The real game has a few of them.",
+          "When only three or four of you are left, you each choose to end it or keep going. If a murderer is still there when it ends, they win.",
           "Any questions before we do it for real?"
         ]
       }
     ],
     "stillToCome": [
       "Eight more kinds of challenge",
-      "A lie detector, once per show",
-      "A commercial break, where two of you perform an advert",
-      "Security footage of who left their room",
-      "The Final Transmission, where you decide whether it's over"
+      "A lie detector, once per game",
+      "{Advert}, where two of you sell something ridiculous",
+      "Camera footage of who left their room",
+      "{Finale}, where you decide whether it's over"
     ]
   },
   "facePairs": [

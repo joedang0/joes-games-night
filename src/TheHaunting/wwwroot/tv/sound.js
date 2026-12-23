@@ -2,13 +2,14 @@
 let audio = null;
 let master = null;
 let muted = false;
+let volume = 0.7;
 let drone = null;
 
 export function wake() {
   if (!audio) {
     audio = new AudioContext();
     master = audio.createGain();
-    master.gain.value = 0.7;
+    master.gain.value = muted ? 0 : volume;
     master.connect(audio.destination);
   }
   audio.resume();
@@ -16,8 +17,17 @@ export function wake() {
 
 export function toggleMute() {
   muted = !muted;
+  applyVolume();
+}
+
+export function setVolume(percent) {
+  volume = percent / 100;
+  applyVolume();
+}
+
+function applyVolume() {
   if (master) {
-    master.gain.value = muted ? 0 : 0.7;
+    master.gain.value = muted ? 0 : volume;
   }
 }
 
@@ -86,6 +96,9 @@ const EFFECTS = {
   whisper: () => [520, 610, 480].forEach((f, i) => tone(f, { at: i * 0.5, length: 1.6, volume: 0.07, slideTo: f * 0.6 })),
   jingle: () => [392, 523, 659, 523, 784].forEach((f, i) => tone(f, { at: i * 0.16, length: 0.45, volume: 0.12, type: "triangle" })),
   crackle: () => noise(0.45, 2600, 0.25),
+  toll: () => [147, 294, 349].forEach((f, i) => tone(f, { length: 2.6 - i * 0.5, volume: 0.14 / (i + 1) })),
+  horn: () => [87, 110].forEach(f => tone(f, { length: 1.3, volume: 0.1, type: "sawtooth" })),
+  gong: () => [92, 139, 221, 303].forEach((f, i) => tone(f, { length: 3.2 - i * 0.5, volume: 0.17 / (i + 1) })),
   heartbeat: () => [0, 0.28].forEach(at => tone(62, { at, length: 0.3, volume: 0.7, slideTo: 38 })),
   powerDown: () => tone(420, { length: 1.8, volume: 0.2, type: "sawtooth", slideTo: 28 }),
   phone: () => [0, 0.45].forEach(at => [0, 0.06, 0.12, 0.18, 0.24, 0.3].forEach((t, i) => tone(i % 2 ? 1180 : 950, { at: at + t, length: 0.08, volume: 0.16, type: "square" }))),

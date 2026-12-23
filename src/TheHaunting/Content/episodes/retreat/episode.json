@@ -1,0 +1,289 @@
+{
+  "id": "retreat",
+  "title": "The Wellness Retreat",
+  "tagline": "Five stars. \"I have never left.\"",
+  "words": {
+    "caller": "Guru Kevin",
+    "voice": "the retreat",
+    "group": "guests",
+    "member": "guest",
+    "show": "the retreat",
+    "finale": "the Final Circle",
+    "guard": "the Bouncer",
+    "watcher": "the Night Receptionist",
+    "room": "pod",
+    "advert": "the gift shop",
+    "advertIntro": "Please exit through the gift shop, where there's a special offer today.",
+    "advertTitle": "The gift shop",
+    "camera": "CALM CAM",
+    "ghostPlace": "the other side",
+    "ghostTitle": "Reach out to the departed",
+    "messagesTitle": "Messages from the other side",
+    "nightTitle": "Breathe in, and sleep"
+  },
+  "speech": {
+    "pitch": 1.1,
+    "rate": 0.75
+  },
+  "twist": {
+    "id": "circle",
+    "title": "The Sharing Circle",
+    "rule": "On days two and three, you each write something anonymously. We read them all out, and then Guru Kevin names whoever wrote one of them.",
+    "prompts": [
+      "Write down who you don't trust, and why.",
+      "Write something you've noticed about somebody here, but haven't said out loud.",
+      "Write down who you think will be murdered next, and why.",
+      "Write what you'd say to the murderer, if you knew they were reading this. They are.",
+      "Write down who is being far too quiet, or far too loud, and why.",
+      "Finish this sentence: I know it isn't me, but it could easily be..."
+    ]
+  },
+  "cast": [
+    {
+      "id": "influencer",
+      "title": "Influencer",
+      "description": "Two million followers. Being followed by one more."
+    },
+    {
+      "id": "shaman",
+      "title": "Shaman",
+      "description": "From Swindon."
+    },
+    {
+      "id": "yogi",
+      "title": "Yogi",
+      "description": "Can put both feet behind their head. Needs help getting them back."
+    },
+    {
+      "id": "podcaster",
+      "title": "Podcaster",
+      "description": "Is recording this."
+    },
+    {
+      "id": "billionaire",
+      "title": "Billionaire",
+      "description": "Here to find out what money can't buy, and buy it."
+    },
+    {
+      "id": "sceptic",
+      "title": "Sceptic",
+      "description": "Doesn't believe in any of this. Has paid in full."
+    },
+    {
+      "id": "monk",
+      "title": "Monk",
+      "description": "On a vow of silence. Bad at it."
+    },
+    {
+      "id": "herbalist",
+      "title": "Herbalist",
+      "description": "That's not oregano."
+    },
+    {
+      "id": "hypnotist",
+      "title": "Hypnotist",
+      "description": "You've already given them your watch."
+    },
+    {
+      "id": "coach",
+      "title": "Coach",
+      "description": "Believes in you. Charges by the hour."
+    },
+    {
+      "id": "poet",
+      "title": "Poet",
+      "description": "It doesn't rhyme, and it isn't finished."
+    },
+    {
+      "id": "juicer",
+      "title": "Juicer",
+      "description": "Hasn't chewed since March."
+    }
+  ],
+  "openings": [
+    [
+      "Welcome to Serenity Springs. Leave your worries at the door, along with your car keys, your passport and your next of kin.",
+      "Our founder, Guru Kevin, reached enlightenment last spring. He also reached the bottom of the plunge pool. It was the same afternoon.",
+      "He's still here, in a very real and quite damp sense, and he believes that everyone should let go. Of everything. Including breathing.",
+      "One of you has already agreed to help the others on their journey. Namaste."
+    ],
+    [
+      "Breathe in. Hold it. Keep holding it. That's how we lost the last group.",
+      "You've each paid four thousand pounds for a weekend of peace, silence and boiled water. The gates have been locked, for your wellbeing.",
+      "Guru Kevin died doing what he loved, which was charging people. He's offered a lifetime membership to anyone who'll help him fill the place with spirits.",
+      "Find the murderers and ask them to leave, before they help you find inner peace. With a spoon."
+    ],
+    [
+      "This is a safe space. Legally, we have to say that.",
+      "There used to be thirty guests here. The website says they're so relaxed, they've stopped moving.",
+      "Guru Kevin passed over last year, between the hot stones and the invoice. He's lonely on the other side, and he's been in touch with one of you.",
+      "Please hug the person next to you. Check their hands first."
+    ]
+  ],
+  "nights": [
+    "The gong sounds for bedtime. Nobody is standing next to the gong.",
+    "Return to your sleeping pods. They lock from the outside, so that you feel held.",
+    "The whale music has started. We don't own any whale music.",
+    "Close your eyes and picture a beach. Now picture somebody walking up it, slowly, towards you.",
+    "The candles go out together, and somebody breathes in.",
+    "Tonight's bedtime meditation is called Letting Go. Please sign the form."
+  ],
+  "ghosts": [
+    "Hold hands, everybody. If you're holding three, don't panic.",
+    "The singing bowls are humming, and one of them knows your name.",
+    "We sense a presence. We sense several. They'd like a refund.",
+    "The steam room mirror has some writing on it. Nobody has been in there since Thursday."
+  ],
+  "deaths": [
+    "{full} was found in the mud bath. {name} went in for ten minutes, on Tuesday.",
+    "{full} was steamed for six hours with ginger and spring onion. It smelled wonderful.",
+    "{full} was hit by a falling gong. We all felt very calm afterwards.",
+    "{full} attempted the advanced yoga. {name} is now a small, neat square.",
+    "{full} was drained by the juicer. It's on the menu as Number Nine.",
+    "{full} was wrapped in seaweed and taken by a passing otter.",
+    "{full} was given a deep tissue massage. It was too deep. We could see the table.",
+    "{full} took the ice bath challenge, and won. We're waiting for {name} to thaw, so we can say well done.",
+    "{full} was buried in hot stones. Technically it's now a listed monument.",
+    "{full} ate a scented candle, and died of notes of sandalwood.",
+    "{full} was swallowed by a beanbag. It has settled now, and it's very comfortable.",
+    "{full} had acupuncture from somebody who turned out to be a darts player.",
+    "{full} floated away in the flotation tank. We've had a postcard.",
+    "{full} went on a silent walk along the cliff. We didn't hear a thing.",
+    "{full} was told to follow their breath. It went out of the window.",
+    "{full} was exfoliated completely. There's nothing left. It's a beautiful finish.",
+    "{full} was crushed by a pile of self-help books. None of them did.",
+    "{full} drank from the healing spring. It's the drain from the car park.",
+    "{full} was cleansed by goats, during goat yoga. The goats have asked for some space.",
+    "{full} released all their negative energy at once. We're still finding bits of {name} in the herb garden."
+  ],
+  "survivals": [
+    "Everybody woke up this morning. That's lovely, and it isn't covered in the brochure.",
+    "Nobody passed over in the night. Guru Kevin is choosing not to be angry about it.",
+    "All pods opened, and all guests breathing, some of them through the nose.",
+    "Something sat at the end of every bed last night and hummed. No one has died, but no one is rested.",
+    "Full attendance at sunrise yoga. Even the sunrise looked surprised."
+  ],
+  "banishedInnocent": [
+    "{full} is released into the car park with a goody bag. {name} was innocent. There's a candle in the bag. It isn't enough.",
+    "{full} is asked to journey elsewhere. Somebody here is breathing a sigh of relief, and not through the nose.",
+    "The gate closes behind {full}, who had done nothing wrong except pay in advance.",
+    "{full} is hugged, thanked and removed. You'll be processing this one for years."
+  ],
+  "banishedMurderer": [
+    "{full} stops smiling, and every plant in the room perks up.",
+    "{full}'s aura turns out to be a warrant. Good riddance.",
+    "{full} leaves screaming, which is against the rules of the retreat, and so was the murdering.",
+    "The whale music stops. The knives fall out of {full}'s yoga mat, one at a time."
+  ],
+  "banishedFinale": [
+    "{full} walks into the steam and doesn't come out of the other side. Were you right? You'll find out at the end.",
+    "{full} is no longer part of the circle. Nobody will tell you what you've just done.",
+    "{full} bows, smiles and leaves. It could mean anything. It's that sort of smile."
+  ],
+  "finales": [
+    [
+      "Please bring your cushions in closer. This is the Final Circle.",
+      "When it breaks, the retreat is over and the gates will open. Whoever is still sitting here goes back out into the world with you."
+    ],
+    [
+      "There's only one candle left, and it's burning down quickly.",
+      "Look at the people holding your hands. They've made it this far. Ask yourself how."
+    ]
+  ],
+  "events": [
+    {
+      "id": "express",
+      "title": "Express Healing",
+      "text": "The next group has arrived early, and they need the mats.",
+      "effect": "shortDebate",
+      "rule": "Today's debate lasts two minutes."
+    },
+    {
+      "id": "mindful",
+      "title": "Mindful Minutes",
+      "text": "Guru Kevin would like us all to slow right down.",
+      "effect": "longDebate",
+      "rule": "Today's debate lasts seven minutes."
+    },
+    {
+      "id": "judgement",
+      "title": "No Judgement",
+      "text": "We don't point the finger here. We do it behind people's backs.",
+      "effect": "secretBallot",
+      "rule": "Today's votes will be revealed without saying who cast them."
+    },
+    {
+      "id": "cushion",
+      "title": "Under the Cushion",
+      "text": "A letter has turned up beneath a meditation cushion. It's still warm.",
+      "effect": "letter",
+      "rule": "One living player has secretly learned that somebody is innocent."
+    },
+    {
+      "id": "abundance",
+      "title": "Abundance",
+      "text": "The universe is in a giving mood, and it's Guru Kevin's credit card.",
+      "effect": "doubleClue",
+      "rule": "Win the next challenge and you'll earn two clues."
+    },
+    {
+      "id": "cleanse",
+      "title": "Truth Cleanse",
+      "text": "The whole building has been burnt with sage. It can't lie until the smoke alarm stops.",
+      "effect": "honestStation",
+      "rule": "The retreat's own message tonight will be true. The ghosts can say what they like."
+    },
+    {
+      "id": "aura",
+      "title": "Spotless Aura",
+      "text": "{name}'s aura has been read, and it's spotless. It's also laminated.",
+      "effect": "immunity",
+      "rule": "{name} can't be voted for today."
+    },
+    {
+      "id": "silence",
+      "title": "Silent Treatment",
+      "text": "{name} has been booked in for the silent treatment. It's non-refundable.",
+      "effect": "silence",
+      "rule": "{name} can't speak during today's debate. Miming is encouraged."
+    }
+  ],
+  "calls": {
+    "tip": [
+      "Namaste, it's Kevin. The universe has a message for you, and it's true: {clue}",
+      "Breathe out. Here's a gift from the other side, and every word is true: {clue}",
+      "I can see everything from up here. Share this fact, or keep it: {clue}"
+    ],
+    "bluff": [
+      "There's no message. The message is that there's no message. They all saw you answer, though, so you'd better make something up.",
+      "I was trying to ring the plumber. Everyone's looking at you now, so tell them whatever you like.",
+      "Close your eyes, and nod as if you've understood. Beautiful. I've nothing to tell you, so do invent something."
+    ],
+    "bribe": [
+      "Let go of {name} today, with your vote, and nobody will be able to murder you tonight.",
+      "I can keep you breathing until morning. All it costs is your vote today, against {name}."
+    ],
+    "threat": [
+      "{name} is on a very special journey. Vote for them today, and tonight I'll tell everyone not to trust you.",
+      "Keep your vote away from {name} today. Cross me, and tonight's message from the retreat will be about you."
+    ]
+  },
+  "endings": {
+    "contestantsEasy": [
+      "The gates swing open, and there's a burger van outside. {murderers} did Kevin's dirty work, and you put a stop to it early. You have never been so well.",
+      "It's over, and you feel strangely refreshed. You saw through {murderers} before the second smoothie. Please leave us a review."
+    ],
+    "contestants": [
+      "You've found inner peace, mostly by running out of people. The killing was the work of {murderers}, and it's finished. Your deposit is not refundable.",
+      "The gong rings once, and stops. {murderers} won't be helping anybody else on their journey. The survivors drive home in silence, and then get chips."
+    ],
+    "murderersFlawless": [
+      "You all hug, and the hug goes on slightly too long. It was {murderers} the whole way through, and they've just been put in charge of the place.",
+      "You closed the circle with a murderer inside it. {murderers} fooled every one of you. Kevin says that's the best kind of growth."
+    ],
+    "murderers": [
+      "You let go of one toxic person, and kept another. It was {murderers} all along, and they'd like to talk to you about a lifetime membership.",
+      "So close. You'd cleansed part of the group, but not all of it. It was {murderers}, and the plunge pool is ready for you."
+    ]
+  }
+}

@@ -4,14 +4,14 @@ const app = document.getElementById("app");
 const dialog = document.getElementById("dialog");
 const TOKEN = "haunting-host";
 const PHASES = {
-  Lobby: "Lobby", Roles: "Secret roles", Opening: "The story begins", Challenge: "Challenge", ChallengeResult: "Challenge result",
+  Lobby: "Lobby", Roles: "Secret roles", Opening: "The story begins", Sharing: "Everyone writing", SharingResult: "The sharing circle", Challenge: "Challenge", ChallengeResult: "Challenge result",
   Debate: "Debate", Vote: "Vote", VoteReveal: "The votes", Banished: "Banished", Night: "Night", Ghosts: "Ghosts writing in",
-  Messages: "Ghost messages", Morning: "Morning", FinaleIntro: "Final Transmission", Choice: "End it or keep going?",
+  Messages: "Ghost messages", Morning: "Morning", FinaleIntro: "The finale", Choice: "End it or keep going?",
   ChoiceReveal: "The choices", Credits: "The credits", Awards: "The awards",
-  HotSeat: "Lie detector", Advert: "Commercial break", AdvertVote: "Judging the advert", AdvertResult: "Advert winner", Footage: "Caught on camera",
+  HotSeat: "Lie detector", Advert: "The sale", AdvertVote: "Judging the sale", AdvertResult: "Best salesperson", Footage: "Caught on camera",
   TutorialEnd: "End of practice"
 };
-const WAITS_FOR_PLAYERS = ["Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote"];
+const WAITS_FOR_PLAYERS = ["Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing"];
 
 let view = null;
 let tvIsBusy = false;
@@ -36,7 +36,12 @@ const hub = connect({
   },
   handlers: {
     view: newView => { waitForTv(newView); view = newView; render(); setTimer(view.timer); },
-    seatLost: () => {}
+    seatLost: () => {
+      view = null;
+      dialog.close();
+      render();
+      toast("Another tablet has taken over as host.");
+    }
   },
   onStatus: online => { document.getElementById("offline").hidden = online; }
 });
@@ -135,7 +140,14 @@ function topBar() {
     view.ready && h("span", { class: "quiet" }, `${view.ready.done} of ${view.ready.total} ready`),
     h("span", { class: "end row" },
       button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
+      button("TV sound", tvSound),
       button("Options", options)));
+}
+
+function tvSound() {
+  const slider = h("input", { type: "range", id: "volume", min: 0, max: 100, step: 5, onchange: event => send("SetVolume", Number(event.target.value)) });
+  slider.value = view.volume;
+  openDialog("TV sound", h("div", {}, h("label", { for: "volume" }, "Volume. All the way left is silent."), slider));
 }
 
 function next() {
@@ -155,11 +167,14 @@ function storyColumn() {
     view.phase === "Lobby" ? lobbyPanel() : h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
     button(tvIsBusy ? "Watch the TV" : view.nextLabel, next, { class: "main", disabled: tvIsBusy || view.phase === "Lobby" && view.players.length < view.minPlayers }),
     view.phase === "Lobby" && practicePanel(),
+    view.shares?.length > 0 && h("div", { class: "panel" },
+      h("h2", {}, "What people wrote"),
+      view.shares.map(share => h("div", { class: "written" }, h("p", {}, share.text), button("Take down", () => send("RemoveShare", share.id), { "aria-label": `Take down: ${share.text}` })))),
     (view.canRingPhone || view.canUseLieDetector) && h("div", { class: "row" },
       view.canRingPhone && button("Make a phone ring", () => send("RingPhone")),
       view.canUseLieDetector && button("Use the lie detector", chooseHotSeat)),
     showSecrets && view.callSecret && h("div", { class: "panel" },
-      h("h2", {}, `Monty's call to ${view.callSecret.name}`), h("p", {}, view.callSecret.text)),
+      h("h2", {}, `${view.words.caller}'s call to ${view.callSecret.name}`), h("p", {}, view.callSecret.text)),
     showSecrets && view.messageSources.length > 0 && h("div", { class: "panel" },
       h("h2", {}, "Who sent the messages"),
       h("ul", {}, view.messageSources.map(m => h("li", {}, `Night ${m.round - 1}. "${m.text}" ${m.source}, ${m.honest ? "honest" : "a lie"}`)))));
@@ -175,9 +190,12 @@ function lobbyPanel() {
   const choice = h("select", { id: "episode", onchange: event => send("ChooseEpisode", event.target.value || null) },
     h("option", { value: "" }, "Surprise us with something unplayed"),
     view.episodes.map(e => h("option", { value: e.id, selected: e.id === view.episodeChoice }, e.title)));
+  const chosen = view.episodes.find(e => e.id === view.episodeChoice);
   return h("div", { class: "panel" },
     h("h2", {}, "Tonight's story"),
-    h("label", { for: "episode" }, "Episode"), choice,
+    h("label", { for: "episode" }, "Story"), choice,
+    chosen && h("p", {}, chosen.tagline),
+    chosen?.twist && h("p", {}, chosen.twist),
     h("p", { class: "quiet" }, missing > 0 ? `${missing} more players needed.` : "You're ready to start, or wait for more people."));
 }
 
@@ -192,11 +210,11 @@ function practicePanel() {
 
 function peopleColumn() {
   return h("div", {}, h("div", { class: "panel" },
-    h("h2", {}, "Contestants"),
+    h("h2", {}, "Players"),
     view.players.length === 0 && h("p", { class: "quiet" }, "Nobody yet. Ask everyone to scan the code on the TV."),
     view.players.map(p => {
       const secret = view.allPlayers.find(x => x.id === p.id);
-      const status = !p.alive ? p.fate === "Left" ? "left the show" : `ghost, ${p.fate.toLowerCase()}` : "";
+      const status = !p.alive ? p.fate === "Left" ? "left the game" : `ghost, ${p.fate.toLowerCase()}` : "";
       return h("div", { class: "player" },
         card(p),
         h("div", {},
@@ -218,10 +236,19 @@ function managePlayer(player, secret) {
   if (secret.hasPhoto) {
     actions.push(["Remove photo", () => send("RemovePhoto", player.id, false)]);
   }
+  if (view.phase === "Lobby") {
+    actions.unshift(["Change name", () => rename(player)]);
+  }
   if (player.alive) {
     actions.push(["Remove from game", () => confirmThen(`Remove ${player.name}?`, "They'll be out for the rest of this game.", "Remove", () => send("RemovePlayer", player.id)), true]);
   }
   openDialog(player.name, null, actions);
+}
+
+function rename(player) {
+  const input = h("input", { type: "text", id: "new-name", maxlength: 14, autocomplete: "off" });
+  input.value = player.name;
+  openDialog(`Change ${player.name}'s name`, h("div", {}, h("label", { for: "new-name" }, "New name"), input), [["Save", () => send("RenamePlayer", player.id, input.value)]]);
 }
 
 function options() {
@@ -233,7 +260,7 @@ function options() {
     const label = view.tutorial ? "End the practice" : "Abandon this game";
     actions.push([label, () => confirmThen(`${label}?`, "Everyone returns to the lobby with their names and photos.", label, () => send("NewGame")), true]);
   }
-  actions.push(["Forget which stories we've had", () => confirmThen("Forget past stories?", "Episodes, deaths and challenges you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
+  actions.push(["Forget which stories we've had", () => confirmThen("Forget past stories?", "Stories, deaths and challenges you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
   actions.push(["End the night", () => confirmThen("End the night?", "This removes everyone and permanently deletes all their photos.", "End and delete photos", () => send("EndSession")), true]);
   openDialog("Options", null, actions);
 }

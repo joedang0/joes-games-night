@@ -37,7 +37,7 @@ public class Challenges(SharedContent content, GameHistory history, Random rando
         ChallengeKind.PassTheBomb => "Pass the Bomb",
         ChallengeKind.PrizePot => "The Prize Pot",
         ChallengeKind.CastingCall => "Casting Call",
-        ChallengeKind.TenSeconds => "Ten Seconds to Air",
+        ChallengeKind.TenSeconds => "Ten Seconds",
         ChallengeKind.CutTheWire => "Cut the Wire",
         _ => "Most Likely To"
     };
@@ -51,7 +51,7 @@ public class Challenges(SharedContent content, GameHistory history, Random rando
         ],
         ChallengeKind.DeadAir =>
         [
-            "Get us back on air by entering the code. Every phone shows one digit, and each digit is shared by at least two people. Say yours out loud.",
+            "The power is out. Get it back by entering the code. Every phone shows one digit, and each digit is shared by at least two people. Say yours out loud.",
             "One innocent phone has bad reception and shows the wrong digit. The murderers can see their true digit, and can lie about it."
         ],
         ChallengeKind.Blackout =>
@@ -78,7 +78,7 @@ public class Challenges(SharedContent content, GameHistory history, Random rando
         ],
         ChallengeKind.TenSeconds =>
         [
-            "We're on air in ten seconds, but the clock is broken. It shows the first three, then goes dark.",
+            "How good is your sense of time? The clock shows the first three, then goes dark.",
             "Tap your phone when you think ten seconds are up. No counting out loud, and hide your screen.",
             $"At least half of you must tap between {ShortestTap} and {LongestTap} seconds. The murderers may get it wrong on purpose."
         ],

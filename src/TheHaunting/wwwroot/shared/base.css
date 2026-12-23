@@ -14,7 +14,25 @@
   --red: #d63c2f;
   --teal: #43b3a7;
   --static: #a8dfe6;
+  --ink: #0b1617;
+  --panel: #0b1617e6;
+  --trim: #b98f55;
+  --screen: VT323, monospace;
+  --frame: 20% / 18%;
   color-scheme: dark;
+}
+
+[data-story="harvest"] {
+  --off-air: #1a0f08; --set: #4a2a14; --set-light: #6b4220; --cream: #fbe9c6; --faded: #d8b78e; --mustard: #f5b13d; --static: #c9d99a;
+  --ink: #140a05; --panel: #1c0f08e6; --trim: #7a4a22; --screen: Alegreya, serif; --frame: 6%;
+}
+[data-story="voyage"] {
+  --off-air: #07121f; --set: #12335c; --set-light: #1f4a7c; --cream: #f4f6f2; --faded: #a9c1d8; --mustard: #ffd062; --static: #9fe3d4;
+  --ink: #050d18; --panel: #071629e6; --trim: #8e9aa6; --screen: Alegreya, serif; --frame: 50%;
+}
+[data-story="retreat"] {
+  --off-air: #1b1526; --set: #46366a; --set-light: #5b4a86; --cream: #fff3ee; --faded: #cfc2e0; --mustard: #ffb894; --static: #b6f0d8;
+  --ink: #150f20; --panel: #1d1530e6; --trim: #8fb59a; --screen: Alegreya, serif; --frame: 50% 50% 10% 10%;
 }
 
 * { box-sizing: border-box; }
@@ -38,8 +56,8 @@ button { cursor: pointer; }
 .card { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
 .frame {
   position: relative; width: 100%; aspect-ratio: 1; overflow: hidden;
-  border: .32em solid var(--cream); border-radius: 20% / 18%;
-  background: var(--set-light); box-shadow: 0 .3em 0 #b98f55, 0 .6em 1em #0008;
+  border: .32em solid var(--cream); border-radius: var(--frame);
+  background: var(--set-light); box-shadow: 0 .3em 0 var(--trim), 0 .6em 1em #0008;
 }
 .frame > img, .frame > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card .name { font-family: Righteous, system-ui, sans-serif; font-size: 1.2em; line-height: 1.1; margin-top: .6em; overflow-wrap: anywhere; }
@@ -65,3 +83,5 @@ button { cursor: pointer; }
 .yellow { --wire: #f3d03b; }
 .white { --wire: #f5f1e6; }
 .purple { --wire: #a45cc9; }
+
+.badge { position: relative; width: fit-content; margin: -1em auto .2em; white-space: nowrap; padding: 0 .6em; border-radius: 1em; background: var(--cream); color: var(--off-air); font: 700 .85em/1.35 Alegreya, sans-serif; }

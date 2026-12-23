@@ -3,6 +3,7 @@ namespace TheHaunting.Game;
 public enum Phase
 {
     Lobby, Roles, Opening,
+    Sharing, SharingResult,
     Challenge, ChallengeResult, Debate, Vote, VoteReveal, Banished,
     HotSeat, Advert, AdvertVote, AdvertResult,
     Night, Ghosts, Messages, Morning, Footage,
@@ -42,15 +43,22 @@ public class GameState
     public string? CurrentEventId { get; set; }
     public string? EventPlayerId { get; set; }
 
+    /// <summary>What today's twist did, for everyone to see.</summary>
+    public string? TwistNews { get; set; }
+    public string? CrownedId { get; set; }
+    public string? SharingPrompt { get; set; }
+    public List<Share> Shares { get; set; } = [];
+    public string? NamedShareId { get; set; }
+
     public PhoneCall? Call { get; set; }
-    public string? MontyProtectsId { get; set; }
-    public string? MontySmearsId { get; set; }
+    public string? CallerProtectsId { get; set; }
+    public string? CallerSmearsId { get; set; }
     public List<Footage> Footage { get; set; } = [];
     public Advert? Advert { get; set; }
     public LieTest? LieTest { get; set; }
     public List<Award> Awards { get; set; } = [];
 
-    /// <summary>Every vote cast tonight, kept for Monty's deals and the awards.</summary>
+    /// <summary>Every vote cast tonight, kept for the caller's deals and the awards.</summary>
     public List<Ballot> Ballots { get; set; } = [];
     public List<CastVote> RevealOrder { get; set; } = [];
     /// <summary>How many reveals happen by themselves before the host must trigger the next.</summary>
@@ -105,6 +113,8 @@ public class Player
     public List<List<int>>? LastWords { get; set; }
     public string? AdvertVoteId { get; set; }
     public int CallsReceived { get; set; }
+    public int CrownsWorn { get; set; }
+    public int Cabin { get; set; }
 }
 
 public record Note(int Round, string Text);
@@ -116,6 +126,9 @@ public record GhostMessage(string TargetId, bool Trust);
 public record CastVote(string VoterId, string TargetId);
 
 public record Ballot(int Round, string VoterId, string TargetId, bool IsRevote);
+
+/// <summary>Something written in the Sharing Circle. Who wrote it stays secret unless it is the one that gets named.</summary>
+public record Share(string Id, string PlayerId, string Text);
 
 public record Footage(int Round, List<string> PlayerIds);
 

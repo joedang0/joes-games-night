@@ -2,20 +2,90 @@
   "id": "broadcast",
   "title": "The Last Broadcast",
   "tagline": "Live from 1983. Nobody else is.",
-  "deadHost": "Monty Vale",
+  "words": {
+    "caller": "Monty",
+    "voice": "the studio",
+    "group": "contestants",
+    "member": "contestant",
+    "show": "the show",
+    "finale": "the Final Transmission",
+    "guard": "the Security Guard",
+    "watcher": "the Camera Operator",
+    "room": "dressing room",
+    "advert": "a commercial break",
+    "advertIntro": "We'll be right back, after this message from our sponsors.",
+    "advertTitle": "We'll be right back",
+    "camera": "CAM 2  CORRIDOR",
+    "ghostPlace": "the studio audience",
+    "ghostTitle": "Over to our audience",
+    "messagesTitle": "Messages from the static",
+    "nightTitle": "We'll be right back"
+  },
+  "speech": {
+    "pitch": 0.9,
+    "rate": 1.05
+  },
   "cast": [
-    { "id": "captain", "title": "Captain", "description": "Has never been on a boat." },
-    { "id": "chef", "title": "Chef", "description": "Cooked for royalty. Once. There was an inquiry." },
-    { "id": "professor", "title": "Professor", "description": "Of what? They'd rather not say." },
-    { "id": "psychic", "title": "Psychic", "description": "Did not see any of this coming." },
-    { "id": "doctor", "title": "Doctor", "description": "The certificate is laminated, so it must be real." },
-    { "id": "newsreader", "title": "Newsreader", "description": "Terrible news, beautifully read." },
-    { "id": "magician", "title": "Magician", "description": "Still owes somebody half an assistant." },
-    { "id": "detective", "title": "Detective", "description": "Solved one case. It was a suitcase." },
-    { "id": "astronaut", "title": "Astronaut", "description": "Went up. Came down. Won't talk about it." },
-    { "id": "reverend", "title": "Reverend", "description": "Here to forgive you, for a small fee." },
-    { "id": "colonel", "title": "Colonel", "description": "Decorated many times, mostly at Christmas." },
-    { "id": "stunt", "title": "Daredevil", "description": "Has broken every bone, two of them on purpose." }
+    {
+      "id": "captain",
+      "title": "Captain",
+      "description": "Has never been on a boat."
+    },
+    {
+      "id": "chef",
+      "title": "Chef",
+      "description": "Cooked for royalty. Once. There was an inquiry."
+    },
+    {
+      "id": "professor",
+      "title": "Professor",
+      "description": "Of what? They'd rather not say."
+    },
+    {
+      "id": "psychic",
+      "title": "Psychic",
+      "description": "Did not see any of this coming."
+    },
+    {
+      "id": "doctor",
+      "title": "Doctor",
+      "description": "The certificate is laminated, so it must be real."
+    },
+    {
+      "id": "newsreader",
+      "title": "Newsreader",
+      "description": "Terrible news, beautifully read."
+    },
+    {
+      "id": "magician",
+      "title": "Magician",
+      "description": "Still owes somebody half an assistant."
+    },
+    {
+      "id": "detective",
+      "title": "Detective",
+      "description": "Solved one case. It was a suitcase."
+    },
+    {
+      "id": "astronaut",
+      "title": "Astronaut",
+      "description": "Went up. Came down. Won't talk about it."
+    },
+    {
+      "id": "reverend",
+      "title": "Reverend",
+      "description": "Here to forgive you, for a small fee."
+    },
+    {
+      "id": "colonel",
+      "title": "Colonel",
+      "description": "Decorated many times, mostly at Christmas."
+    },
+    {
+      "id": "stunt",
+      "title": "Daredevil",
+      "description": "Has broken every bone, two of them on purpose."
+    }
   ],
   "openings": [
     [
@@ -108,14 +178,62 @@
     ]
   ],
   "events": [
-    { "id": "schedule", "title": "Running Over", "text": "We're behind schedule, and the ten o'clock news is getting angry.", "effect": "shortDebate", "rule": "Today's debate lasts two minutes." },
-    { "id": "delay", "title": "Technical Difficulties", "text": "The next programme has caught fire, so please fill the time.", "effect": "longDebate", "rule": "Today's debate lasts seven minutes." },
-    { "id": "censored", "title": "Names Withheld", "text": "Our lawyers have asked us to protect the guilty. And the innocent, if there's time.", "effect": "secretBallot", "rule": "Today's votes will be revealed without saying who cast them." },
-    { "id": "fanmail", "title": "Fan Mail", "text": "A letter has been pushed under a dressing room door. The postmark says 1983.", "effect": "letter", "rule": "One living player has secretly learned that somebody is innocent." },
-    { "id": "double", "title": "Double or Nothing", "text": "The studio is feeling generous. It won't last.", "effect": "doubleClue", "rule": "Win the next challenge and you'll earn two clues." },
-    { "id": "standards", "title": "Broadcasting Standards", "text": "The regulator has called. The studio has been told to stop making things up.", "effect": "honestStation", "rule": "The studio's own message tonight will be true. The ghosts can say what they like." },
-    { "id": "favourite", "title": "Audience Favourite", "text": "The dead have taken a shine to {name}.", "effect": "immunity", "rule": "{name} can't be voted for today." },
-    { "id": "muted", "title": "Microphone Fault", "text": "Sound to one contestant has been lost.", "effect": "silence", "rule": "{name} can't speak during today's debate. Miming is encouraged." }
+    {
+      "id": "schedule",
+      "title": "Running Over",
+      "text": "We're behind schedule, and the ten o'clock news is getting angry.",
+      "effect": "shortDebate",
+      "rule": "Today's debate lasts two minutes."
+    },
+    {
+      "id": "delay",
+      "title": "Technical Difficulties",
+      "text": "The next programme has caught fire, so please fill the time.",
+      "effect": "longDebate",
+      "rule": "Today's debate lasts seven minutes."
+    },
+    {
+      "id": "censored",
+      "title": "Names Withheld",
+      "text": "Our lawyers have asked us to protect the guilty. And the innocent, if there's time.",
+      "effect": "secretBallot",
+      "rule": "Today's votes will be revealed without saying who cast them."
+    },
+    {
+      "id": "fanmail",
+      "title": "Fan Mail",
+      "text": "A letter has been pushed under a dressing room door. The postmark says 1983.",
+      "effect": "letter",
+      "rule": "One living player has secretly learned that somebody is innocent."
+    },
+    {
+      "id": "double",
+      "title": "Double or Nothing",
+      "text": "The studio is feeling generous. It won't last.",
+      "effect": "doubleClue",
+      "rule": "Win the next challenge and you'll earn two clues."
+    },
+    {
+      "id": "standards",
+      "title": "Broadcasting Standards",
+      "text": "The regulator has called. The studio has been told to stop making things up.",
+      "effect": "honestStation",
+      "rule": "The studio's own message tonight will be true. The ghosts can say what they like."
+    },
+    {
+      "id": "favourite",
+      "title": "Audience Favourite",
+      "text": "The dead have taken a shine to {name}.",
+      "effect": "immunity",
+      "rule": "{name} can't be voted for today."
+    },
+    {
+      "id": "muted",
+      "title": "Microphone Fault",
+      "text": "Sound to one contestant has been lost.",
+      "effect": "silence",
+      "rule": "{name} can't speak during today's debate. Miming is encouraged."
+    }
   ],
   "calls": {
     "tip": [

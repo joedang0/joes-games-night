@@ -73,7 +73,7 @@ public class RuleTests
         var guard = With(engine, Role.Guard);
         guard.LastProtectedId = null;
         engine.State.QuietNights = 0;
-        engine.State.MontyProtectsId = null;
+        engine.State.CallerProtectsId = null;
         engine.State.Challenge!.Answers.Clear();
         foreach (var murderer in engine.Living.Where(p => p.Role == Role.Murderer))
         {

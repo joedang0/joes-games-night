@@ -81,6 +81,8 @@ public class GameHub(GameService game) : Hub
 
     public string? SubmitChoice(bool end) => AsPlayer((engine, player) => engine.SubmitChoice(player, end));
 
+    public string? SubmitShare(string text) => AsPlayer((engine, player) => engine.SubmitShare(player, text));
+
     public string? AnswerCall() => AsPlayer((engine, player) => engine.AnswerCall(player));
 
     public string? HangUp() => AsPlayer((engine, player) => engine.HangUp(player));
@@ -111,6 +113,12 @@ public class GameHub(GameService game) : Hub
     public string? StartLieDetector(string playerId) => AsHost(() => game.Change(e => e.StartLieDetector(playerId)));
 
     public string? RemovePlayer(string playerId) => AsHost(() => game.RemovePlayer(playerId));
+
+    public string? RenamePlayer(string playerId, string name) => AsHost(() => game.ChangePlayer(playerId, (engine, player) => engine.Rename(player, name ?? "")));
+
+    public string? RemoveShare(string shareId) => AsHost(e => e.RemoveShare(shareId));
+
+    public string? SetVolume(int percent) => AsHost(() => game.SetVolume(percent));
 
     public string? RemovePhoto(string playerId, bool askForRetake) => AsHost(() => game.RemovePhoto(playerId, askForRetake));
 

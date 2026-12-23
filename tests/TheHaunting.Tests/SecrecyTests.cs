@@ -15,9 +15,9 @@ public class SecrecyTests
     [InlineData(10)]
     public void Screens_never_reveal_secrets(int players)
     {
-        for (var seed = 0; seed < 25; seed++)
+        for (var seed = 0; seed < 32; seed++)
         {
-            var engine = Bots.NewEngine(players, seed);
+            var engine = Bots.NewEngine(players, seed, story: Bots.Content.Episodes[seed % 4].Id);
             var bots = new Bots(engine, new Random(seed));
             while (engine.State.Phase != Phase.Credits)
             {
@@ -83,9 +83,11 @@ public class SecrecyTests
             copy.Script = ["changed"];
             copy.NewMurdererRecruited = !copy.NewMurdererRecruited;
             copy.DecoyId = "changed";
-            copy.MontyProtectsId = "changed";
-            copy.MontySmearsId = "changed";
+            copy.CallerProtectsId = "changed";
+            copy.CallerSmearsId = "changed";
             copy.Ballots = [];
+            copy.Shares = copy.Shares.Select(s => s.PlayerId == watcher?.Id || s.Id == copy.NamedShareId ? s
+                : s with { PlayerId = copy.Phase == Phase.Sharing ? s.PlayerId : "changed", Text = copy.Phase == Phase.Sharing ? "changed" : s.Text }).ToList();
             if (copy.Call is { } call && call.PlayerId != watcher?.Id)
             {
                 (call.Kind, call.Text, call.TargetId) = (CallKind.Threat, "changed", "changed");
@@ -144,8 +146,12 @@ public class SecrecyTests
     [Fact]
     public void The_night_victim_is_not_shown_before_morning()
     {
-        var engine = Bots.NewEngine(9, 3);
-        new Bots(engine, new Random(3)).PlayUntil(() => engine.State.Phase == Phase.Ghosts && engine.State.VictimId != null);
+        var engine = Enumerable.Range(0, 50).Select(seed =>
+        {
+            var game = Bots.NewEngine(9, seed);
+            new Bots(game, new Random(seed)).PlayUntil(() => game.State is { Phase: Phase.Ghosts, VictimId: not null } or { Phase: Phase.Credits });
+            return game;
+        }).First(game => game.State.Phase == Phase.Ghosts);
         var victim = engine.Find(engine.State.VictimId)!;
         var views = new ViewBuilder(engine);
         engine.TogglePause();

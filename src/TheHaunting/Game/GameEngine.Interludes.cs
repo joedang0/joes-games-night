@@ -11,7 +11,7 @@ public partial class GameEngine
     /// <summary>False when today's banishment will lead straight to the finale, so a promise about tonight can't be kept.</summary>
     private bool NightWillFollow => !State.IsTutorial && Living.Count() - 1 > Finalists && State.Round < LastRound;
 
-    // ---------- Monty's phone calls ----------
+    // ---------- Phone calls from the dead ----------
 
     public bool CanRingPhone => IsOrdinaryDebate && State.Call?.Round != State.Round;
 
@@ -19,7 +19,7 @@ public partial class GameEngine
     {
         if (!CanRingPhone)
         {
-            return "Monty calls once a day, during the debate.";
+            return "The phone rings once a day, during the debate.";
         }
         var reachable = Living.Where(p => CurrentEvent?.Effect != "silence" || p.Id != State.EventPlayerId).ToList();
         var fewestCalls = reachable.Min(p => p.CallsReceived);
@@ -66,7 +66,7 @@ public partial class GameEngine
             return "They've hung up.";
         }
         call.Answered = true;
-        AddNote(player, $"Monty called: \"{call.Text}\"");
+        AddNote(player, $"{{caller}} called: \"{call.Text}\"");
         return null;
     }
 
@@ -79,11 +79,11 @@ public partial class GameEngine
         return null;
     }
 
-    /// <summary>Once the day's votes are known, Monty rewards or punishes whoever he called.</summary>
+    /// <summary>Once the day's votes are known, the caller rewards or punishes whoever answered.</summary>
     private void SettleCall()
     {
-        State.MontyProtectsId = null;
-        State.MontySmearsId = null;
+        State.CallerProtectsId = null;
+        State.CallerSmearsId = null;
         if (State.Call is not { Answered: true } call || call.Round != State.Round || Find(call.PlayerId) is not { Alive: true } player)
         {
             return;
@@ -91,13 +91,13 @@ public partial class GameEngine
         var votedForTarget = State.Ballots.Any(b => b.Round == call.Round && b.VoterId == player.Id && b.TargetId == call.TargetId);
         if (call.Kind == CallKind.Bribe && votedForTarget)
         {
-            State.MontyProtectsId = player.Id;
-            AddNote(player, "Monty is pleased. Nobody can murder you tonight.");
+            State.CallerProtectsId = player.Id;
+            AddNote(player, "{caller} is pleased. Nobody can murder you tonight.");
         }
         else if (call.Kind == CallKind.Threat && votedForTarget)
         {
-            State.MontySmearsId = player.Id;
-            AddNote(player, "You ignored Monty's warning. He's about to tell everyone not to trust you.");
+            State.CallerSmearsId = player.Id;
+            AddNote(player, "You ignored {caller}'s warning. Everyone is about to be told not to trust you.");
         }
     }
 
@@ -133,8 +133,8 @@ public partial class GameEngine
     {
         var names = JoinNames(LastNightsFootage!.PlayerIds.Select(id => Find(id)!.Name));
         Enter(Phase.Footage, null,
-            "One moment. Security has found some footage from last night.",
-            $"That's {names}, out of their dressing rooms after dark.",
+            "One moment. We've found some camera footage from last night.",
+            $"That's {names}, out of their {{room}}s after dark.",
             "At least one of them only wanted a snack. The other may have been working, or murdering. We'll let them explain themselves.");
     }
 
@@ -152,7 +152,7 @@ public partial class GameEngine
             player.AdvertVoteId = null;
         }
         Enter(Phase.Advert, 30,
-            "We'll be right back, after this message from our sponsors.",
+            "{advertIntro}",
             $"{JoinNames(performers.Select(p => p.Name))}, on your feet. You have 30 seconds to sell us {product}.",
             "Perform it together. Everyone else will then choose the better one, and nobody can murder the winner tonight.");
     }
@@ -166,7 +166,7 @@ public partial class GameEngine
     }
 
     private void BeginAdvertVote() => Enter(Phase.AdvertVote, 30,
-        "And cut! Everyone else, ghosts included, choose the better performer on your phones.");
+        "Time's up! Everyone else, ghosts included, choose the better performer on your phones.");
 
     public bool CanJudgeAdvert(Player player) => player.Fate != Fate.Left && !State.Advert!.PlayerIds.Contains(player.Id);
 
@@ -221,7 +221,7 @@ public partial class GameEngine
         var secondsLeft = SecondsLeft ?? 0;
         State.LieTest = new LieTest { PlayerId = playerId, Questions = LieDetectorQuestions(player), DebateSecondsLeft = secondsLeft };
         Enter(Phase.HotSeat, null,
-            $"{player.Name}, take the hot seat. The machine is from 1983 and it's never been wrong, or cleaned.",
+            $"{player.Name}, take the hot seat. The machine is very old, and it's never been wrong, or cleaned.",
             "Read out each question. They answer out loud, and tap the same answer on their phone. They're allowed to lie.",
             "The machine then tells us how many lies it heard, but not which answers they were.");
         return null;
@@ -235,11 +235,11 @@ public partial class GameEngine
             : random.Next(2) == 0 && Find(picked) is { } choice && choice != player ? choice
             : Pick(Living.Where(p => p != player));
         var third = player.CallsReceived > 0 && State.Call is { Answered: true } call && call.PlayerId == player.Id
-            ? new LieQuestion("Did Monty give you a genuine tip on the phone?", call.Kind == CallKind.Tip)
+            ? new LieQuestion(Say("Did {caller} give you a genuine tip on the phone?"), call.Kind == CallKind.Tip)
             : new LieQuestion("On your phone last night, did you choose nobody at all?", picked == null);
         return
         [
-            new LieQuestion("Do you have a secret job on this show?", player.Role != Role.Contestant),
+            new LieQuestion("Do you have a secret job?", player.Role != Role.Contestant),
             new LieQuestion($"On your phone last night, did you choose {asked.Name}?", picked == asked.Id),
             third
         ];
@@ -317,7 +317,7 @@ public partial class GameEngine
         AddBest("Sharpest eye", innocents, p => VotesBy(p, Role.Murderer), votes => $"Voted for a murderer {CountOfTimes(votes)}.");
         if (Find(State.Advert?.WinnerId) is { } star)
         {
-            awards.Add(new Award("Star of the small screen", star.Id, $"Nobody will ever forget their work for {State.Advert!.Product}."));
+            awards.Add(new Award("Best salesperson", star.Id, $"Nobody will ever forget their work for {State.Advert!.Product}."));
         }
         return awards;
 

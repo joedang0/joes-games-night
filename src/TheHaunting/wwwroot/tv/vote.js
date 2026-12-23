@@ -86,7 +86,7 @@ export function createVoteShow({ stage, onProgress }) {
   }
 
   async function ordinaryVote(vote, wait) {
-    showVoter(vote, "voted for");
+    showVoter(vote, votedBefore(vote) ? "votes again, for" : "voted for");
     play("drumroll");
     await wait(view.reveal.holding ? 2200 : 1500);
     unmask(vote);
@@ -168,12 +168,17 @@ export function createVoteShow({ stage, onProgress }) {
       candidates.append(pile.element);
       candidates.classList.toggle("crowded", tally.size > 5);
     }
-    const name = vote.voterId ? byId(view, vote.voterId).name : "Somebody";
+    const name = vote.voterId ? byId(view, vote.voterId).name + (votedBefore(vote) ? " again" : "") : "Somebody";
     pile.voters.append((pile.count ? ", " : "") + name);
     pile.bulbs.append(h("span", { class: "bulb" }));
     pile.count++;
     shown++;
     onProgress();
+  }
+
+  /** Whoever wears the Harvest Crown votes twice. */
+  function votedBefore(vote) {
+    return Boolean(vote.voterId) && view.reveal.votes.slice(0, shown).some(v => v.voterId === vote.voterId);
   }
 
   function markFront() {
