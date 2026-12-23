@@ -1,0 +1,8 @@
+body.derby { --set: #1f5b36; --off-air: #0e2a19; --panel: #1b4a2d; --set-light: #2b7146; --faded: #b9d6c0; background: linear-gradient(#1f5b36, #0e2a19 24rem) fixed #0e2a19; }
+.derby .own { grid-template-columns: 6rem 1fr; align-items: center; }
+.derby .own .rider { width: 6rem; }
+.derby .picker .rider, .derby .picker .hat svg { width: 100%; height: auto; display: block; }
+.derby .pick { background: var(--panel); color: inherit; }
+.derby .pick[aria-pressed="true"] { background: var(--set-light); }
+.derby .dances { grid-template-columns: 1fr 1fr; }
+.derby .dances .pick { min-height: 3rem; }

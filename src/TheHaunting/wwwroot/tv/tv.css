@@ -54,12 +54,6 @@ body:not([data-story="broadcast"]) #scene .lamp.lit .beam { opacity: .28; }
 .teletext.proven { color: #ffef5c; }
 .teletext.lie { color: #7ef3ff; }
 
-.lobby { display: grid; grid-template-columns: 25rem 1fr; gap: 4rem; align-items: center; width: 86rem; }
-.lobby .join { display: grid; gap: .7rem; justify-items: center; }
-.lobby .qr { position: relative; z-index: 1; width: 21rem; background: #fff; padding: .6rem; border-radius: .8rem; }
-.lobby .url { font: 2.5rem/1 VT323, monospace; color: var(--mustard); }
-.lobby .empty { grid-column: 1 / -1; font-size: 2.2rem; }
-.lobby .count { margin-top: 1.4rem; }
 .people { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.2rem .6rem; justify-items: center; }
 .people .card { font-size: 1.45rem; width: 100%; }
 .people .frame { width: 9.2rem; }

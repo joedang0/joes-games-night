@@ -22,6 +22,8 @@ public enum ChallengeKind { WrongPicture, DeadAir, Blackout, MostLikely, PassThe
 public class GameState
 {
     public string GameId { get; set; } = NewId();
+    /// <summary>Which game the host has picked from the main menu.</summary>
+    public string? GameChoice { get; set; }
     public Phase Phase { get; set; } = Phase.Lobby;
     public int Round { get; set; }
     public bool IsTutorial { get; set; }

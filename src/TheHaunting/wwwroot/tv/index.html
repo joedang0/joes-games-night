@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>The Last Broadcast</title>
+  <title>Games Night</title>
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="tv.css">
+  <link rel="stylesheet" href="/derby/tv.css">
+  <link rel="stylesheet" href="menu.css">
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -13,9 +15,12 @@
   <div id="tip" hidden></div>
   <div id="call" role="status"></div>
   <footer id="guests"></footer>
+  <div id="derby" hidden></div>
+  <div id="menu" hidden></div>
   <div id="pin" hidden></div>
   <div id="offline" hidden>Reconnecting…</div>
   <div id="static" aria-hidden="true"></div>
+  <script type="importmap">{ "imports": { "three": "/lib/three/three.module.js" } }</script>
   <script src="/lib/signalr.min.js"></script>
   <script type="module" src="tv.js"></script>
 </body>

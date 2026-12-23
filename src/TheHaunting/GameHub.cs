@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.SignalR;
+using TheHaunting.Derby;
 using TheHaunting.Game;
 
 namespace TheHaunting;
@@ -85,6 +86,8 @@ public class GameHub(GameService game) : Hub
 
     public string? AnswerCall() => AsPlayer((engine, player) => engine.AnswerCall(player));
 
+    public string? ChooseLook(Look look) => AsRider((derby, player) => derby.ChooseLook(player, look));
+
     public string? HangUp() => AsPlayer((engine, player) => engine.HangUp(player));
 
     public string? SubmitAdvertVote(string performerId) => AsPlayer((engine, player) => engine.SubmitAdvertVote(player, performerId));
@@ -96,7 +99,20 @@ public class GameHub(GameService game) : Hub
             ? game.ChangePlayer(playerId, change)
             : "Your phone has lost its seat. Refresh the page.";
 
+    private string? AsRider(Func<DerbyEngine, Player, string?> change) =>
+        game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
+            ? game.ChangeDerby(playerId, change)
+            : "Your phone has lost its seat. Refresh the page.";
+
     // ---------- Host ----------
+
+    public string? ChooseGame(string? gameId) => AsHost(() => game.ChooseGame(gameId));
+
+    public string? ChooseTrack(string trackId) => AsHost(() => game.ChangeDerby(derby => derby.ChooseTrack(trackId)));
+
+    public string? ToggleMusic() => AsHost(() => game.ToggleMusic());
+
+    public string? ReleaseGeese() => AsHost(() => game.ChangeDerby(derby => derby.ReleaseGeese()));
 
     public string? Next(string expected) => AsHost(() => game.Next(expected));
 
@@ -104,9 +120,9 @@ public class GameHub(GameService game) : Hub
 
     public string? Back() => AsHost(game.Back);
 
-    public string? TogglePause() => AsHost(e => e.TogglePause());
+    public string? TogglePause() => AsHost(() => game.TogglePause());
 
-    public string? AddTime(int seconds) => AsHost(e => e.AddTime(seconds));
+    public string? AddTime(int seconds) => AsHost(() => game.AddTime(seconds));
 
     public string? RingPhone() => AsHost(() => game.Change(e => e.RingPhone()));
 

@@ -221,6 +221,7 @@ public partial class GameEngine
         }
         State = new GameState
         {
+            GameChoice = State.IsTutorial ? State.GameChoice : null,
             EpisodeChoice = State.IsTutorial ? State.EpisodeChoice : null,
             Players = State.Players.Where(p => p.Fate != Fate.Left).Select(p => new Player
             {

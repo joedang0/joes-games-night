@@ -2,17 +2,30 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
+using TheHaunting.Derby;
 using TheHaunting.Game;
 
 namespace TheHaunting;
 
 public enum Screen { Tv, Host, Player }
 
+/// <summary>A game on the main menu.</summary>
+public record MenuItem(string Id, string Title, string Tagline, int MinPlayers);
+
 public record Connection(Screen Screen, string? PlayerId, bool OnThisMachine);
 
 /// <summary>Owns the running game: one lock around every change, then save and send each screen its view.</summary>
 public class GameService : BackgroundService
 {
+    private const string MurderId = "broadcast";
+    private const string DerbyId = "derby";
+
+    private static readonly MenuItem[] Menu =
+    [
+        new(MurderId, "The Last Broadcast", "Find the murderers before the show ends.", GameEngine.MinPlayers),
+        new(DerbyId, "The Derby", "Ridiculous races on ridiculous tracks.", DerbyEngine.MinPlayers)
+    ];
+
     private const int MaxWrongPins = 5;
     private static readonly TimeSpan PinLockout = TimeSpan.FromSeconds(30);
 
@@ -32,9 +45,12 @@ public class GameService : BackgroundService
     private readonly Dictionary<string, Connection> connections = [];
     private readonly Dictionary<string, string> seatCodes = [];
     private List<string> undo;
+    /// <summary>Null unless the derby is being played. The players always belong to the lobby.</summary>
+    private DerbyEngine? derby;
     private bool awaitingResume;
     private bool hostHasConnected;
     private int volume = 70;
+    private bool musicOff;
     private int wrongPins;
     private DateTime pinLockedUntil;
 
@@ -56,6 +72,11 @@ public class GameService : BackgroundService
         {
             engine.State = saved;
             awaitingResume = true;
+            if (Load<DerbyState>("derby.json") is { } savedDerby)
+            {
+                derby = new DerbyEngine(savedDerby, () => engine.State.Players, new Random());
+                derby.Pause();
+            }
         }
     }
 
@@ -134,6 +155,16 @@ public class GameService : BackgroundService
         }
     }
 
+    public string? ToggleMusic()
+    {
+        lock (gate)
+        {
+            musicOff = !musicOff;
+        }
+        Broadcast();
+        return null;
+    }
+
     public string? SetVolume(int percent)
     {
         lock (gate)
@@ -190,9 +221,17 @@ public class GameService : BackgroundService
     /// <param name="expected">The step the host was looking at, so a double tap can't skip a phase.</param>
     public string? Next(string expected) => Change(e =>
     {
+        if (derby != null)
+        {
+            return NextInDerby(derby, expected);
+        }
         if (expected != e.Step)
         {
             return null;
+        }
+        if (e.State.Phase == Phase.Lobby && e.State.GameChoice != MurderId)
+        {
+            return e.State.GameChoice == DerbyId ? StartDerby(e) : "Choose a game first.";
         }
         var before = JsonSerializer.Serialize(e.State, Json);
         var error = e.Next();
@@ -203,6 +242,64 @@ public class GameService : BackgroundService
             Save("history.json", history);
         }
         return error;
+    });
+
+    private string? StartDerby(GameEngine e)
+    {
+        if (e.State.Players.Count < DerbyEngine.MinPlayers)
+        {
+            return $"You need at least {DerbyEngine.MinPlayers} players.";
+        }
+        derby = DerbyEngine.Start(() => engine.State.Players, new Random());
+        undo.Clear();
+        return null;
+    }
+
+    private string? NextInDerby(DerbyEngine race, string expected)
+    {
+        if (expected != race.Step)
+        {
+            return null;
+        }
+        undo.Add(JsonSerializer.Serialize(race.State, Json));
+        undo = undo.TakeLast(15).ToList();
+        return race.Next();
+    }
+
+    public string? ChooseGame(string? gameId) => Change(e =>
+    {
+        if (e.State.Phase != Phase.Lobby || derby != null)
+        {
+            return "Finish this game first.";
+        }
+        e.State.GameChoice = Menu.Any(g => g.Id == gameId) ? gameId : null;
+        return null;
+    });
+
+    public string? ChangeDerby(string playerId, Func<DerbyEngine, Player, string?> change) => ChangePlayer(playerId, (_, player) => derby == null ? "The derby is over." : change(derby, player));
+
+    public string? ChangeDerby(Func<DerbyEngine, string?> change) => Change(_ => derby == null ? "The derby is over." : change(derby));
+
+    public string? TogglePause() => Change(e =>
+    {
+        if (derby != null)
+        {
+            derby.TogglePause();
+        }
+        else
+        {
+            e.TogglePause();
+        }
+        return null;
+    });
+
+    public string? AddTime(int seconds) => Change(e =>
+    {
+        if (derby == null)
+        {
+            e.AddTime(seconds);
+        }
+        return null;
     });
 
     public string? StartTutorial() => Change(e =>
@@ -221,6 +318,13 @@ public class GameService : BackgroundService
         {
             return "There's nothing to go back to.";
         }
+        if (derby != null)
+        {
+            derby.State = JsonSerializer.Deserialize<DerbyState>(undo[^1], Json)!;
+            undo.RemoveAt(undo.Count - 1);
+            derby.RestartClock();
+            return null;
+        }
         var earlier = JsonSerializer.Deserialize<GameState>(undo[^1], Json)!;
         undo.RemoveAt(undo.Count - 1);
         foreach (var player in earlier.Players)
@@ -238,6 +342,13 @@ public class GameService : BackgroundService
 
     public string? NewGame() => Change(e =>
     {
+        if (derby != null)
+        {
+            derby = null;
+            undo.Clear();
+            e.State.GameChoice = null;
+            return null;
+        }
         foreach (var leaver in e.State.Players.Where(p => p.Fate == Fate.Left))
         {
             File.Delete(PhotoPath(leaver.Id));
@@ -255,7 +366,10 @@ public class GameService : BackgroundService
         e.RemovePlayer(playerId);
         if (inLobby)
         {
-            undo.Clear();
+            if (derby == null)
+            {
+                undo.Clear();
+            }
             File.Delete(PhotoPath(playerId));
         }
         return null;
@@ -280,6 +394,7 @@ public class GameService : BackgroundService
                 File.Delete(photo);
             }
             engine.State = new GameState();
+            derby = null;
             undo.Clear();
             seatCodes.Clear();
             awaitingResume = false;
@@ -455,20 +570,32 @@ public class GameService : BackgroundService
         switch (connection.Screen)
         {
             case Screen.Host:
-                var hostView = views.ForHost(connectedIds, undo.Count > 0);
+                var hostView = derby != null ? new DerbyViews(derby).ForHost(connectedIds, undo.Count > 0) : WithMenu(views.ForHost(connectedIds, undo.Count > 0));
                 hostView["awaitingResume"] = awaitingResume;
                 hostView["volume"] = volume;
+                hostView["musicOff"] = musicOff;
                 return hostView;
             case Screen.Player:
                 var player = engine.Find(connection.PlayerId);
-                return player == null ? null : views.ForPlayer(player);
+                return player == null ? null : derby != null ? new DerbyViews(derby).ForPlayer(player) : WithMenu(views.ForPlayer(player));
             default:
-                var tvView = views.Tv();
+                var tvView = derby != null ? new DerbyViews(derby).Tv() : WithMenu(views.Tv());
                 tvView["joinUrl"] = JoinUrl;
                 tvView["volume"] = volume;
+                tvView["musicOff"] = musicOff;
                 tvView["hostPin"] = connection.OnThisMachine && !hostHasConnected ? access.Pin : null;
                 return tvView;
         }
+    }
+
+    private Dictionary<string, object?> WithMenu(Dictionary<string, object?> view)
+    {
+        if (engine.State.Phase == Phase.Lobby)
+        {
+            view["menu"] = Menu;
+            view["gameChoice"] = engine.State.GameChoice;
+        }
+        return view;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -489,6 +616,7 @@ public class GameService : BackgroundService
                 }
                 revealed = !awaitingResume && DateTime.UtcNow - changedAt >= RevealPause && engine.RevealNext();
                 revealed |= !awaitingResume && engine.TickBomb();
+                revealed |= !awaitingResume && derby?.Tick() == true;
                 if (revealed)
                 {
                     SaveSession();
@@ -506,6 +634,7 @@ public class GameService : BackgroundService
     private void SaveSession()
     {
         Save("session.json", engine.State);
+        Save("derby.json", derby?.State);
         Save("undo.json", undo);
     }
 

@@ -52,6 +52,15 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 
+/* The Games Night title, one letter at a time */
+.title span { display: inline-block; white-space: pre; animation: title-drop .7s calc(.35s + var(--n) * .06s) cubic-bezier(.3, 1.6, .6, 1) backwards, title-bob 2.8s calc(1.4s + var(--n) * .13s) ease-in-out infinite; }
+.title span:nth-child(4n + 1) { color: #ffce4f; }
+.title span:nth-child(4n + 2) { color: #ff8a5c; }
+.title span:nth-child(4n + 3) { color: #6fd9cb; }
+.title span:nth-child(4n) { color: #ffe9c4; }
+@keyframes title-drop { from { transform: translateY(-3em) rotate(-25deg); opacity: 0; } }
+@keyframes title-bob { 0%, 40%, 100% { transform: none; } 20% { transform: translateY(-.09em) rotate(2deg); } }
+
 /* Playercard: a face on a television */
 .card { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
 .frame {
@@ -73,7 +82,7 @@ button { cursor: pointer; }
 .drawing { background: var(--cream); border-radius: .5em; width: 100%; aspect-ratio: 1; display: block; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; }
+  *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 
 /* Cut the Wire */

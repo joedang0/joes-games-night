@@ -1,0 +1,62 @@
+/* The derby has its own bright, printed-race-card look, over the top of the studio. */
+#derby { position: fixed; inset: 0; z-index: 3; background: #7cc4ea; color: #1f2a1c; overflow: hidden; --card: #fff8e6; --green: #1f5b36; --gold: #f5b82e; }
+#derby h1 { font-size: 4.2rem; }
+#derby .race-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#derby .track { position: absolute; inset: 0; }
+
+/* The strip map */
+.k-straight, .k-fork { background: #6fae62; }
+.k-loop { background: radial-gradient(circle at 50% 50%, #0000 1.1rem, #fff 1.15rem 1.35rem, #0000 1.4rem), #e23d3d; }
+.k-corkscrew { background: repeating-linear-gradient(60deg, #ff5fa2 0 1rem, #ffd9e8 1rem 2rem); }
+.k-helix { background: repeating-radial-gradient(circle at 50% 50%, #9b4fd0 0 .5rem, #b87be0 .5rem 1rem); }
+.k-jump { background: linear-gradient(90deg, #ff7f32 36%, #1f2a1c 36% 64%, #ff7f32 64%); }
+.k-hazard { background: repeating-linear-gradient(45deg, #f5b82e 0 1.2rem, #1f2a1c 1.2rem 2.4rem); }
+.k-climb { background: linear-gradient(8deg, #2fa35b 50%, #9ddab0 52%); }
+.k-drop { background: linear-gradient(-8deg, #2f7de1 50%, #a9cdf7 52%); }
+.k-bends, .k-zigzag { background: repeating-linear-gradient(115deg, #18b5b0 0 1.6rem, #4fd0cb 1.6rem 3.2rem); }
+.k-pipe { background: linear-gradient(#58b6e6, #d5f1fd 50%, #58b6e6); }
+.k-bridge { background: repeating-linear-gradient(90deg, #a97a47 0 1rem, #6b4526 1rem 1.2rem); }
+.k-bumps { background: radial-gradient(circle at 50% 100%, #c97a45 1.6rem, #0000 1.7rem) 0 0 / 3.4rem 100%, #f0cfa8; }
+
+/* Over the race */
+#derby .strip { display: flex; border-radius: .6rem; overflow: hidden; border: .25rem solid #fff; box-shadow: 0 .3rem .8rem #0004; }
+#derby .strip span { display: grid; place-items: center; height: 3.4rem; min-width: 0; }
+#derby .strip b { font: 1.1rem/1.05 Righteous, sans-serif; background: #ffffffe0; text-align: center; padding: .1rem .3rem; border-radius: .3rem; }
+#derby .leaders { position: absolute; right: 2rem; top: 1.6rem; width: 20rem; margin: 0; padding: .8rem 1rem .8rem 3.4rem; background: #fff8e6f2; border-radius: .7rem; font: 1.75rem/1.45 Righteous, sans-serif; z-index: 2; }
+#derby .leaders li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: .7rem solid var(--silk); padding-left: .7rem; margin-top: .2rem; list-style: none; counter-increment: place; }
+#derby .leaders { counter-reset: place; }
+#derby .leaders li::before { content: counter(place); position: absolute; left: 1.3rem; }
+#derby .starter { position: absolute; inset: 0; display: grid; place-items: center; font: 14rem Righteous, sans-serif; color: #fff; text-shadow: .6rem .6rem 0 #14351f; z-index: 2; }
+#derby .starter.words { font-size: 8rem; }
+#derby .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
+#derby .flash.go { animation: derby-flash 1.2s; }
+@keyframes derby-flash { 0%, 12% { opacity: .95; } 20% { opacity: .2; } 28% { opacity: .8; } 100% { opacity: 0; } }
+
+/* The race card */
+#derby .sheet { position: absolute; inset: 2rem 3rem; background: var(--card); border-radius: 1rem; padding: 1.8rem 2.4rem; display: flex; flex-direction: column; gap: 1.2rem; box-shadow: 0 .6rem 0 #0003, inset 0 0 0 .35rem var(--card), inset 0 0 0 .55rem var(--green); }
+#derby .heading { display: flex; justify-content: space-between; gap: 2rem; align-items: start; }
+#derby .heading h1 { color: var(--green); font-size: 3.7rem; }
+#derby .heading p { font-size: 1.8rem; }
+#derby .heading .eyebrow { font-weight: 700; font-size: 1.6rem; color: #a1441f; }
+#derby .runners { flex: 1; min-height: 0; display: grid; grid-auto-rows: 1fr; gap: .5rem 2.4rem; }
+#derby .runners.two { grid-template-columns: 1fr 1fr; }
+#derby .entry { display: grid; grid-template-columns: 7rem 1fr auto; gap: 1.2rem; align-items: center; min-height: 0; border-bottom: .15rem solid #1f5b3633; border-left: .8rem solid var(--silk); padding-left: .8rem; }
+#derby .entry .rider { height: 6.3rem; width: 7rem; }
+#derby .entry h2 { font-size: 2rem; }
+#derby .entry p { font-size: 1.45rem; line-height: 1.2; }
+#derby .form { font-style: italic; }
+#derby .sheet.later { animation: derby-card .7s 8.6s backwards; }
+@keyframes derby-card { from { transform: translateY(110%); } }
+#derby .track-title { position: absolute; left: 0; right: 0; bottom: 5rem; text-align: center; color: #fff; text-shadow: .25rem .25rem 0 #14351f; }
+#derby .track-title h1 { font-size: 9rem; }
+#derby .track-title p { font: 2.8rem Righteous, sans-serif; }
+#derby .replay { position: absolute; left: 2.5rem; top: 2rem; display: flex; gap: 1.2rem; align-items: center; font: 2.4rem Righteous, sans-serif; color: #fff; text-shadow: .15rem .15rem 0 #14351f; }
+#derby .replay b { background: #d63c2f; padding: .3rem 1.4rem; border-radius: .5rem; font-size: 3.2rem; text-shadow: none; }
+
+/* The result */
+#derby .result { position: absolute; inset: 0; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 2.4rem 0 1.4rem; z-index: 4; }
+#derby .result h1 { font-size: 7rem; text-shadow: .4rem .4rem 0 #14351f; }
+#derby .awards { display: flex; gap: 1.6rem; }
+#derby .awards div { background: #fff8e6; color: #1f2a1c; border-radius: .8rem; padding: .7rem 1.8rem; text-align: center; }
+#derby .awards span { display: block; font-size: 1.6rem; font-weight: 700; color: #a1441f; }
+#derby .awards b { font: 2.4rem Righteous, sans-serif; }

@@ -1,6 +1,8 @@
 import { h, byId, card, capital, drawing, connect, createTimer, clock } from "/shared/common.js";
 import { picture } from "./pictures.js";
 import { drawScene } from "./scenes.js";
+import { createDerby } from "/derby/tv.js";
+import { createMenu } from "./menu.js";
 import { createVoteShow } from "./vote.js";
 import { wake, play, setDrone, toggleMute, setVolume } from "./sound.js";
 
@@ -32,10 +34,12 @@ const SHOWS_GUESTS = ["Opening", "Night", "Ghosts", "Messages"];
 let current = null;
 let previousPhase = "";
 let previousContent = "";
-let previousPlayers = 0;
 let challengeStarted = 0;
 let lastTick = null;
+let pinWasAskedFor = false;
 
+const derby = createDerby($("derby"));
+const menu = createMenu($("menu"));
 const voteShow = createVoteShow({ stage: $("stage"), onProgress: () => { $("where").textContent = voteShow.progress(); } });
 
 setStory("broadcast");
@@ -48,7 +52,8 @@ document.addEventListener("keydown", async event => {
   }
   if (event.key.toLowerCase() === "h") {
     showPin(await hub.invoke("ShowHostPin"));
-    setTimeout(() => { $("pin").hidden = true; }, 15000);
+    pinWasAskedFor = true;
+    setTimeout(() => { $("pin").hidden = true; pinWasAskedFor = false; }, 15000);
   }
 });
 setInterval(() => {
@@ -100,6 +105,18 @@ function receive(view) {
   if (view.volume !== undefined) {
     setVolume(view.volume);
   }
+  if (view.phase !== "Lobby") {
+    menu.stop();
+  }
+  if (view.game === "derby") {
+    current = null;
+    previousContent = previousPhase = "";
+    voteShow.stop();
+    setTimer(null);
+    derby.update(view);
+    return;
+  }
+  derby.stop();
   if (view.phase === "Resume") {
     current = null;
     previousContent = "";
@@ -108,14 +125,36 @@ function receive(view) {
     $("stage").replaceChildren(h("h1", {}, "Please stand by"), h("p", { class: "lead" }, "The game was interrupted. The host can carry on or start afresh from the tablet."));
     return;
   }
+  if (view.phase === "Lobby") {
+    showMenu(view);
+    return;
+  }
   current = view;
   setStory(view.episode?.id ?? "broadcast");
   setTimer(view.timer);
   // Phones coming and going must not restart a reveal, so only redraw when something visible changed.
-  const content = JSON.stringify({ ...view, timer: null });
+  const content = JSON.stringify({ ...view, timer: null, volume: null, musicOff: null });
   if (content !== previousContent) {
     previousContent = content;
     render(view);
+  }
+}
+
+function showMenu(view) {
+  current = null;
+  previousContent = previousPhase = "";
+  voteShow.stop();
+  setTimer(null);
+  setDrone(false);
+  $("bar").hidden = $("tip").hidden = true;
+  $("stage").replaceChildren();
+  $("call").replaceChildren();
+  $("guests").replaceChildren();
+  menu.update(view);
+  if (view.hostPin) {
+    showPin(view.hostPin);
+  } else if (!pinWasAskedFor) {
+    $("pin").hidden = true;
   }
 }
 
@@ -128,9 +167,7 @@ function render(view) {
     if (view.phase === "Challenge") {
       startChallenge();
     }
-    if (view.phase !== "Lobby") {
-      staticBurst();
-    }
+    staticBurst();
   }
   document.body.dataset.mood = DARK.includes(view.phase) ? "dark" : TALKING.includes(view.phase) ? "talk" : "live";
   $("stage").classList.toggle("arrive", newPhase);
@@ -151,9 +188,7 @@ function render(view) {
     play("phone");
   }
   $("guests").replaceChildren(...(SHOWS_GUESTS.includes(view.phase) ? view.players.map(p => card(p)) : []));
-  if (view.hostPin) {
-    showPin(view.hostPin);
-  } else if (view.phase !== "Lobby" || newPhase) {
+  if (!pinWasAskedFor) {
     $("pin").hidden = true;
   }
   lightLamps(view);
@@ -163,24 +198,9 @@ function render(view) {
     staticBurst();
   }
   previousPhase = phaseKey;
-  previousPlayers = view.players.length;
 }
 
 const STAGES = {
-  Lobby: view => [
-    h("h1", {}, "The Last Broadcast"),
-    h("div", { class: "lobby" },
-      h("div", { class: "join panel" },
-        h("img", { class: "qr", src: "/qr.svg", alt: "QR code to join the game" }),
-        h("div", { class: "url" }, view.joinUrl.replace("http://", "")),
-        h("div", { class: "quiet" }, "Scan with your phone, on this Wi-Fi")),
-      h("div", {},
-        h("div", { class: "people" }, view.players.length
-          ? view.players.map(p => card(p))
-          : h("p", { class: "empty" }, "We're on air, and there's nobody on the set.")),
-        h("p", { class: "count" }, `${view.players.length} of ${view.maxPlayers} players` +
-          (view.players.length < view.minPlayers ? `, ${view.minPlayers - view.players.length} more needed` : ""))))
-  ],
   Roles: view => [
     h("h1", {}, "Who are you, really?"),
     h("p", { class: "lead" }, "Look at your phone. Show nobody."),
@@ -552,9 +572,6 @@ function playSounds(view, newPhase) {
     return;
   }
   if (!newPhase) {
-    if (view.phase === "Lobby" && view.players.length > previousPlayers) {
-      play("arrive");
-    }
     return;
   }
   switch (view.phase) {

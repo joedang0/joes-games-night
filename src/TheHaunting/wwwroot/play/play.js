@@ -1,5 +1,6 @@
-import { h, byId, card, capital, connect, createTimer, clock } from "/shared/common.js";
+import { h, byId, card, capital, connect, createTimer, clock, title } from "/shared/common.js";
 import { wake, play } from "/tv/sound.js";
+import { derbyScreen } from "/derby/play.js";
 import { canSpeak, allowSpeech, speakAs, hush } from "./speech.js";
 
 const app = document.getElementById("app");
@@ -18,6 +19,7 @@ let usingSeatCode = false;
 let toastTimer = null;
 let shownPhotoScreen = null;
 let previousContent = "";
+let shownScreen = null;
 let spoilerTimer = null;
 let spoilerEndsAt = null;
 
@@ -69,6 +71,11 @@ function receive(newView) {
 }
 
 function show(newView) {
+  document.body.classList.toggle("derby", newView.game === "derby");
+  if (newView.game === "derby") {
+    showDerby(newView);
+    return;
+  }
   const previousPhase = view?.phase;
   const wasRinging = isRinging();
   const wasTalking = Boolean(view?.prompt?.answered);
@@ -113,6 +120,24 @@ function show(newView) {
   setFuse(view.fuse);
 }
 
+function showDerby(newView) {
+  const moved = view?.phase !== newView.phase || view?.raceNumber !== newView.raceNumber;
+  view = newView;
+  draftKey = "";
+  hush();
+  const content = JSON.stringify(view);
+  if (content !== previousContent) {
+    previousContent = content;
+    render();
+  }
+  if (moved) {
+    scrollTo(0, 0);
+    navigator.vibrate?.(200);
+  }
+  setTimer(null);
+  setFuse(null);
+}
+
 function forgetSeat() {
   previousContent = "";
   localStorage.removeItem(TOKEN);
@@ -153,14 +178,24 @@ function button(label, onclick, { plain = false, disabled = false } = {}) {
   return h("button", { type: "button", class: `button ${plain ? "plain" : ""}`, onclick, disabled }, label);
 }
 
+/** Screens slide in when they're new, but not when they're only being updated. */
+function arriveOnce(screen) {
+  app.classList.toggle("arriving", screen !== shownScreen);
+  document.body.classList.toggle("menu", !view || view.phase === "Lobby");
+  document.body.dataset.choice = view?.gameChoice ?? "";
+  shownScreen = screen;
+}
+
 function render() {
+  const inLobby = view?.phase === "Lobby";
+  arriveOnce(!view ? `join ${usingSeatCode}` : inLobby ? photo ? "photo" : "lobby" : view.phase);
   if (!view) {
     app.replaceChildren(...joinScreen());
   } else if (view.phase === "Resume") {
     app.replaceChildren(h("h1", {}, "One moment"), h("p", {}, "The host is deciding whether to carry on with the last game."));
   } else {
     const me = byId(view, view.you.id);
-    const needsPhoto = view.phase === "Lobby" ? !me.photo && !photoSkipped : view.you.retakeRequested;
+    const needsPhoto = view.you.retakeRequested || (view.phase === "Lobby" || view.game === "derby") && !me.photo && !photoSkipped;
     if (needsPhoto || photo) {
       // Redrawing would remove the file input while the phone's camera is still open.
       const screen = photo?.url ?? "camera";
@@ -168,6 +203,12 @@ function render() {
         app.replaceChildren(...photoScreen(me).filter(Boolean));
         shownPhotoScreen = screen;
       }
+      return;
+    }
+    if (view.game === "derby") {
+      app.replaceChildren(...derbyScreen(view, send, render).flat().filter(Boolean));
+      setTimer(view.timer);
+      shownPhotoScreen = null;
       return;
     }
     app.replaceChildren(...gameScreen(me).flat().filter(Boolean));
@@ -205,7 +246,7 @@ function joinScreen() {
     }
   };
   return [
-    h("h1", {}, "The Last Broadcast"),
+    title("Games Night"),
     h("form", { class: "panel", onsubmit: submit },
       h("label", { for: "join-value" }, usingSeatCode ? "Six-digit seat code from the host" : "Your name", input),
       h("button", { class: "button" }, usingSeatCode ? "Take my seat" : "Join the game")),
@@ -231,9 +272,9 @@ function photoScreen(me) {
   }
   return [
     h("h1", {}, "Get camera ready"),
-    h("p", {}, "Take a selfie. It follows you through the whole game, in life and in death. It stays on the host's machine and is deleted at the end of the night."),
+    h("p", {}, "Take a selfie. It's your face in every game tonight. It stays on the host's machine and is deleted at the end of the night."),
     chooser("Take selfie"),
-    view.phase === "Lobby" && button("Skip and use a cartoon face", () => { photoSkipped = true; render(); }, { plain: true })
+    !view.you.retakeRequested && button("Skip and use a cartoon face", () => { photoSkipped = true; render(); }, { plain: true })
   ];
 }
 
@@ -296,8 +337,26 @@ async function upload(address, blob) {
 
 // ---------- Playing ----------
 
+function waitingScreen(me) {
+  const game = view.menu.find(g => g.id === view.gameChoice);
+  const others = view.players.filter(p => p.id !== me.id);
+  return [
+    h("div", { class: "spotlit" }, h("div", { class: "rays" }), card(me)),
+    h("h1", {}, "You're in!"),
+    h("div", { class: "panel next-up", role: "status" }, game
+      ? [h("p", {}, "Next up"), h("h2", {}, game.title), h("p", {}, game.tagline)]
+      : [h("h2", {}, "Which game will it be?"), h("p", {}, "Your host is choosing. Watch the TV.")]),
+    others.length > 0 && h("h2", {}, "Also here"),
+    others.length > 0 && h("div", { class: "people" }, others.map(p => card(p))),
+    h("p", { class: "quiet" }, "Keep this page open. If your phone locks, just open it again.")
+  ];
+}
+
 function gameScreen(me) {
-  const playing = !["Lobby", "Credits", "Awards", "TutorialEnd"].includes(view.phase);
+  if (view.phase === "Lobby") {
+    return waitingScreen(me);
+  }
+  const playing = !["Credits", "Awards", "TutorialEnd"].includes(view.phase);
   const proof = view.clues.filter(c => c.proven);
   const messages = view.clues.filter(c => !c.proven);
   return [
@@ -325,7 +384,6 @@ function heading(me) {
     return me.fate === "Left" ? "You've left the game" : "You're a ghost. Say nothing, and look mournful.";
   }
   return {
-    Lobby: "You're in. Watch the TV for the others.",
     Roles: "Your secret",
     TutorialEnd: "You're ready",
     Opening: "Listen to your host",
@@ -346,9 +404,6 @@ function heading(me) {
 
 function actionPanel() {
   const { phase, prompt, you } = view;
-  if (phase === "Lobby") {
-    return h("p", { class: "quiet" }, "Keep this page open. If your phone locks, just open it again.");
-  }
   if (phase === "Roles") {
     return button(you.ready ? "Waiting for the others" : "I know who I am", () => send("Ready"), { disabled: you.ready });
   }

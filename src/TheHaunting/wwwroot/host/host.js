@@ -11,7 +11,8 @@ const PHASES = {
   HotSeat: "Lie detector", Advert: "The sale", AdvertVote: "Judging the sale", AdvertResult: "Best salesperson", Footage: "Caught on camera",
   TutorialEnd: "End of practice"
 };
-const WAITS_FOR_PLAYERS = ["Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing"];
+const DERBY_PHASES = { LineUp: "Lining up", Race: "Racing", Result: "The result" };
+const WAITS_FOR_PLAYERS = ["Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing", "Betting", "Stables"];
 
 let view = null;
 let tvIsBusy = false;
@@ -103,7 +104,7 @@ function render() {
   } else if (view.awaitingResume) {
     app.replaceChildren(h("div", { class: "login" },
       h("h1", {}, "A game was interrupted"),
-      h("p", {}, `${view.players.length} players, ${view.round ? `day ${view.round}` : "not started"}. Carry on, or delete it along with everyone's photos?`),
+      h("p", {}, `${view.players.length} players were in it. Carry on, or delete it along with everyone's photos?`),
       button("Carry on", () => send("Resume"), { class: "main" }),
       button("Delete it and start afresh", () => send("EndSession"), { class: "danger" })));
   } else {
@@ -129,17 +130,21 @@ function login() {
   }, h("h1", {}, "Host the evening"), h("label", { for: "host-pin" }, "PIN shown on the TV"), input, h("button", { class: "main" }, "Take charge"));
 }
 
+const isDerby = () => view.game === "derby";
+const isRacing = () => view.phase === "Race";
+
 function topBar() {
   return h("div", { class: "top" },
-    h("h1", {}, view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
+    h("h1", {}, isDerby() ? `Race ${view.raceNumber}: ${DERBY_PHASES[view.phase].toLowerCase()}` : view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
     view.timer && [
       h("span", { id: "time", class: "time", role: "timer" }),
       button(view.timer.paused ? "Resume" : "Pause", () => send("TogglePause")),
       button("+1 minute", () => send("AddTime", 60))
     ],
+    isDerby() && isRacing() && button(view.paused ? "Resume" : "Pause", () => send("TogglePause")),
     view.ready && h("span", { class: "quiet" }, `${view.ready.done} of ${view.ready.total} ready`),
     h("span", { class: "end row" },
-      button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
+      !isDerby() && button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
       button("TV sound", tvSound),
       button("Options", options)));
 }
@@ -159,14 +164,51 @@ function next() {
     const names = view.allPlayers.filter(p => p.waiting).map(p => byId(view, p.id).name).join(", ");
     return confirmThen("Not everyone has finished", `Still waiting for ${names}. Move on without them?`, "Move on", () => send("Next", view.step));
   }
+  if (isDerby() && isRacing()) {
+    return confirmThen(`${view.nextLabel}?`, "It moves on by itself. Skipping means nobody sees the rest.", "Skip", () => send("Next", view.step));
+  }
   return send("Next", view.step);
 }
 
-function storyColumn() {
+function derbyColumn() {
   return h("div", {},
-    view.phase === "Lobby" ? lobbyPanel() : h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
-    button(tvIsBusy ? "Watch the TV" : view.nextLabel, next, { class: "main", disabled: tvIsBusy || view.phase === "Lobby" && view.players.length < view.minPlayers }),
-    view.phase === "Lobby" && practicePanel(),
+    h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
+    isRacing()
+      ? button(view.geeseReleased ? "The geese are out" : "Release the geese", () => send("ReleaseGeese"), { class: "main", disabled: view.geeseReleased || view.paused })
+      : button(view.nextLabel, next, { class: "main" }),
+    h("div", { class: "row" }, isRacing() && button(view.nextLabel, next), musicButton()),
+    view.phase === "LineUp" && h("div", { class: "panel" }, h("h2", {}, "Track"),
+      h("p", { class: "quiet" }, "Tap one to race there instead."),
+      h("div", { class: "row" }, view.tracks.map(t => button(t.name, () => send("ChooseTrack", t.id), { "aria-pressed": String(t.id === view.track.id) })))));
+}
+
+const musicButton = () => button(view.musicOff ? "Turn the music on" : "Turn the music off", () => send("ToggleMusic"));
+
+function menuPanel() {
+  const chosen = view.menu.find(g => g.id === view.gameChoice);
+  const missing = (chosen?.minPlayers ?? 0) - view.players.length;
+  return [
+    h("div", { class: "panel" }, h("h2", {}, "Pick a game"),
+      h("div", { class: "games" }, view.menu.map(game => h("button", { type: "button", class: `game ${game.id}`, "aria-pressed": String(game.id === view.gameChoice), onclick: () => send("ChooseGame", game.id) },
+        h("b", {}, game.title), h("span", {}, game.tagline), h("small", {}, `${game.minPlayers} or more players`)))),
+      h("div", { class: "row" }, musicButton())),
+    chosen?.id === "broadcast" && lobbyPanel(),
+    chosen && missing > 0 && h("p", {}, `${missing} more player${missing === 1 ? "" : "s"} needed.`),
+    button(chosen ? `Start ${chosen.title}` : "Pick a game to start", next, { class: "main", disabled: !chosen || missing > 0 }),
+    chosen?.id === "broadcast" && practicePanel()
+  ];
+}
+
+function storyColumn() {
+  if (isDerby()) {
+    return derbyColumn();
+  }
+  if (view.phase === "Lobby") {
+    return h("div", {}, menuPanel());
+  }
+  return h("div", {},
+    h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
+    button(tvIsBusy ? "Watch the TV" : view.nextLabel, next, { class: "main", disabled: tvIsBusy }),
     view.shares?.length > 0 && h("div", { class: "panel" },
       h("h2", {}, "What people wrote"),
       view.shares.map(share => h("div", { class: "written" }, h("p", {}, share.text), button("Take down", () => send("RemoveShare", share.id), { "aria-label": `Take down: ${share.text}` })))),
@@ -186,7 +228,6 @@ function chooseHotSeat() {
 }
 
 function lobbyPanel() {
-  const missing = view.minPlayers - view.players.length;
   const choice = h("select", { id: "episode", onchange: event => send("ChooseEpisode", event.target.value || null) },
     h("option", { value: "" }, "Surprise us with something unplayed"),
     view.episodes.map(e => h("option", { value: e.id, selected: e.id === view.episodeChoice }, e.title)));
@@ -195,8 +236,7 @@ function lobbyPanel() {
     h("h2", {}, "Tonight's story"),
     h("label", { for: "episode" }, "Story"), choice,
     chosen && h("p", {}, chosen.tagline),
-    chosen?.twist && h("p", {}, chosen.twist),
-    h("p", { class: "quiet" }, missing > 0 ? `${missing} more players needed.` : "You're ready to start, or wait for more people."));
+    chosen?.twist && h("p", {}, chosen.twist));
 }
 
 function practicePanel() {
@@ -236,7 +276,7 @@ function managePlayer(player, secret) {
   if (secret.hasPhoto) {
     actions.push(["Remove photo", () => send("RemovePhoto", player.id, false)]);
   }
-  if (view.phase === "Lobby") {
+  if (view.phase === "Lobby" || isDerby()) {
     actions.unshift(["Change name", () => rename(player)]);
   }
   if (player.alive) {
@@ -257,8 +297,8 @@ function options() {
     actions.push(["Go back one step", () => confirmThen("Go back one step?", "Anything chosen since then will be undone.", "Go back", () => send("Back"))]);
   }
   if (!["Lobby", "Credits", "Awards", "TutorialEnd"].includes(view.phase)) {
-    const label = view.tutorial ? "End the practice" : "Abandon this game";
-    actions.push([label, () => confirmThen(`${label}?`, "Everyone returns to the lobby with their names and photos.", label, () => send("NewGame")), true]);
+    const label = view.tutorial ? "End the practice" : "Quit to the main menu";
+    actions.push([label, () => confirmThen(`${label}?`, "This game ends for everyone. They keep their names and photos.", label, () => send("NewGame")), true]);
   }
   actions.push(["Forget which stories we've had", () => confirmThen("Forget past stories?", "Stories, deaths and challenges you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
   actions.push(["End the night", () => confirmThen("End the night?", "This removes everyone and permanently deletes all their photos.", "End and delete photos", () => send("EndSession")), true]);

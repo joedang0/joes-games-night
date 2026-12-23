@@ -77,7 +77,7 @@ export function clock(seconds) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-function illustration(player) {
+export function illustration(player) {
   let hash = 0;
   for (const letter of player.id) {
     hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
@@ -112,6 +112,9 @@ export function card(player, { extra = null, classes = "", asLiving = false } = 
     dead && h("div", { class: "fate" }, player.revealedRole ? `${FATES[player.fate]}: ${player.revealedRole}` : FATES[player.fate]),
     extra);
 }
+
+/** A heading whose letters can each move by themselves, but which is still read out as words. */
+export const title = text => h("h1", { class: "title", "aria-label": text }, [...text].map((letter, n) => h("span", { style: `--n: ${n}`, "aria-hidden": "true" }, letter)));
 
 const SVG = "http://www.w3.org/2000/svg";
 
