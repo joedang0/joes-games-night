@@ -1,5 +1,6 @@
 import { h, byId, card, drawing, connect, createTimer, clock } from "/shared/common.js";
 import { picture } from "./pictures.js";
+import { createVoteShow } from "./vote.js";
 import { wake, play, setDrone, toggleMute } from "./sound.js";
 
 const $ = id => document.getElementById(id);
@@ -12,7 +13,7 @@ const PLACES = {
   ChallengeResult: v => v.challenge.title,
   Debate: v => v.isFinale ? "The Final Transmission" : `Day ${v.round}: the debate`,
   Vote: v => v.tiedIds.length ? "The revote" : v.isFinale ? "The final vote" : `Day ${v.round}: the vote`,
-  VoteReveal: v => `Vote ${v.reveal.votes.length} of ${v.reveal.total}`,
+  VoteReveal: () => voteShow.progress(),
   HotSeat: () => "The lie detector",
   Footage: v => `Night ${v.round - 1}, caught on camera`,
   Night: v => `Night ${v.round - 1}`,
@@ -28,9 +29,10 @@ let current = null;
 let previousPhase = "";
 let previousContent = "";
 let previousPlayers = 0;
-let shownVotes = 0;
 let challengeStarted = 0;
 let lastTick = null;
+
+const voteShow = createVoteShow({ stage: $("stage"), onProgress: () => { $("where").textContent = voteShow.progress(); } });
 
 drawStudio();
 wake();
@@ -46,10 +48,23 @@ document.addEventListener("keydown", async event => {
   }
 });
 setInterval(() => {
-  if (current?.reveal?.holding || (current?.phase === "HotSeat" && current.lieTest.lies === null)) {
+  if ((current?.phase === "ChoiceReveal" && current.reveal.holding) || (current?.phase === "HotSeat" && current.lieTest.lies === null)) {
     play("heartbeat");
   }
 }, 1100);
+setInterval(() => {
+  if (current?.phase !== "Challenge" || !current.challenge.startedAt) {
+    return;
+  }
+  if (current.challenge.kind === "PassTheBomb" && !current.challenge.bombIsFinished) {
+    play("tick");
+  }
+  const airClockFace = $("air-clock");
+  if (airClockFace && airClockFace.textContent !== airClock()) {
+    airClockFace.textContent = airClock();
+    play("knock");
+  }
+}, 250);
 setInterval(() => {
   if (current?.call && !current.call.answered) {
     play("phone");
@@ -99,9 +114,9 @@ function receive(view) {
 function render(view) {
   const phaseKey = `${view.gameId}:${view.phase}:${view.round}:${view.tiedIds.length}`;
   const newPhase = phaseKey !== previousPhase;
+  const bombJustFinished = view.phase === "Challenge" && view.challenge.bombIsFinished && $("stage").querySelector(".bomb");
   const newCall = Boolean(view.call) && !$("call").childElementCount;
   if (newPhase) {
-    shownVotes = 0;
     if (view.phase === "Challenge") {
       startChallenge();
     }
@@ -110,11 +125,19 @@ function render(view) {
     }
   }
   document.body.dataset.mood = DARK.includes(view.phase) ? "dark" : TALKING.includes(view.phase) ? "talk" : "live";
+  $("stage").classList.toggle("arrive", newPhase);
+  if (view.phase === "VoteReveal") {
+    voteShow.update(view, newPhase);
+  } else {
+    voteShow.stop();
+    $("stage").replaceChildren(...STAGES[view.phase](view).flat().filter(Boolean));
+  }
   $("bar").hidden = !PLACES[view.phase];
   $("where").textContent = PLACES[view.phase]?.(view) ?? "";
-  $("ready").textContent = view.ready && view.phase !== "Roles" ? `${view.ready.done} of ${view.ready.total} ready` : "";
-  $("stage").classList.toggle("arrive", newPhase);
-  $("stage").replaceChildren(...STAGES[view.phase](view).filter(Boolean));
+  // How many have tapped would give away the time in Ten Seconds to Air.
+  $("ready").textContent = view.ready?.total && view.phase !== "Roles" && !(view.phase === "Challenge" && view.challenge.kind === "TenSeconds") ? `${view.ready.done} of ${view.ready.total} ready` : "";
+  $("tip").hidden = !view.tutorial;
+  $("tip").replaceChildren(...(view.tutorial ? [h("b", {}, `Practice ${view.tutorial.step} of ${view.tutorial.total}`), h("span", {}, view.tutorial.tv)] : []));
   $("call").replaceChildren(...phoneCall(view));
   if (newCall) {
     play("phone");
@@ -127,9 +150,12 @@ function render(view) {
   }
   lightLamps(view);
   playSounds(view, newPhase);
+  if (bombJustFinished) {
+    (view.challenge.defused ? ["relief"] : ["crash", "slam"]).forEach(sound => play(sound));
+    staticBurst();
+  }
   previousPhase = phaseKey;
   previousPlayers = view.players.length;
-  shownVotes = view.reveal?.votes?.length ?? 0;
 }
 
 const STAGES = {
@@ -152,7 +178,10 @@ const STAGES = {
     h("p", { class: "lead" }, "Look at your phone. Show nobody."),
     h("p", { class: "lead quiet" }, `${view.ready.done} of ${view.ready.total} know their secret`)
   ],
-  Opening: view => [
+  Opening: view => view.tutorial ? [
+    h("h1", {}, "Practice round"),
+    h("p", { class: "lead" }, "One quick day and night, to show you how it works. Nothing counts.")
+  ] : [
     h("h1", {}, view.episode.title),
     h("p", { class: "lead" }, view.episode.tagline),
     h("p", { class: "teletext late" }, "Somebody here is a murderer.")
@@ -162,10 +191,18 @@ const STAGES = {
     if (challenge.kind === "Blackout") {
       return blackout(view);
     }
+    if (challenge.kind === "PassTheBomb" && challenge.startedAt) {
+      return bomb(view);
+    }
+    if (challenge.kind === "TenSeconds" && challenge.startedAt) {
+      return [h("div", { id: "air-clock" }, airClock()), h("p", { class: "lead" }, "Tap when you think ten seconds are up. No counting out loud.")];
+    }
     return [
       h("h1", {}, challenge.title),
       h("div", { class: "rules" }, challenge.rules.map(r => h("p", { class: "lead" }, r))),
       challenge.kind === "DeadAir" && h("p", { class: "teletext proven" }, `${byId(view, challenge.operatorId).fullName} enters the code. ${challenge.digits} digits, one try.`),
+      challenge.kind === "CutTheWire" && wires(view),
+      challenge.kind === "PrizePot" && h("p", { class: "teletext proven" }, `Target: £${challenge.needed} from ${challenge.living} of you.`),
       challenge.kind === "MostLikely" && h("p", { class: "teletext" }, `The room agrees when ${challenge.needed} or more of you pick the same person.`)
     ];
   },
@@ -173,7 +210,7 @@ const STAGES = {
     const { challenge } = view;
     const newClues = view.clues.filter(c => c.proven && c.round === view.round);
     return [
-      challenge.kind === "WrongPicture" ? h("h1", {}, "The gallery") : h("h1", {}, challenge.won ? "You win a clue" : "No clue today"),
+      challenge.won === null ? h("h1", {}, challenge.kind === "CastingCall" ? "The auditions" : "The gallery") : h("h1", {}, view.tutorial ? "Here's your clue" : challenge.won ? "You win a clue" : "No clue today"),
       challengeResult(view),
       ...newClues.map(c => h("p", { class: "teletext proven late" }, c.text))
     ];
@@ -184,17 +221,17 @@ const STAGES = {
     clueList(view)
   ] : [h("div", { class: "split" },
     h("div", { class: "evidence" }, clueList(view),
-      (view.event || view.call?.finished || view.lieDetectorReady) && h("div", { class: "panel" }, h("h3", {}, "Today"), h("ul", {},
+      (view.event || view.challenge?.recap || view.call?.finished || view.lieDetectorReady) && h("div", { class: "panel" }, h("h3", {}, "Today"), h("ul", {},
         view.event && h("li", {}, view.event.rule),
+        view.challenge?.recap && h("li", {}, view.challenge.recap),
         view.call?.finished && h("li", {}, `Monty phoned ${byId(view, view.call.playerId).name}.`),
         view.lieDetectorReady && h("li", {}, "The lie detector is ready. It works once tonight.")))),
-    h("div", { class: "people" }, view.players.map(p => withDrawing(card(p), view.challenge?.drawings?.[p.id]))))],
+    h("div", { class: "people" }, view.players.map(p => withPicture(card(p), challengePicture(view, p)))))],
   Vote: view => [
     h("h1", {}, view.tiedIds.length ? "It's a tie" : "Cast your vote"),
     view.tiedIds.length > 0 && h("div", { class: "spotlight" }, view.tiedIds.map(id => card(byId(view, id)))),
     h("p", { class: "lead" }, view.isFinale ? "Somebody wants to keep going. Ghosts, your votes break a tie." : "Who should leave the show? Choose on your phone.")
   ],
-  VoteReveal: voteReveal,
   Banished: view => {
     const player = byId(view, view.banished.id);
     if (!player) {
@@ -204,9 +241,8 @@ const STAGES = {
       h("h1", {}, `${player.name} is banished`),
       view.banished.tieBreak && h("p", { class: "lead" }, view.banished.tieBreak),
       h("div", { class: "spotlight" }, card({ ...player, revealedRole: null, revealedMurderer: false }, { asLiving: true, classes: "going-dark" })),
-      h("p", { class: `teletext late ${player.revealedMurderer ? "proven" : ""}` },
-        !player.revealedRole ? "Murderer or innocent? You'll find out when the show ends."
-          : `They were ${player.revealedRole}.`)
+      h("p", { class: "lead late" }, player.revealedRole ? `${player.name} was...` : "Murderer or innocent? You'll find out when the show ends."),
+      player.revealedRole && h("p", { class: `teletext verdict-line later ${player.revealedMurderer ? "proven" : ""}` }, player.revealedRole)
     ];
   },
   Night: () => [
@@ -273,6 +309,14 @@ const STAGES = {
     h("div", { class: "awards" }, view.awards.map(award => h("div", { class: "award panel" },
       h("h3", {}, award.title), card(byId(view, award.playerId), { asLiving: true }), h("p", {}, award.reason))))
   ],
+  TutorialEnd: view => {
+    const murderer = view.players.find(p => p.revealedMurderer);
+    return [
+      h("h1", {}, "You're ready"),
+      murderer && h("p", { class: "teletext proven" }, `The practice murderer was ${murderer.name}.`),
+      h("div", { class: "panel still-to-come" }, h("h3", {}, "Also in the real show"), h("ul", {}, view.tutorial.stillToCome.map(line => h("li", {}, line))))
+    ];
+  },
   FinaleIntro: view => [
     h("h1", {}, "The Final Transmission"),
     h("div", { class: "choices" }, view.players.filter(p => p.alive).map(p => card(p))),
@@ -347,10 +391,18 @@ function suspect(player) {
   return figure;
 }
 
-function withDrawing(playerCard, strokes) {
-  if (strokes) {
+/** What this player drew, or their audition photo. */
+function challengePicture(view, player) {
+  const { drawings, auditions } = view.challenge ?? {};
+  return auditions?.[player.id] ? h("img", { class: "drawing", src: auditions[player.id], alt: "" })
+    : drawings?.[player.id] ? drawing(drawings[player.id])
+    : null;
+}
+
+function withPicture(playerCard, picture) {
+  if (picture) {
     playerCard.classList.add("artist");
-    playerCard.prepend(drawing(strokes));
+    playerCard.prepend(picture);
   }
   return playerCard;
 }
@@ -359,8 +411,25 @@ function challengeResult(view) {
   const { challenge } = view;
   switch (challenge.kind) {
     case "WrongPicture":
-      return h("div", { class: "gallery" }, view.players.filter(p => challenge.drawings[p.id]).map(p =>
-        h("figure", {}, drawing(challenge.drawings[p.id]), h("figcaption", {}, p.fullName))));
+    case "CastingCall":
+      return h("div", { class: "gallery" }, view.players.filter(p => challengePicture(view, p)).map(p =>
+        h("figure", {}, challengePicture(view, p), h("figcaption", {}, p.fullName))));
+    case "PassTheBomb":
+      return [
+        h("p", { class: "lead" }, challenge.recap),
+        h("div", { class: "passes" }, challenge.passes.map(pass => h("span", { class: pass.jumped ? "jumped" : "" }, byId(view, pass.playerId).name))),
+        challenge.passes.some(p => p.jumped) && h("p", { class: "quiet" }, "Red names got it because the last person held on for too long.")
+      ];
+    case "PrizePot":
+      return h("p", { class: "lead" }, challenge.recap);
+    case "TenSeconds":
+      return h("div", { class: "taps" }, view.players.filter(p => p.alive).map(p => {
+        const tap = challenge.taps.find(t => t.playerId === p.id);
+        return { player: p, seconds: tap?.seconds ?? null };
+      }).sort((a, b) => Math.abs((a.seconds ?? 99) - 10) - Math.abs((b.seconds ?? 99) - 10)).map(({ player, seconds }) =>
+        card(player, { extra: h("div", { class: `tap ${seconds >= 8.5 && seconds <= 11.5 ? "close" : ""}` }, seconds?.toFixed(1) ?? "No tap") })));
+    case "CutTheWire":
+      return [wires(view), h("p", { class: "lead" }, challenge.recap)];
     case "DeadAir":
       return h("p", { class: "lead" }, challenge.entered
         ? `${byId(view, challenge.operatorId).name} entered ${challenge.entered}. ${challenge.won ? "We're back on air." : "Wrong. Somebody's digit was off."}`
@@ -373,6 +442,46 @@ function challengeResult(view) {
         a.votes === 0 ? "Nobody answered"
           : `${a.playerIds.map(id => byId(view, id).name).join(" and ")}, ${a.votes} vote${a.votes === 1 ? "" : "s"}${a.votes >= challenge.needed ? ". You agreed." : ". Not enough of you agreed."}`)));
   }
+}
+
+// ---------- Pass the Bomb, Ten Seconds and Cut the Wire ----------
+
+function bomb(view) {
+  const { challenge } = view;
+  if (!challenge.bombIsFinished) {
+    return [
+      h("div", { class: "bomb" }, bombPicture()),
+      h("p", { class: "lead" }, `It's reached ${view.bombReached} of ${challenge.living} of you. Who hasn't had it?`)
+    ];
+  }
+  const holder = byId(view, challenge.holderId);
+  return challenge.defused
+    ? [h("h1", {}, "Bomb defused"), h("p", { class: "lead" }, "It reached everyone in time.")]
+    : [h("h1", { class: "boom" }, "BOOM"), h("div", { class: "spotlight" }, card(holder)), h("p", { class: "lead" }, `It went off on ${holder.name}.`)];
+}
+
+function bombPicture() {
+  const holder = document.createElement("div");
+  holder.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M118 52q14-34 48-22" fill="none" stroke="#b98f55" stroke-width="8"/>
+    <circle class="spark" cx="168" cy="30" r="13" fill="#f3b83b"/><path d="M84 44h36v26H84z" fill="#26393a"/><circle cx="100" cy="122" r="66" fill="#0b1617" stroke="#26393a" stroke-width="5"/>
+    <path d="M62 104q8-26 32-32" fill="none" stroke="#a9bdb4" stroke-width="9" stroke-linecap="round"/></svg>`;
+  return holder.firstElementChild;
+}
+
+/** The TV runs on the same machine as the game, so their clocks agree. */
+function airClock() {
+  const elapsed = Math.floor((Date.now() - Date.parse(current.challenge.startedAt)) / 1000);
+  return elapsed < 4 ? String(Math.max(0, elapsed)) : "?";
+}
+
+function wires(view) {
+  const { challenge } = view;
+  const finished = challenge.safeWire !== null;
+  return h("div", { class: "wires" }, challenge.wires.map((name, i) => h("div", { class: `wire ${name} ${finished && challenge.cutWire === i ? "cut" : ""}` },
+    h("b", {}, name),
+    h("div", { class: "strand" }),
+    finished && h("div", { class: "verdict" }, challenge.safeWire === i ? "Safe" : challenge.cutWire === i ? "Bang" : ""),
+    finished && h("div", { class: "voters" }, view.players.filter(p => challenge.wireVotes[p.id] === i).map(p => p.name).join(", ")))));
 }
 
 // ---------- Blackout ----------
@@ -402,48 +511,10 @@ function blackout(view) {
   ];
 }
 
-// ---------- The vote ----------
-
-function voteReveal(view) {
-  const { reveal } = view;
-  const piles = new Map();
-  reveal.votes.forEach((vote, i) => {
-    piles.set(vote.targetId, [...(piles.get(vote.targetId) ?? []), { ...vote, fresh: i >= shownVotes }]);
-  });
-  const most = Math.max(0, ...[...piles.values()].map(p => p.length));
-  const front = [...piles].filter(([, pile]) => pile.length === most).map(([id]) => id);
-  const settled = reveal.finished && reveal.total > 0;
-  const latest = reveal.votes.at(-1);
-  const voterName = vote => vote.voterId ? byId(view, vote.voterId).name : "Somebody";
-  let calling;
-  if (settled) {
-    calling = front.length > 1 ? ["After all that", h("strong", {}, "It's a tie")] : [`With ${most} vote${most === 1 ? "" : "s"}`, h("strong", {}, byId(view, front[0]).name)];
-  } else if (reveal.holding) {
-    calling = ["Everything rests on", h("strong", {}, "the next vote")];
-  } else if (latest) {
-    calling = [`${voterName(latest)} voted for`, h("strong", {}, byId(view, latest.targetId).name)];
-  } else {
-    calling = reveal.total ? ["Lights down", h("strong", {}, "The votes are in")] : [h("strong", {}, "Nobody voted")];
-  }
-  return [h("div", { class: `${reveal.holding ? "holding" : ""} ${settled ? "settled" : ""}` },
-    h("div", { class: `calling ${reveal.votes.length > shownVotes ? "fresh" : ""}` }, calling),
-    h("div", { class: "candidates" }, [...piles].map(([id, pile]) => card(byId(view, id), {
-      classes: front.includes(id) ? "front" : "",
-      extra: [
-        h("div", { class: "bulbs" }, pile.map(v => h("span", { class: `bulb ${v.fresh ? "fresh" : ""}` }))),
-        h("div", { class: "voters" }, pile.map((v, i) => h("span", { class: v.fresh ? "fresh" : "" }, (i ? ", " : "") + voterName(v))))
-      ]
-    }))))];
-}
-
 // ---------- Sound and scenery ----------
 
 function playSounds(view, newPhase) {
   setDrone(DARK.includes(view.phase));
-  if (view.phase === "VoteReveal" && view.reveal.votes.length > shownVotes) {
-    play(view.reveal.finished ? "sting" : "knock", 1.1);
-    return;
-  }
   if (view.phase === "HotSeat" && !newPhase) {
     play(view.lieTest.lies === null ? "tick" : view.lieTest.lies ? "buzzer" : "relief");
     return;
@@ -459,7 +530,7 @@ function playSounds(view, newPhase) {
     return;
   }
   switch (view.phase) {
-    case "Opening": case "Challenge": case "Advert": case "Awards": play("jingle"); break;
+    case "Opening": case "Challenge": case "Advert": case "Awards": case "TutorialEnd": play("jingle"); break;
     case "HotSeat": play("powerDown"); break;
     case "AdvertResult": play("relief"); break;
     case "ChallengeResult": play(view.challenge.won === false ? "sting" : "relief"); break;
@@ -467,7 +538,17 @@ function playSounds(view, newPhase) {
     case "Messages": [0.5, 1, 1.5].forEach(at => play("whisper", at)); break;
     case "Morning": play(view.death.victimId ? "crash" : "relief"); break;
     case "Debate": case "Vote": case "Choice": play("bell"); break;
-    case "Banished": play("powerDown", 1.4); play(byId(view, view.banished.id)?.revealedMurderer ? "relief" : "sting", 3.6); break;
+    case "Banished": {
+      const banished = byId(view, view.banished.id);
+      if (banished) {
+        play("powerDown", 1.4);
+      }
+      if (banished?.revealedRole) {
+        play("drumroll", 3.6);
+        play(banished.revealedMurderer ? "relief" : "sting", 5);
+      }
+      break;
+    }
     case "FinaleIntro": play("crash"); play("midnight", 1); break;
     case "Credits": play("crash"); play(view.ending.murderersWon ? "sting" : "jingle", 1); break;
   }

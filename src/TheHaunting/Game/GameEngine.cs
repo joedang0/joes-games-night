@@ -44,7 +44,9 @@ public partial class GameEngine
         name = name.Trim();
         if (State.Phase != Phase.Lobby)
         {
-            return (null, "The show has already started. Ask the host for a seat code if you were already playing.");
+            return (null, State.IsTutorial
+                ? "They're having a practice round. You can join when it ends."
+                : "The show has already started. Ask the host for a seat code if you were already playing.");
         }
         if (State.Players.Count >= MaxPlayers)
         {
@@ -119,8 +121,12 @@ public partial class GameEngine
                 }
                 StartGame();
                 break;
+            case Phase.Opening when State.IsTutorial: Enter(Phase.Roles, null); break;
+            case Phase.Roles when State.IsTutorial: BeginTutorialChallenge(); break;
+            case Phase.Morning when State.IsTutorial: EndTutorial(); break;
             case Phase.Roles: BeginOpening(); break;
             case Phase.Opening: BeginChallenge(); break;
+            case Phase.Challenge when Challenges.NeedsStart(State.Challenge!): StartChallengeClock(); break;
             case Phase.Challenge: BeginChallengeResult(); break;
             case Phase.ChallengeResult: BeginDebate(); break;
             case Phase.Debate when State.IsFinale: BeginChoice(); break;
@@ -146,6 +152,7 @@ public partial class GameEngine
             case Phase.Choice: BeginChoiceReveal(); break;
             case Phase.ChoiceReveal: ContinueChoiceReveal(); break;
             case Phase.Credits: BeginAwards(); break;
+            case Phase.TutorialEnd: return "The practice round is over. Return to the lobby to play.";
             case Phase.Awards: return "The show is over. Return to the lobby for another.";
         }
         return null;
@@ -154,7 +161,7 @@ public partial class GameEngine
     private void Enter(Phase phase, int? seconds, params string[] script)
     {
         State.Phase = phase;
-        State.Script = script.ToList();
+        State.Script = TutorialStep?.Script ?? script.ToList();
         State.PausedSeconds = null;
         State.TimerEndsAt = seconds == null ? null : DateTime.UtcNow.AddSeconds(seconds.Value);
     }
@@ -190,9 +197,13 @@ public partial class GameEngine
     /// <summary>Returns everyone to the lobby with their names and photos.</summary>
     public void NewGame()
     {
-        history.Record(State);
+        if (!State.IsTutorial)
+        {
+            history.Record(State);
+        }
         State = new GameState
         {
+            EpisodeChoice = State.IsTutorial ? State.EpisodeChoice : null,
             Players = State.Players.Where(p => p.Fate != Fate.Left).Select(p => new Player
             {
                 Id = p.Id,
@@ -218,8 +229,19 @@ public partial class GameEngine
             State.EpisodeId = history.Pick(content.Episodes, e => "episode:" + e.Id, used, random).Id;
         }
 
+        DealRoles(RollMurdererCount(State.Players.Count));
+        State.EventIds = Enumerable.Range(0, 3)
+            .Select(_ => history.Pick(Episode.Events, e => EpisodeKey("event", e.Id), used, random).Id)
+            .ToList();
+        Enter(Phase.Roles, null,
+            "Everyone, look at your phone and find out who you really are. Show nobody, and keep your face under control.",
+            "When every phone is ready, we go live.");
+    }
+
+    private void DealRoles(int murderers)
+    {
         var count = State.Players.Count;
-        var roles = Enumerable.Repeat(Role.Murderer, RollMurdererCount(count)).Append(Role.Guard).Append(Role.Watcher).ToList();
+        var roles = Enumerable.Repeat(Role.Murderer, murderers).Append(Role.Guard).Append(Role.Watcher).ToList();
         roles.AddRange(Enumerable.Repeat(Role.Contestant, count - roles.Count));
         var shuffledRoles = Shuffle(roles);
         var cast = Shuffle(Episode.Cast);
@@ -228,13 +250,6 @@ public partial class GameEngine
             State.Players[i].Role = shuffledRoles[i];
             State.Players[i].CharacterId = cast[i].Id;
         }
-
-        State.EventIds = Enumerable.Range(0, 3)
-            .Select(_ => history.Pick(Episode.Events, e => EpisodeKey("event", e.Id), used, random).Id)
-            .ToList();
-        Enter(Phase.Roles, null,
-            "Everyone, look at your phone and find out who you really are. Show nobody, and keep your face under control.",
-            "When every phone is ready, we go live.");
     }
 
     /// <summary>One to three, never announced. Three is rarer in a small group, which could not survive it often.</summary>
@@ -266,9 +281,34 @@ public partial class GameEngine
             Challenges.Rules(State.Challenge.Kind).Prepend($"It's time to play {Challenges.Title(State.Challenge.Kind)}.").ToArray());
     }
 
+    private void StartChallengeClock()
+    {
+        var seconds = challenges.Start(State.Challenge!, Living.ToList());
+        State.TimerEndsAt = seconds == null ? null : DateTime.UtcNow.AddSeconds(seconds.Value);
+    }
+
+    public bool BombIsLive => State.Phase == Phase.Challenge
+        && State.Challenge is { Kind: ChallengeKind.PassTheBomb, StartedAt: not null, BombIsFinished: false };
+
+    /// <summary>Called about twice a second. Returns true when the screens need updating.</summary>
+    public bool TickBomb() =>
+        BombIsLive && challenges.TickBomb(State.Challenge!, Living.ToList(), SecondsLeft ?? 0, State.PausedSeconds != null);
+
+    /// <summary>Where the host has got to, so that a double tap can't skip anything.</summary>
+    public string Step => $"{State.Phase}:{State.Round}" + (State is { Phase: Phase.Challenge, Challenge.StartedAt: not null }
+        ? State.Challenge.BombIsFinished ? ":finished" : ":started"
+        : "");
+
+    public string? SubmitAudition(Player player) =>
+        State.Phase != Phase.Challenge || !player.Alive
+            ? "The challenge is over."
+            : Challenges.SubmitAudition(State.Challenge!, player);
+
     public string? SubmitAnswers(Player player, List<string> answers) =>
         State.Phase != Phase.Challenge || !player.Alive
             ? "The challenge is over."
+            : BombIsLive && State.PausedSeconds != null
+            ? "The host has paused the game."
             : challenges.SubmitAnswers(State.Challenge!, player, answers, Living.ToList());
 
     public string? SubmitDrawing(Player player, List<List<int>> strokes) =>
@@ -279,12 +319,14 @@ public partial class GameEngine
     private void BeginChallengeResult()
     {
         var challenge = State.Challenge!;
-        challenge.Won = Challenges.Score(challenge, Living.Count());
+        challenge.Won = State.IsTutorial ? true : Challenges.Score(challenge, Living.ToList());
         if (challenge.Won == null)
         {
             Enter(Phase.ChallengeResult, null,
-                "Pencils down. Let's admire the gallery, and look very carefully for anyone who drew something else.",
-                "Remember, at least one innocent person had the wrong picture too.");
+                challenge.Kind == ChallengeKind.CastingCall
+                    ? "Cameras down. Let's meet our actors, and look very carefully for anyone who's playing a different part."
+                    : "Pencils down. Let's admire the gallery, and look very carefully for anyone who drew something else.",
+                "Remember, at least one innocent person was sent the wrong thing too.");
             return;
         }
         if (challenge.Won == false)
@@ -338,6 +380,7 @@ public partial class GameEngine
         {
             "shortDebate" => (120, "Two minutes on the clock. Talk fast."),
             "longDebate" => (420, "Seven whole minutes. Make them count, or at least make them loud."),
+            _ when State.IsTutorial => (60, ""),
             _ => (240, "Four minutes on the clock. Who's behaving strangely?")
         };
         var script = new List<string> { line, "When it needs livening up, make somebody's phone ring." };
@@ -492,7 +535,11 @@ public partial class GameEngine
 
     private void AfterBanishment()
     {
-        if (ShowMustEnd)
+        if (State.IsTutorial)
+        {
+            BeginNight();
+        }
+        else if (ShowMustEnd)
         {
             RollCredits();
         }
@@ -536,7 +583,7 @@ public partial class GameEngine
     /// <summary>Catching the last murderer early doesn't always end it, so the group can never be sure.</summary>
     private void MaybeRecruit()
     {
-        if (LivingMurderers.Any() || State.NewMurdererRecruited || random.NextDouble() >= RecruitChance)
+        if (State.IsTutorial || LivingMurderers.Any() || State.NewMurdererRecruited || random.NextDouble() >= RecruitChance)
         {
             return;
         }
@@ -578,7 +625,11 @@ public partial class GameEngine
         if (picks.Count > 0)
         {
             var target = Pick(picks.Where(g => g.Count() == picks.Max(x => x.Count()))).Key;
-            State.VictimId = target == guard?.Night?.TargetId || target == State.MontyProtectsId ? null : target;
+            State.VictimId = target == guard?.Night?.TargetId || target == State.MontyProtectsId || Challenges.IsHidingTonight(State.Challenge, target) ? null : target;
+        }
+        if (State.IsTutorial)
+        {
+            EnsureTutorialVictim(guard);
         }
         State.GossipPlayerId = Shuffle(Living.Where(p => p.Role == Role.Contestant && p.Night?.TargetId != null))
             .GroupBy(p => p.Night!.TargetId).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
@@ -671,7 +722,9 @@ public partial class GameEngine
         if (Find(State.VictimId) is { Alive: true } victim)
         {
             State.QuietNights = 0;
-            State.DeathText = Fill(history.Pick(Episode.Deaths, d => EpisodeKey("death", d), State.Used, random), victim);
+            State.DeathText = Fill(State.IsTutorial
+                ? content.Shared.Tutorial.Death
+                : history.Pick(Episode.Deaths, d => EpisodeKey("death", d), State.Used, random), victim);
             victim.Alive = false;
             victim.Fate = Fate.Murdered;
             script.Add(State.DeathText);
@@ -692,7 +745,7 @@ public partial class GameEngine
 
         State.CurrentEventId = null;
         State.EventPlayerId = null;
-        if (!ShowMustEnd && !FinaleIsDue)
+        if (!State.IsTutorial && !ShowMustEnd && !FinaleIsDue)
         {
             RunEvent(script);
             RecordFootage();
@@ -839,7 +892,7 @@ public partial class GameEngine
 
     private string Fill(string text, Player player) => text.Replace("{name}", player.Name).Replace("{full}", FullName(player));
 
-    private static string JoinNames(IEnumerable<string> names)
+    public static string JoinNames(IEnumerable<string> names)
     {
         var list = names.ToList();
         return list.Count < 2 ? string.Concat(list) : string.Join(", ", list.Take(list.Count - 1)) + " and " + list[^1];

@@ -16,6 +16,9 @@ public class GameService : BackgroundService
     private const int MaxWrongPins = 5;
     private static readonly TimeSpan PinLockout = TimeSpan.FromSeconds(30);
 
+    /// <summary>Long enough for the TV to act out each vote before the next one arrives.</summary>
+    private static readonly TimeSpan RevealPause = TimeSpan.FromSeconds(4.5);
+
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private readonly Lock gate = new();
@@ -160,10 +163,10 @@ public class GameService : BackgroundService
         return (player, error);
     }
 
-    /// <param name="expected">The phase and round the host was looking at, so a double tap can't skip a phase.</param>
+    /// <param name="expected">The step the host was looking at, so a double tap can't skip a phase.</param>
     public string? Next(string expected) => Change(e =>
     {
-        if (expected != $"{e.State.Phase}:{e.State.Round}")
+        if (expected != e.Step)
         {
             return null;
         }
@@ -174,6 +177,16 @@ public class GameService : BackgroundService
             undo.Add(before);
             undo = undo.TakeLast(15).ToList();
             Save("history.json", history);
+        }
+        return error;
+    });
+
+    public string? StartTutorial() => Change(e =>
+    {
+        var error = e.StartTutorial();
+        if (error == null)
+        {
+            undo.Clear();
         }
         return error;
     });
@@ -205,6 +218,7 @@ public class GameService : BackgroundService
         {
             File.Delete(PhotoPath(leaver.Id));
         }
+        DeleteAuditions();
         e.NewGame();
         undo.Clear();
         Save("history.json", history);
@@ -314,6 +328,48 @@ public class GameService : BackgroundService
         }
     }
 
+    private string AuditionPath(string playerId) => Path.Combine(photoFolder, playerId + "-audition.jpg");
+
+    private void DeleteAuditions()
+    {
+        foreach (var audition in Directory.GetFiles(photoFolder, "*-audition.jpg"))
+        {
+            File.Delete(audition);
+        }
+    }
+
+    /// <summary>Null until the challenge ends, so nobody can peek at a face early.</summary>
+    public string? FindAudition(string playerId)
+    {
+        lock (gate)
+        {
+            return engine.State.Phase != Phase.Challenge && engine.State.Challenge?.Auditions.ContainsKey(playerId) == true && File.Exists(AuditionPath(playerId))
+                ? AuditionPath(playerId)
+                : null;
+        }
+    }
+
+    public string? SaveAudition(string token, byte[] photo) => Change(e =>
+    {
+        var player = e.State.Players.FirstOrDefault(p => p.Token == token);
+        if (player == null)
+        {
+            return "You're no longer in this game.";
+        }
+        if (!IsJpeg(photo))
+        {
+            return "That file isn't a photo.";
+        }
+        var error = e.SubmitAudition(player);
+        if (error == null)
+        {
+            File.WriteAllBytes(AuditionPath(player.Id), photo);
+        }
+        return error;
+    });
+
+    private static bool IsJpeg(byte[] photo) => photo is [0xFF, 0xD8, 0xFF, ..];
+
     public string? SavePhoto(string token, byte[] photo) => Change(e =>
     {
         var player = e.State.Players.FirstOrDefault(p => p.Token == token);
@@ -325,7 +381,7 @@ public class GameService : BackgroundService
         {
             return "Photos can only be changed in the lobby.";
         }
-        if (photo is not [0xFF, 0xD8, 0xFF, ..])
+        if (!IsJpeg(photo))
         {
             return "That file isn't a photo.";
         }
@@ -391,13 +447,22 @@ public class GameService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(0.5));
+        var lastSeen = (engine.State.Phase, engine.State.RevealCount);
+        var changedAt = DateTime.UtcNow;
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             bool revealed;
             lock (gate)
             {
-                revealed = !awaitingResume && engine.RevealNext();
+                var now = (engine.State.Phase, engine.State.RevealCount);
+                if (now != lastSeen)
+                {
+                    lastSeen = now;
+                    changedAt = DateTime.UtcNow;
+                }
+                revealed = !awaitingResume && DateTime.UtcNow - changedAt >= RevealPause && engine.RevealNext();
+                revealed |= !awaitingResume && engine.TickBomb();
                 if (revealed)
                 {
                     SaveSession();

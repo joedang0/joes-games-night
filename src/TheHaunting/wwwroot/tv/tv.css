@@ -77,22 +77,56 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; back
 .spotlight .card { width: 21rem; font-size: 2rem; }
 
 /* The vote */
-.calling { font-size: 3.4rem; line-height: 1.15; min-height: 7.8rem; }
-.calling strong { display: block; font: 5rem/1 Righteous, sans-serif; color: var(--mustard); }
-.calling.fresh strong { animation: slam .35s 1.1s both; }
-@keyframes slam { from { opacity: 0; transform: scale(2.2); } }
-.candidates { display: flex; justify-content: center; gap: 2.4rem; align-items: flex-start; }
-.candidates .card { width: 13rem; font-size: 1.6rem; transition: opacity .8s, scale .8s; }
-.bulbs { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .8rem; min-height: 4.6rem; }
-.bulb { width: 2rem; height: 2rem; border-radius: 50%; background: var(--mustard); box-shadow: 0 0 1.2rem var(--mustard); }
-.bulb.fresh { animation: slam .35s 1.1s both; }
-.candidates .name { min-height: 2.2em; }
-.voters { font-size: 1.7rem; line-height: 1.2; color: var(--faded); }
-.voters .fresh { animation: arrive .3s 1.2s both; }
-.holding .candidates .front .frame { animation: heart 1.1s infinite; }
+.vote-show { display: grid; grid-template-columns: 90rem; justify-items: center; gap: 1.2rem; max-width: 90rem !important; }
+/* Whichever is leaving goes at once, so the two never overlap. */
+.booth, .headline { grid-area: 1 / 1; min-height: 17.5rem; transition: opacity 0s; }
+.headline { transition-duration: .4s; }
+.booth { display: grid; grid-template-columns: 14rem 22rem 14rem; align-items: center; gap: 2rem; }
+.booth p { font: 3.2rem/1.1 Righteous, sans-serif; margin: 0 0 3rem; }
+.booth .card { width: 12.5rem; margin: 0 auto; font-size: 1.7rem; }
+.booth .slot { min-height: 17rem; }
+.booth .slot:first-child .card { animation: enter .5s both; }
+@keyframes enter { from { opacity: 0; translate: -9rem 0; } }
+.mystery .frame { display: grid; place-items: center; font: 7rem/1 Righteous, sans-serif; color: var(--mustard); background: #0b1617; }
+.booth .slot:last-child .mystery .frame { animation: heart .55s infinite; }
+.booth .slam { animation: slam .4s cubic-bezier(.2, 1.6, .5, 1) both; }
+.booth .slam .frame { border-color: var(--red); box-shadow: 0 0 3rem #d63c2f; }
+@keyframes slam { from { opacity: 0; transform: scale(2.6) rotate(-6deg); } }
+.headline { display: grid; align-content: center; font-size: 3.4rem; line-height: 1.15; }
+.headline strong { font: 6rem/1.05 Righteous, sans-serif; color: var(--mustard); }
+body:is([data-beat="calm"], [data-beat="hold"], [data-beat="settled"]) .booth,
+body:is([data-beat="voter"], [data-beat="swing"], [data-beat="name"], [data-beat="black"]) .headline { opacity: 0; transition: none; }
+
+.candidates { display: flex; justify-content: center; gap: 2.4rem; align-items: flex-start; min-height: 19rem; }
+.candidates .card { width: 12rem; font-size: 1.5rem; animation: arrive .4s both; transition: opacity .3s, scale .5s; }
+.candidates .frame { width: 9.2rem; }
+.candidates.crowded .frame { width: 100%; }
+.candidates.crowded { gap: 1rem; }
+.candidates.crowded .card { width: 8rem; font-size: 1.2rem; }
+.candidates .name { min-height: 2.2em; overflow-wrap: normal; }
+.bulbs { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-top: .2rem; min-height: 1.5rem; }
+.bulb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--mustard); box-shadow: 0 0 1.2rem var(--mustard); animation: slam .35s both; }
+.crowded .bulb { width: 1.2rem; height: 1.2rem; }
+.voters { font-size: 1.4rem; line-height: 1.2; color: var(--faded); }
+.crowded .voters { font-size: 1.2rem; }
+
+[data-beat="voter"] .candidates .card { opacity: .5; }
+[data-beat="hold"] .candidates .card:not(.front) { opacity: .3; }
+[data-beat="hold"] .candidates .front .frame { animation: heart 1.1s infinite; }
 @keyframes heart { 0%, 40%, 100% { scale: 1; } 12% { scale: 1.07; } 26% { scale: 1.04; } }
-.settled .candidates .card:not(.front) { opacity: .25; scale: .85; }
-.settled .candidates .front .frame { border-color: var(--red); box-shadow: 0 0 3rem #d63c2f; }
+[data-beat="swing"] .candidates .card { opacity: .2; transition-duration: .1s; }
+[data-beat="swing"] .candidates .lit { opacity: 1; scale: 1.1; }
+[data-beat="swing"] .candidates .lit .frame { box-shadow: 0 0 3.5rem #ffe2a0; }
+[data-beat="black"] .vote-show { opacity: 0; }
+body[data-beat="black"] #scene .shade { opacity: 1; transition: none; }
+[data-beat="name"] #stage { animation: shake .4s; }
+@keyframes shake { 0%, 100% { transform: none; } 15% { transform: translate(-1rem, .5rem); } 35% { transform: translate(.8rem, -.5rem); } 60% { transform: translate(-.5rem, .2rem); } }
+[data-beat="settled"] .candidates .card:not(.front) { opacity: .2; scale: .85; }
+[data-beat="settled"] .candidates .front { scale: 1.06; }
+[data-beat="settled"] .candidates .front .frame { border-color: var(--red); box-shadow: 0 0 3rem #d63c2f; }
+[data-beat="settled"] .headline strong { animation: slam .4s both; }
+.verdict-line { font-size: 4.4rem; text-transform: capitalize; }
+.spotlight .going-dark { width: 16rem; }
 .going-dark .frame > * { animation: go-dark 2.2s 1.4s both; }
 @keyframes go-dark { 0% { filter: none; opacity: 1; } 45% { filter: brightness(2.5) contrast(2); opacity: 1; } 55% { opacity: .1; } 65% { opacity: .9; } 100% { filter: grayscale(1) contrast(1.15) brightness(.85); opacity: .5; } }
 
@@ -162,3 +196,34 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; back
 .arrive .award:nth-child(3) { animation-delay: 3s; }
 .arrive .award:nth-child(4) { animation-delay: 4.5s; }
 .arrive .award:nth-child(5) { animation-delay: 6s; }
+
+/* Practice round */
+#tip { display: flex; align-items: center; justify-content: center; gap: 1.6rem; background: var(--cream); color: var(--off-air); padding: 1rem 2.5rem; font-size: 2.3rem; line-height: 1.2; position: relative; z-index: 3; }
+#tip[hidden] { display: none; }
+#tip b { font: 400 2rem Righteous, sans-serif; background: var(--off-air); color: var(--cream); border-radius: .5rem; padding: .3rem 1rem; white-space: nowrap; }
+#tip:not([hidden]) ~ #call { bottom: 7rem; }
+#guests:empty { display: none; }
+.still-to-come { text-align: left; font-size: 2.2rem; line-height: 1.35; }
+.still-to-come ul { margin: 0; padding-left: 1.4rem; }
+
+/* Challenges */
+.gallery img.drawing, .artist img.drawing { object-fit: cover; }
+.bomb svg { width: 24rem; animation: heart 1s infinite; }
+.spark { animation: spark .3s infinite alternate; transform-origin: 168px 30px; }
+@keyframes spark { to { scale: 1.5; fill: #ef7b30; } }
+#stage h1.boom { font-size: 12rem; color: var(--mustard); animation: slam .4s both; }
+.passes { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem 0; max-width: 80rem; font: 2.3rem/1.1 Righteous, sans-serif; }
+.passes span + span::before { content: "\2192"; margin: 0 .8rem; color: var(--faded); }
+.passes .jumped { color: #ff8b7b; }
+#air-clock { font: 26rem/1 VT323, monospace; color: var(--mustard); }
+.taps { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 1.6rem; }
+.taps .card { width: 12rem; font-size: 1.3rem; }
+.taps .frame { width: 8.5rem; }
+.tap { font: 3.2rem/1 VT323, monospace; color: #ff8b7b; margin-top: .3rem; }
+.tap.close { color: #7fd8a8; }
+.wires { display: grid; grid-template-columns: repeat(6, 12rem); gap: 1rem; }
+.wire b { font: 2rem Righteous, sans-serif; text-transform: capitalize; }
+.strand { width: 1.4rem; height: 9rem; margin: .5rem auto 0; background: var(--wire); border-radius: .7rem; }
+.wire.cut .strand { background: linear-gradient(var(--wire) 38%, #0000 38% 62%, var(--wire) 62%); }
+.wire .verdict { font-size: 2.4rem; min-height: 3rem; margin-top: .4rem; }
+.wire .voters { font-size: 1.6rem; line-height: 1.2; }

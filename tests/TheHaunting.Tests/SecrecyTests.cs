@@ -28,6 +28,25 @@ public class SecrecyTests
         }
     }
 
+    [Theory]
+    [InlineData(4)]
+    [InlineData(9)]
+    public void The_practice_round_never_reveals_secrets(int players)
+    {
+        for (var seed = 0; seed < 25; seed++)
+        {
+            var engine = Bots.NewEngine(players, seed);
+            var bots = new Bots(engine, new Random(seed));
+            Assert.Null(engine.StartTutorial());
+            while (engine.State.Phase != Phase.TutorialEnd)
+            {
+                bots.Act();
+                CheckTvAndInnocents(engine);
+                Assert.Null(engine.Next());
+            }
+        }
+    }
+
     private static void CheckTvAndInnocents(GameEngine engine)
     {
         var views = new ViewBuilder(engine);
@@ -79,6 +98,17 @@ public class SecrecyTests
             {
                 copy.Challenge!.Code = new string('9', copy.Challenge.Code.Length);
                 copy.Challenge.ChangedBox = 99;
+                copy.Challenge.SafeWire = 99;
+                copy.Challenge.Auditions = copy.Challenge.Auditions.ToDictionary(a => a.Key, a => a.Key == watcher?.Id ? a.Value : 1);
+                if (engine.BombIsLive)
+                {
+                    copy.PausedSeconds = 1;
+                    copy.Challenge.HolderId = copy.Challenge.HolderId == watcher?.Id ? watcher?.Id : "changed";
+                }
+                foreach (var id in copy.Challenge.Answers.Keys.Where(id => id != watcher?.Id).ToList())
+                {
+                    copy.Challenge.Answers[id] = ["changed"];
+                }
             }
             if (copy.Phase == Phase.VoteReveal)
             {

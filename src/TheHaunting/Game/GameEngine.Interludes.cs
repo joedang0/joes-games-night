@@ -9,7 +9,7 @@ public partial class GameEngine
     private bool IsOrdinaryDebate => State.Phase == Phase.Debate && !State.IsFinale;
 
     /// <summary>False when today's banishment will lead straight to the finale, so a promise about tonight can't be kept.</summary>
-    private bool NightWillFollow => Living.Count() - 1 > Finalists && State.Round < LastRound;
+    private bool NightWillFollow => !State.IsTutorial && Living.Count() - 1 > Finalists && State.Round < LastRound;
 
     // ---------- Monty's phone calls ----------
 

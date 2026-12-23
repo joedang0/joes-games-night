@@ -111,15 +111,39 @@ public class Bots(GameEngine engine, Random random)
     private void PlayChallenge()
     {
         var challenge = State.Challenge!;
-        if (challenge.Kind == ChallengeKind.WrongPicture)
+        if (Challenges.NeedsStart(challenge))
+        {
+            Assert.Null(engine.Next());
+        }
+        if (challenge.Kind == ChallengeKind.PassTheBomb)
+        {
+            for (var pass = 0; pass < engine.Living.Count() * 1.4 && engine.BombIsLive; pass++)
+            {
+                var holder = engine.Find(challenge.HolderId)!;
+                var target = engine.Living.Where(p => p != holder)
+                    .OrderBy(p => Challenges.HasHeld(challenge, p) == (random.NextDouble() < (holder.Role == Role.Murderer ? 0.3 : 0.9)))
+                    .ThenBy(_ => random.Next()).First();
+                Assert.Null(engine.SubmitAnswers(holder, [target.Id]));
+            }
+            return;
+        }
+        if (challenge.Kind is ChallengeKind.WrongPicture or ChallengeKind.CastingCall)
         {
             var odd = challenge.Private.GroupBy(p => p.Value).MinBy(g => g.Count())!;
             sawWrongPicture.UnionWith(odd.Where(_ => random.NextDouble() < 0.7).Select(p => p.Key));
         }
         foreach (var player in engine.Living.Where(p => Challenges.IsExpected(challenge, p)))
         {
+            if (challenge.Kind == ChallengeKind.TenSeconds)
+            {
+                challenge.StartedAt = DateTime.UtcNow.AddSeconds(-(player.Role == Role.Murderer ? 13 : 7.8 + random.NextDouble() * 4.4));
+            }
             var error = challenge.Kind switch
             {
+                ChallengeKind.CastingCall => random.Next(2) == 0 ? engine.SubmitAudition(player) : engine.SubmitDrawing(player, [[10, 10, 20, 20]]),
+                ChallengeKind.TenSeconds => engine.SubmitAnswers(player, ["now"]),
+                ChallengeKind.PrizePot => engine.SubmitAnswers(player, [random.NextDouble() < (player.Role == Role.Murderer ? 0.6 : 0.15) ? "steal" : "in"]),
+                ChallengeKind.CutTheWire => engine.SubmitAnswers(player, [(player.Role != Role.Murderer && random.NextDouble() < 0.5 ? challenge.SafeWire : random.Next(6)).ToString()]),
                 ChallengeKind.WrongPicture => engine.SubmitDrawing(player, [[10, 10, 20, 20]]),
                 ChallengeKind.DeadAir => engine.SubmitAnswers(player, [random.NextDouble() < 0.6 ? challenge.Code : new string('x', 0).PadLeft(challenge.Code.Length, '0')]),
                 ChallengeKind.Blackout => engine.SubmitAnswers(player, [player.Role != Role.Murderer && random.NextDouble() < 0.7 ? challenge.ChangedBox.ToString() : "0"]),

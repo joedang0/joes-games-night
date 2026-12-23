@@ -40,7 +40,7 @@ public class SimulationTests(ITestOutputHelper output)
             new Bots(engine, new Random(game)).PlayToEnd();
             used.AddRange(engine.State.Used);
         }
-        foreach (var (kind, available) in new[] { (":event:", 8), (":death:", 20), (":opening:", 3), ("challenge:", 4), ("drawing:", 24), ("likely:", 30) })
+        foreach (var (kind, available) in new[] { (":event:", 8), (":death:", 20), (":opening:", 3), ("challenge:", 9), ("face:", 14), ("drawing:", 24), ("likely:", 30) })
         {
             var keys = used.Where(k => k.Contains(kind)).ToList();
             Assert.Equal(Math.Min(keys.Count, available), keys.Distinct().Count());
@@ -68,7 +68,7 @@ public class SimulationTests(ITestOutputHelper output)
     [Fact]
     public void A_saved_game_can_be_restored_and_finished_from_any_phase()
     {
-        foreach (var phase in Enum.GetValues<Phase>().Except([Phase.Lobby, Phase.Credits, Phase.Awards]))
+        foreach (var phase in Enum.GetValues<Phase>().Except([Phase.Lobby, Phase.Credits, Phase.Awards, Phase.TutorialEnd]))
         {
             var engine = Bots.NewEngine(9, 5);
             var bots = new Bots(engine, new Random(5));

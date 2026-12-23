@@ -12,6 +12,7 @@ public class ViewBuilder(GameEngine engine)
         view["pictures"] = State.Phase == Phase.Challenge && State.Challenge!.Kind == ChallengeKind.Blackout
             ? new { State.Challenge.Before, State.Challenge.After }
             : null;
+        view["bombReached"] = engine.BombIsLive ? engine.Living.Count(p => Challenges.HasHeld(State.Challenge!, p)) : null;
         return view;
     }
 
@@ -20,6 +21,8 @@ public class ViewBuilder(GameEngine engine)
         var view = Public();
         view["you"] = You(player);
         view["prompt"] = Prompt(player);
+        view["fuse"] = engine.BombIsLive && player is { Alive: true, Role: Role.Murderer } ? Timer() : null;
+        view["tip"] = player.Alive ? engine.TutorialStep?.Phone : engine.TutorialStep?.Ghost ?? engine.TutorialStep?.Phone;
         return view;
     }
 
@@ -27,9 +30,12 @@ public class ViewBuilder(GameEngine engine)
     {
         var view = Public();
         view["script"] = State.Script;
+        view["step"] = engine.Step;
+        view["timer"] = State.Challenge?.BombIsFinished == true && State.Phase == Phase.Challenge ? null : Timer();
         view["nextLabel"] = NextLabel();
         view["canGoBack"] = canGoBack;
         view["episodes"] = engine.Content.Episodes.Select(e => new { e.Id, e.Title });
+        view["minTutorialPlayers"] = GameEngine.MinTutorialPlayers;
         view["episodeChoice"] = State.EpisodeChoice;
         view["allPlayers"] = State.Players.Select(p => new
         {
@@ -66,8 +72,10 @@ public class ViewBuilder(GameEngine engine)
             ["isFinale"] = State.IsFinale,
             ["minPlayers"] = GameEngine.MinPlayers,
             ["maxPlayers"] = GameEngine.MaxPlayers,
+            ["tutorial"] = TutorialView(),
             ["episode"] = State.EpisodeId != null ? new { engine.Episode.Title, engine.Episode.Tagline, engine.Episode.DeadHost } : null,
-            ["timer"] = engine.SecondsLeft == null ? null : new { Seconds = engine.SecondsLeft, Paused = State.PausedSeconds != null },
+            // Only the murderers and the host may know when the bomb goes off.
+            ["timer"] = State is { Phase: Phase.Challenge, Challenge.Kind: ChallengeKind.PassTheBomb } ? null : Timer(),
             ["players"] = State.Players.Select(Card),
             ["clues"] = State.Clues.Select(c => new { c.Round, c.Text, c.Proven }),
             ["footage"] = State.Phase is Phase.Morning ? State.Footage.Where(f => f.Round < State.Round) : State.Footage,
@@ -101,6 +109,24 @@ public class ViewBuilder(GameEngine engine)
         };
     }
 
+    private object? Timer() => engine.SecondsLeft == null ? null : new { Seconds = engine.SecondsLeft, Paused = State.PausedSeconds != null };
+
+    private object? TutorialView()
+    {
+        if (engine.TutorialStep is not { } step)
+        {
+            return null;
+        }
+        var tutorial = engine.Content.Shared.Tutorial;
+        return new
+        {
+            Step = tutorial.Steps.IndexOf(step) + 1,
+            Total = tutorial.Steps.Count,
+            step.Tv,
+            StillToCome = State.Phase == Phase.TutorialEnd ? tutorial.StillToCome : []
+        };
+    }
+
     private object Card(Player player) => new
     {
         player.Id,
@@ -121,6 +147,7 @@ public class ViewBuilder(GameEngine engine)
             return null;
         }
         var finished = State.Phase != Phase.Challenge;
+        var living = engine.Living.ToList();
         return new
         {
             challenge.Kind,
@@ -131,6 +158,23 @@ public class ViewBuilder(GameEngine engine)
             OperatorId = challenge.OperatorId,
             Digits = challenge.Code.Length,
             Won = finished ? challenge.Won : null,
+            challenge.StartedAt,
+            challenge.BombIsFinished,
+            Defused = challenge.BombIsFinished && Challenges.EveryoneHasHeld(challenge, living),
+            HolderId = finished || challenge.BombIsFinished ? challenge.HolderId : null,
+            Passes = finished ? challenge.Passes : [],
+            Living = living.Count,
+            Recap = finished ? Challenges.Recap(challenge, living) : null,
+            Wires = challenge.Kind == ChallengeKind.CutTheWire ? Challenges.Wires : [],
+            SafeWire = finished && challenge.Kind == ChallengeKind.CutTheWire ? challenge.SafeWire : (int?)null,
+            CutWire = finished && challenge.Kind == ChallengeKind.CutTheWire ? Challenges.CutWire(challenge) : null,
+            WireVotes = finished && challenge.Kind == ChallengeKind.CutTheWire
+                ? challenge.Answers.ToDictionary(a => a.Key, a => int.Parse(a.Value[0]))
+                : [],
+            Taps = finished && challenge.Kind == ChallengeKind.TenSeconds
+                ? Challenges.TapTimes(challenge).Select(t => new { t.PlayerId, t.Seconds })
+                : [],
+            Auditions = finished ? challenge.Auditions.ToDictionary(a => a.Key, a => $"/audition/{a.Key}?v={a.Value}") : [],
             Drawings = finished ? challenge.Drawings : [],
             Entered = finished && challenge.Kind == ChallengeKind.DeadAir ? challenge.Answers.Values.FirstOrDefault()?[0] : null,
             Correct = finished && challenge.Kind == ChallengeKind.Blackout ? Challenges.CorrectAnswers(challenge) : (int?)null,
@@ -227,6 +271,7 @@ public class ViewBuilder(GameEngine engine)
                 return new
                 {
                     Private = challenge.Private.GetValueOrDefault(player.Id),
+                    HasBomb = engine.BombIsLive && challenge.HolderId == player.Id,
                     IsOperator = challenge.OperatorId == player.Id,
                     Answered = Challenges.HasAnswered(challenge, player),
                     Chosen = challenge.Answers.GetValueOrDefault(player.Id)
@@ -284,8 +329,15 @@ public class ViewBuilder(GameEngine engine)
     private string NextLabel() => State.Phase switch
     {
         Phase.Lobby => "Go live",
+        Phase.Opening when State.IsTutorial => "Give out the roles",
+        Phase.Roles when State.IsTutorial => "Try a challenge",
+        Phase.Banished when State.IsTutorial => "Nightfall",
+        Phase.Morning when State.IsTutorial => "Finish the practice",
         Phase.Roles => "Tell the story",
         Phase.Opening => "Start the challenge",
+        Phase.Challenge when Challenges.NeedsStart(State.Challenge!) =>
+            State.Challenge!.Kind == ChallengeKind.PassTheBomb ? "Light the fuse" : "Start the clock",
+        Phase.Challenge when State.Challenge!.BombIsFinished => "Show who passed it",
         Phase.Challenge => "End the challenge",
         Phase.ChallengeResult or Phase.FinaleIntro => "Start the debate",
         Phase.Debate => State.IsFinale ? "End it or keep going?" : "Open the vote",

@@ -57,3 +57,11 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; }
 }
+
+/* Cut the Wire */
+.red { --wire: #d63c2f; }
+.blue { --wire: #3f7fd6; }
+.green { --wire: #3fa565; }
+.yellow { --wire: #f3d03b; }
+.white { --wire: #f5f1e6; }
+.purple { --wire: #a45cc9; }

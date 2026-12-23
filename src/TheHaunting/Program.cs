@@ -47,7 +47,10 @@ app.MapGet("/qr.svg", (GameSettings settings) =>
     return Results.Text(new SvgQRCode(data).GetGraphic(10), "image/svg+xml");
 });
 
-app.MapPost("/photo", async (HttpRequest request, GameService game) =>
+app.MapPost("/photo", (HttpRequest request, GameService game) => ReceivePhoto(request, game.SavePhoto));
+app.MapPost("/audition", (HttpRequest request, GameService game) => ReceivePhoto(request, game.SaveAudition));
+
+static async Task<IResult> ReceivePhoto(HttpRequest request, Func<string, byte[], string?> save)
 {
     if (request.ContentLength is null or > MaxPhotoBytes)
     {
@@ -55,14 +58,17 @@ app.MapPost("/photo", async (HttpRequest request, GameService game) =>
     }
     using var buffer = new MemoryStream();
     await request.Body.CopyToAsync(buffer);
-    var error = game.SavePhoto(request.Headers["X-Player-Token"].ToString(), buffer.ToArray());
+    var error = save(request.Headers["X-Player-Token"].ToString(), buffer.ToArray());
     return error == null ? Results.Ok() : Results.BadRequest(error);
-});
+}
 
 app.MapGet("/photo/{playerId}", (string playerId, GameService game) =>
     game.HasPlayer(playerId) && File.Exists(game.PhotoPath(playerId))
         ? Results.File(game.PhotoPath(playerId), "image/jpeg")
         : Results.NotFound());
+
+app.MapGet("/audition/{playerId}", (string playerId, GameService game) =>
+    game.FindAudition(playerId) is { } path ? Results.File(path, "image/jpeg") : Results.NotFound());
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {

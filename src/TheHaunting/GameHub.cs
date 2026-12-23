@@ -98,6 +98,8 @@ public class GameHub(GameService game) : Hub
 
     public string? Next(string expected) => AsHost(() => game.Next(expected));
 
+    public string? StartTutorial() => AsHost(() => game.StartTutorial());
+
     public string? Back() => AsHost(game.Back);
 
     public string? TogglePause() => AsHost(e => e.TogglePause());

@@ -16,6 +16,8 @@ let usingSeatCode = false;
 let toastTimer = null;
 let shownPhotoScreen = null;
 let previousContent = "";
+let spoilerTimer = null;
+let spoilerEndsAt = null;
 
 const isRinging = () => view?.phase === "Debate" && Boolean(view.prompt) && !view.prompt.answered;
 
@@ -27,6 +29,13 @@ setInterval(() => {
     navigator.vibrate?.([300, 150, 300]);
   }
 }, 3000);
+
+const setFuse = createTimer(seconds => {
+  const element = document.getElementById("fuse");
+  if (element) {
+    element.textContent = seconds === null ? "" : `The bomb goes off in ${Math.ceil(seconds)} seconds.`;
+  }
+});
 
 const setTimer = createTimer((seconds, paused) => {
   const element = document.getElementById("timer");
@@ -46,9 +55,21 @@ const hub = connect({
   onStatus: online => { document.getElementById("offline").hidden = online; }
 });
 
+/** The TV takes a few seconds to announce a banished player's role, so phones wait for it. */
 function receive(newView) {
+  clearTimeout(spoilerTimer);
+  if (newView.phase === "Banished" && view?.phase === "VoteReveal") {
+    spoilerTimer = setTimeout(() => show(newView), Math.max(0, (spoilerEndsAt ??= Date.now() + 5500) - Date.now()));
+    return;
+  }
+  spoilerEndsAt = null;
+  show(newView);
+}
+
+function show(newView) {
   const previousPhase = view?.phase;
   const wasRinging = isRinging();
+  const hadBomb = Boolean(view?.prompt?.hasBomb);
   view = newView;
   const key = `${view.gameId}:${view.phase}:${view.round}:${view.tiedIds?.length}`;
   if (key !== draftKey) {
@@ -61,10 +82,10 @@ function receive(newView) {
       scrollTo(0, 0);
     }
   }
-  const content = JSON.stringify({ ...view, timer: null });
+  const content = JSON.stringify({ ...view, timer: null, fuse: null });
   // Redrawing the page in the middle of a pen stroke or while typing the code would interrupt it.
   const busy = previousPhase === "Challenge" && view.phase === "Challenge" && !draft.sent
-    && (view.challenge.kind === "WrongPicture" || view.prompt?.isOperator)
+    && (["WrongPicture", "CastingCall"].includes(view.challenge.kind) || view.prompt?.isOperator)
     || previousPhase === "Ghosts" && view.phase === "Ghosts" && view.prompt?.lastWords && !draft.sent;
   if (content !== previousContent && !busy) {
     previousContent = content;
@@ -73,12 +94,19 @@ function receive(newView) {
   if (isRinging() && !wasRinging) {
     scrollTo(0, 0);
   }
+  if (view.prompt?.hasBomb && !hadBomb) {
+    scrollTo(0, 0);
+    navigator.vibrate?.([200, 80, 200]);
+    play("buzzer");
+  }
   setTimer(view.timer);
+  setFuse(view.fuse);
 }
 
 function forgetSeat() {
   previousContent = "";
   localStorage.removeItem(TOKEN);
+  clearTimeout(spoilerTimer);
   view = null;
   photo = null;
   photoSkipped = false;
@@ -196,9 +224,18 @@ function photoScreen(me) {
 }
 
 async function photoChosen(event) {
+  const chosen = await readPhoto(event);
+  if (chosen) {
+    photo = chosen;
+    render();
+  }
+}
+
+/** Crops the chosen photo to a small square. Returns null if there isn't one that can be read. */
+async function readPhoto(event) {
   const file = event.target.files[0];
   if (!file) {
-    return;
+    return null;
   }
   const image = new Image();
   const source = URL.createObjectURL(file);
@@ -207,7 +244,7 @@ async function photoChosen(event) {
     await image.decode();
   } catch {
     toast("That photo couldn't be read. Try again.");
-    return;
+    return null;
   } finally {
     URL.revokeObjectURL(source);
   }
@@ -216,38 +253,44 @@ async function photoChosen(event) {
   canvas.getContext("2d").drawImage(image,
     (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
   const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
-  photo = { blob, url: URL.createObjectURL(blob) };
-  render();
+  return { blob, url: URL.createObjectURL(blob) };
 }
 
 async function uploadPhoto() {
+  if (await upload("/photo", photo.blob)) {
+    photo = null;
+    render();
+  }
+}
+
+async function upload(address, blob) {
   try {
-    const response = await fetch("/photo", {
+    const response = await fetch(address, {
       method: "POST",
       headers: { "X-Player-Token": localStorage.getItem(TOKEN) },
-      body: photo.blob
+      body: blob
     });
     if (!response.ok) {
       toast(await response.json());
-      return;
     }
-    photo = null;
-    render();
+    return response.ok;
   } catch {
     toast("The photo didn't get through. Try again.");
+    return false;
   }
 }
 
 // ---------- Playing ----------
 
 function gameScreen(me) {
-  const playing = !["Lobby", "Credits", "Awards"].includes(view.phase);
+  const playing = !["Lobby", "Credits", "Awards", "TutorialEnd"].includes(view.phase);
   const proof = view.clues.filter(c => c.proven);
   const messages = view.clues.filter(c => !c.proven);
   return [
     h("div", { class: "me" }, card(me),
       h("div", {}, h("h1", {}, me.fullName), me.description && h("div", { class: "quiet" }, me.description))),
     h("h2", {}, heading(me), " ", h("span", { id: "timer", class: "quiet" })),
+    view.tutorial && h("p", { class: "tip" }, h("b", {}, "Practice:"), ` ${view.tip}`),
     actionPanel(),
     playing && secretPanel(),
     proof.length > 0 && h("div", { class: "panel" }, h("h2", {}, "Proven clues"),
@@ -263,12 +306,13 @@ function heading(me) {
     const wasMurderer = me.revealedMurderer;
     return wasMurderer === view.ending.murderersWon ? "You won" : "You lost";
   }
-  if (!me.alive && !view.prompt) {
+  if (!me.alive && !view.prompt && view.phase !== "TutorialEnd") {
     return me.fate === "Left" ? "You've left the show" : "You're a ghost. Say nothing, and look mournful.";
   }
   return {
     Lobby: "You're in. Watch the TV for the others.",
     Roles: "Your secret",
+    TutorialEnd: "You're ready",
     Opening: "Listen to your host",
     Challenge: view.challenge?.title,
     Debate: view.isFinale ? "The Final Transmission" : view.prompt ? isRinging() ? "Your phone is ringing" : "Monty's on the line" : "The debate",
@@ -357,6 +401,65 @@ const CHALLENGES = {
   WrongPicture: prompt => draft.sent
     ? h("p", {}, "Your masterpiece is in. Say nothing about what it is.")
     : [h("p", {}, "Draw:"), h("p", { class: "private" }, prompt.private), drawingPad()],
+  CastingCall: prompt => {
+    if (draft.sent) {
+      return h("p", {}, "Your audition is in. Say nothing about the part.");
+    }
+    const parts = [h("p", {}, "Pull this face:"), h("p", { class: "private" }, prompt.private)];
+    if (draft.drawing) {
+      return [...parts, h("p", {}, "Draw yourself doing it."), drawingPad()];
+    }
+    const chooser = h("label", {},
+      h("input", { type: "file", accept: "image/*", capture: "user", onchange: async event => {
+        const audition = await readPhoto(event);
+        if (audition) {
+          change({ audition });
+        }
+      } }),
+      h("span", { class: `button ${draft.audition ? "plain" : ""}` }, draft.audition ? "Take another" : "Take selfie"));
+    return draft.audition
+      ? [...parts, h("img", { class: "audition", src: draft.audition.url, alt: "Your audition photo" }),
+        button("Send it in", async () => {
+          if (await upload("/audition", draft.audition.blob)) {
+            change({ sent: true });
+          }
+        }), chooser]
+      : [...parts, chooser, button("No camera? Draw it instead", () => change({ drawing: true }), { plain: true })];
+  },
+  PassTheBomb: prompt => {
+    if (!view.challenge.startedAt) {
+      return h("p", {}, "Wait for the host to light the fuse.");
+    }
+    if (view.challenge.bombIsFinished) {
+      return h("p", {}, "It's over. Watch the TV.");
+    }
+    if (!prompt.hasBomb) {
+      return h("p", {}, "The bomb isn't on your phone. Keep listening, and say so if you've had it.");
+    }
+    return [
+      h("p", { class: "private bomb" }, "You've got the bomb!"),
+      h("p", {}, "Tap somebody who hasn't had it."),
+      h("div", { class: "pair" }, view.players.filter(p => p.alive && p.id !== view.you.id).map(p =>
+        button(p.name, () => send("SubmitAnswers", [p.id]))))
+    ];
+  },
+  TenSeconds: prompt => !view.challenge.startedAt
+    ? h("p", {}, "Watch the TV. When the clock starts, a button will appear here.")
+    : prompt.answered
+      ? h("p", {}, "Tapped. Keep a straight face.")
+      : h("button", { type: "button", class: "button tap", onclick: () => send("SubmitAnswers", ["now"]) }, "Ten seconds!"),
+  PrizePot: () => [
+    h("p", {}, "Nobody will be told what you chose. If you steal, you can't be murdered tonight."),
+    h("div", { class: "pair" }, answerChip("in", "Put £100 in"), answerChip("steal", "Steal £100")),
+    submitButton("SubmitAnswers", () => draft.answers, Boolean(draft.answers))
+  ],
+  CutTheWire: prompt => [
+    h("p", {}, "Your list. Read it out:"),
+    h("p", { class: "private" }, prompt.private),
+    h("h2", {}, "Which wire should we cut?"),
+    h("div", { class: "pair" }, view.challenge.wires.map((name, i) => answerChip(String(i), h("span", { class: `wire-name ${name}` }, name)))),
+    submitButton("SubmitAnswers", () => draft.answers, Boolean(draft.answers))
+  ],
   DeadAir: prompt => {
     const parts = [h("p", {}, "Say this out loud, or something like it:"), h("p", { class: "private" }, prompt.private)];
     if (!prompt.isOperator) {
@@ -395,6 +498,10 @@ const CHALLENGES = {
     ];
   }
 };
+
+function answerChip(value, label) {
+  return h("button", { type: "button", class: "chip", "aria-pressed": String(draft.answers?.[0] === value), onclick: () => change({ answers: [value] }) }, label);
+}
 
 function lastWords() {
   return draft.sent
@@ -470,6 +577,7 @@ function change(fields) {
   const scroll = scrollY;
   render();
   setTimer(view.timer);
+  setFuse(view.fuse);
   scrollTo(0, scroll);
 }
 
@@ -489,6 +597,7 @@ function secretPanel() {
     h("span", { class: "cover" }, "Hold to see your secret role and notes"),
     h("span", { class: "shown" },
       privateNote && h("b", {}, privateNote),
+      h("b", { id: "fuse" }),
       h("h2", {}, `You are ${you.roleName}`),
       h("span", {}, you.roleHelp),
       you.isMurderer && h("b", {}, you.accomplices.length > 0 ? `Your fellow murderer${you.accomplices.length > 1 ? "s" : ""}: ${you.accomplices.join(" and ")}.` : "You work alone."),

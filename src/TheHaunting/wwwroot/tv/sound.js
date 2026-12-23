@@ -55,6 +55,24 @@ function noise(length, frequency, volume, filterType = "highpass") {
   source.start();
 }
 
+/** A drum roll that builds until it stops dead. */
+function roll(length) {
+  const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    const seconds = i / audio.sampleRate;
+    const stroke = 1 - (seconds * 19) % 1;
+    samples[i] = (Math.random() * 2 - 1) * stroke * stroke * (0.25 + 0.75 * seconds / length);
+  }
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  source.buffer = buffer;
+  filter.type = "lowpass";
+  filter.frequency.value = 900;
+  source.connect(filter).connect(master);
+  source.start();
+}
+
 function bell(at = 0) {
   [196, 392, 523, 784].forEach((f, i) => tone(f, { at, length: 3.5 - i * 0.6, volume: 0.2 / (i + 1) }));
 }
@@ -72,6 +90,15 @@ const EFFECTS = {
   powerDown: () => tone(420, { length: 1.8, volume: 0.2, type: "sawtooth", slideTo: 28 }),
   phone: () => [0, 0.45].forEach(at => [0, 0.06, 0.12, 0.18, 0.24, 0.3].forEach((t, i) => tone(i % 2 ? 1180 : 950, { at: at + t, length: 0.08, volume: 0.16, type: "square" }))),
   buzzer: () => [98, 104].forEach(f => tone(f, { length: 0.9, volume: 0.22, type: "sawtooth" })),
+  drumroll: () => roll(1.5),
+  longroll: () => {
+    roll(5.9);
+    tone(55, { length: 5.9, volume: 0.16, type: "sawtooth", slideTo: 220 });
+  },
+  slam: () => {
+    tone(95, { length: 0.9, volume: 0.9, slideTo: 28 });
+    noise(0.5, 500, 0.9, "lowpass");
+  },
   knock: () => tone(140, { length: 0.25, volume: 0.5, type: "triangle", slideTo: 60 }),
   tick: () => tone(1400, { length: 0.05, volume: 0.09, type: "square" }),
   arrive: () => [440, 660].forEach((f, i) => tone(f, { at: i * 0.1, length: 0.5, volume: 0.12, type: "triangle" }))

@@ -53,3 +53,14 @@ ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
 #offline, #toast { position: fixed; left: 1rem; right: 1rem; z-index: 5; text-align: center; border-radius: .5rem; padding: .7rem; }
 #offline { top: .5rem; background: var(--red); color: #fff; }
 #toast { bottom: 1rem; background: var(--cream); color: var(--off-air); font-weight: 700; }
+
+.tip { background: var(--cream); color: var(--off-air); border-radius: .7rem; padding: .8rem 1rem; }
+
+.audition { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .7rem; display: block; }
+.private.bomb { color: #ff8b7b; }
+.button.tap { min-height: 14rem; font: 2.4rem Righteous, sans-serif; }
+#fuse { color: #ff8b7b; }
+#fuse:empty { display: none; }
+.pair .chip { min-height: 3.4rem; }
+.wire-name { display: grid; grid-template-columns: 1.4rem 1fr; gap: .7rem; align-items: center; text-align: left; text-transform: capitalize; }
+.wire-name::before { content: ""; height: 1.4rem; border-radius: 50%; background: var(--wire); }

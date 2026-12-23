@@ -6,7 +6,8 @@ public enum Phase
     Challenge, ChallengeResult, Debate, Vote, VoteReveal, Banished,
     HotSeat, Advert, AdvertVote, AdvertResult,
     Night, Ghosts, Messages, Morning, Footage,
-    FinaleIntro, Choice, ChoiceReveal, Credits, Awards
+    FinaleIntro, Choice, ChoiceReveal, Credits, Awards,
+    TutorialEnd
 }
 
 public enum Role { Contestant, Murderer, Guard, Watcher }
@@ -15,13 +16,14 @@ public enum Fate { None, Murdered, Banished, Left }
 
 public enum CallKind { Tip, Bluff, Bribe, Threat }
 
-public enum ChallengeKind { WrongPicture, DeadAir, Blackout, MostLikely }
+public enum ChallengeKind { WrongPicture, DeadAir, Blackout, MostLikely, PassTheBomb, PrizePot, CastingCall, TenSeconds, CutTheWire }
 
 public class GameState
 {
     public string GameId { get; set; } = NewId();
     public Phase Phase { get; set; } = Phase.Lobby;
     public int Round { get; set; }
+    public bool IsTutorial { get; set; }
     public string? EpisodeChoice { get; set; }
     public string? EpisodeId { get; set; }
     public List<Player> Players { get; set; } = [];
@@ -175,5 +177,22 @@ public class Challenge
     public int ChangedBox { get; set; }
 
     public List<string> Questions { get; set; } = [];
+    /// <summary>How many must agree, or the pounds needed in the prize pot.</summary>
     public int Needed { get; set; }
+
+    /// <summary>Set when the host lights the fuse or starts the clock.</summary>
+    public DateTime? StartedAt { get; set; }
+
+    public string? HolderId { get; set; }
+    public DateTime HeldSince { get; set; }
+    public List<BombPass> Passes { get; set; } = [];
+    public bool BombIsFinished { get; set; }
+
+    /// <summary>When each player's audition photo was taken. The photos themselves are files.</summary>
+    public Dictionary<string, long> Auditions { get; set; } = [];
+
+    public int SafeWire { get; set; }
 }
+
+/// <param name="Jumped">True when the last holder kept it too long and it moved by itself.</param>
+public record BombPass(string PlayerId, bool Jumped);

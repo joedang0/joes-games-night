@@ -72,6 +72,9 @@ public class RuleTests
         var victim = With(engine, Role.Contestant);
         var guard = With(engine, Role.Guard);
         guard.LastProtectedId = null;
+        engine.State.QuietNights = 0;
+        engine.State.MontyProtectsId = null;
+        engine.State.Challenge!.Answers.Clear();
         foreach (var murderer in engine.Living.Where(p => p.Role == Role.Murderer))
         {
             Assert.Null(engine.SubmitNight(murderer, new NightChoice(spared ? null : victim.Id)));

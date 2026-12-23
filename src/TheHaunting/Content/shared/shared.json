@@ -10,6 +10,166 @@
     ]
   },
   "pictures": ["moon", "star", "key", "candle", "ghost", "skull", "clock", "eye", "heart", "bolt", "umbrella", "fish", "cup", "bell", "tree", "crown"],
+  "tutorial": {
+    "questions": [
+      "Who would cheat at a board game?",
+      "Who would eat the last biscuit and blame somebody else?",
+      "Who would be the worst at keeping a secret?"
+    ],
+    "death": "{name} leaned in to look at the practice bomb. It was very well made.",
+    "steps": [
+      {
+        "phase": "Opening",
+        "tv": "Contestants vote murderers off the show. Murderers try to stay on it.",
+        "phone": "Watch the TV. When it's your turn to do something, it appears here.",
+        "script": [
+          "This is a practice round. Nothing counts, and everyone gets a new role for the real show.",
+          "Most of you are innocent contestants. One to three of you are murderers, and nobody will say how many.",
+          "The innocents win by voting out every murderer. The murderers win if even one of them is still here at the end.",
+          "Keep your phone in your hand. It tells you when to do something."
+        ]
+      },
+      {
+        "phase": "Roles",
+        "tv": "Hold the panel on your phone to see your role. Let go to hide it.",
+        "phone": "Press and hold the panel below to see your role. When you've read it, tap the button.",
+        "script": [
+          "Everyone, press and hold the panel that says \"Hold to see your secret role\". Let go and it hides again.",
+          "You might be a murderer, the Security Guard, the Camera Operator or an ordinary contestant. Your phone explains what you can do.",
+          "In the real show, tell nobody. When you've read yours, tap \"I know who I am\"."
+        ]
+      },
+      {
+        "phase": "Challenge",
+        "tv": "Each day starts with a challenge, played on your phones. The murderers want you to fail.",
+        "phone": "Pick somebody for each question, then tap Confirm. Don't tell anyone your answers.",
+        "script": [
+          "Every day starts with a challenge. There are nine kinds, and this one is Most Likely To.",
+          "Answer the three questions on your phone. You're trying to pick the same people as everyone else."
+        ]
+      },
+      {
+        "phase": "ChallengeResult",
+        "tv": "Win the challenge and you get a clue. Yellow clues are always true.",
+        "phone": "Clues are kept on your phone, so you can check them later.",
+        "script": [
+          "Win the challenge and the studio gives you a clue. Read it out.",
+          "Yellow clues are always true. In the real show, if you fail, you get nothing. This one's free."
+        ]
+      },
+      {
+        "phase": "Debate",
+        "tv": "Talk it over. Monty may ring somebody's phone, and only they hear what he says.",
+        "phone": "Say who you suspect. If your phone rings, tap Answer and read it in private.",
+        "script": [
+          "Now you argue about who the murderer is. You get four minutes in the real show, and one now.",
+          "Host, press \"Make a phone ring\" so everyone can see what happens.",
+          "If it's you, tap Answer and read it in private. Then tell everyone the truth, or lie."
+        ]
+      },
+      {
+        "phase": "Vote",
+        "tv": "Vote in secret on your phone. The person with the most votes is banished.",
+        "phone": "Tap a face, then Confirm. You can change your mind until the vote closes.",
+        "script": [
+          "Time to vote. Tap the person you want to banish, then tap Confirm.",
+          "If it's a tie, you vote again between those people."
+        ]
+      },
+      {
+        "phase": "VoteReveal",
+        "tv": "The votes appear one at a time, with the deciding vote last.",
+        "phone": "Watch the TV.",
+        "script": [
+          "Your votes appear on the TV one at a time.",
+          "It stops before the deciding vote. Host, leave a pause, then press the button."
+        ]
+      },
+      {
+        "phase": "Banished",
+        "tv": "A banished player's role is revealed. They become a ghost, and they're still in the game.",
+        "phone": "Watch the TV.",
+        "ghost": "You're a ghost now, but keep your phone. You'll get to send messages.",
+        "script": [
+          "Whoever is banished shows their role to everyone. You'll know if you got it right.",
+          "They're now a ghost. Ghosts still play, as you're about to see."
+        ]
+      },
+      {
+        "phase": "Night",
+        "tv": "The murderers choose a victim. Everyone taps a name, so nobody gives themselves away.",
+        "phone": "Read the question, tap a face, then Confirm. Everyone does this, so nobody stands out.",
+        "ghost": "Ghosts sleep through this bit. Your turn is next.",
+        "script": [
+          "At night, everyone still alive picks a person on their phone.",
+          "For the murderers, that's who they want to kill. The Security Guard picks somebody to protect. The Camera Operator learns if somebody left their room. Everyone else picks who they suspect.",
+          "Everyone taps at the same time, so you can't tell who's doing what."
+        ]
+      },
+      {
+        "phase": "Ghosts",
+        "tv": "Ghosts send a message to the living. The living draw a picture, in case they're the victim.",
+        "phone": "Everyone alive draws at the same time, because nobody knows who the victim is yet.",
+        "ghost": "Read your hint. Choose Trust or Don't trust, tap a face, then Confirm.",
+        "script": [
+          "Ghosts get a hint, then tell the living to trust somebody or not.",
+          "Everyone still alive draws their last words. We only see the picture if you're the one who dies."
+        ]
+      },
+      {
+        "phase": "Messages",
+        "tv": "Blue messages come from ghosts. Dead murderers can lie, so don't believe everything.",
+        "phone": "Blue messages might be lies. They're saved here too.",
+        "script": [
+          "These are the ghosts' messages. Read them out.",
+          "You never find out who sent one. The studio adds one of its own, and any of them could be a lie."
+        ]
+      },
+      {
+        "phase": "Morning",
+        "tv": "In the morning, you find out who died and see their last words.",
+        "phone": "If you're murdered, you become a ghost and carry on playing.",
+        "ghost": "You're a ghost. In the real show you'd get a hint and send a message every night.",
+        "script": [
+          "In the morning, you find out who was murdered, and see the picture they drew.",
+          "In this practice somebody always dies. In the real show, everyone might survive the night."
+        ]
+      },
+      {
+        "phase": "TutorialEnd",
+        "tv": "The practice is over. Forget your role, because you'll get a new one.",
+        "phone": "That's all there is to it. You'll get a new role for the real show.",
+        "script": [
+          "That's one full day and night. The real show has a few of them.",
+          "When only three or four of you are left, you each choose to end the show or keep going. If a murderer is still there when it ends, they win.",
+          "Any questions before we do it for real?"
+        ]
+      }
+    ],
+    "stillToCome": [
+      "Eight more kinds of challenge",
+      "A lie detector, once per show",
+      "A commercial break, where two of you perform an advert",
+      "Security footage of who left their room",
+      "The Final Transmission, where you decide whether it's over"
+    ]
+  },
+  "facePairs": [
+    ["You've just won the lottery", "You've just been proposed to"],
+    ["You've smelled something terrible", "You've tasted something terrible"],
+    ["You're about to sneeze", "You're about to cry"],
+    ["You've seen a ghost", "You've seen your bank balance"],
+    ["You're flirting with somebody across a bar", "You're keeping a very big secret"],
+    ["You've stepped on a plug", "You've bitten into a lemon"],
+    ["You're watching a puppy fall asleep", "You're watching your own wedding video"],
+    ["You've been told a joke you don't understand", "You've been asked a sum you can't do"],
+    ["You're furious with a referee", "You're singing the big note at karaoke"],
+    ["Somebody has eaten your leftovers", "Somebody has parked in your space"],
+    ["You're pretending to like a present", "You're pretending to know somebody's name"],
+    ["You've just heard gossip about a friend", "You've just been caught gossiping"],
+    ["You're falling asleep in a meeting", "You're hungover at breakfast"],
+    ["You're posing for a passport photo", "You're posing for a police mugshot"]
+  ],
   "products": [
     "gravy you can wear", "a ladder for short ghosts", "second-hand toothpaste", "a self-buttering cat",
     "invisible curtains", "decaf water", "the world's loudest slippers", "a hat for your other hat",

@@ -8,11 +8,14 @@ const PHASES = {
   Debate: "Debate", Vote: "Vote", VoteReveal: "The votes", Banished: "Banished", Night: "Night", Ghosts: "Ghosts writing in",
   Messages: "Ghost messages", Morning: "Morning", FinaleIntro: "Final Transmission", Choice: "End it or keep going?",
   ChoiceReveal: "The choices", Credits: "The credits", Awards: "The awards",
-  HotSeat: "Lie detector", Advert: "Commercial break", AdvertVote: "Judging the advert", AdvertResult: "Advert winner", Footage: "Caught on camera"
+  HotSeat: "Lie detector", Advert: "Commercial break", AdvertVote: "Judging the advert", AdvertResult: "Advert winner", Footage: "Caught on camera",
+  TutorialEnd: "End of practice"
 };
 const WAITS_FOR_PLAYERS = ["Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote"];
 
 let view = null;
+let tvIsBusy = false;
+let tvTimer = null;
 let showSecrets = false;
 let toastTimer = null;
 
@@ -32,11 +35,25 @@ const hub = connect({
     }
   },
   handlers: {
-    view: newView => { view = newView; render(); setTimer(view.timer); },
+    view: newView => { waitForTv(newView); view = newView; render(); setTimer(view.timer); },
     seatLost: () => {}
   },
   onStatus: online => { document.getElementById("offline").hidden = online; }
 });
+
+/** Stops the host cutting off a vote while the TV is still revealing it. */
+function waitForTv(newView) {
+  const stage = v => v?.phase === "VoteReveal" ? v.reveal.finished ? "finished" : v.reveal.holding ? "holding" : "counting" : null;
+  if (stage(newView) === stage(view)) {
+    return;
+  }
+  clearTimeout(tvTimer);
+  const seconds = !view || !newView.reveal?.total ? 0 : { holding: 5, finished: 13 }[stage(newView)] ?? 0;
+  tvIsBusy = seconds > 0;
+  if (tvIsBusy) {
+    tvTimer = setTimeout(() => { tvIsBusy = false; render(); }, seconds * 1000);
+  }
+}
 
 async function send(method, ...args) {
   try {
@@ -109,7 +126,7 @@ function login() {
 
 function topBar() {
   return h("div", { class: "top" },
-    h("h1", {}, view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
+    h("h1", {}, view.tutorial ? `Practice: ${PHASES[view.phase].toLowerCase()}` : view.round ? `${PHASES[view.phase]}, day ${view.round}` : PHASES[view.phase]),
     view.timer && [
       h("span", { id: "time", class: "time", role: "timer" }),
       button(view.timer.paused ? "Resume" : "Pause", () => send("TogglePause")),
@@ -122,22 +139,22 @@ function topBar() {
 }
 
 function next() {
-  if (view.phase === "Awards") {
+  if (["Awards", "TutorialEnd"].includes(view.phase)) {
     return send("NewGame");
   }
-  const expected = `${view.phase}:${view.round}`;
   const waiting = view.ready && view.ready.done < view.ready.total && WAITS_FOR_PLAYERS.includes(view.phase);
   if (waiting) {
     const names = view.allPlayers.filter(p => p.waiting).map(p => byId(view, p.id).name).join(", ");
-    return confirmThen("Not everyone has finished", `Still waiting for ${names}. Move on without them?`, "Move on", () => send("Next", expected));
+    return confirmThen("Not everyone has finished", `Still waiting for ${names}. Move on without them?`, "Move on", () => send("Next", view.step));
   }
-  return send("Next", expected);
+  return send("Next", view.step);
 }
 
 function storyColumn() {
   return h("div", {},
     view.phase === "Lobby" ? lobbyPanel() : h("div", { class: "script" }, view.script.map(line => h("p", {}, line))),
-    button(view.nextLabel, next, { class: "main", disabled: view.phase === "Lobby" && view.players.length < view.minPlayers }),
+    button(tvIsBusy ? "Watch the TV" : view.nextLabel, next, { class: "main", disabled: tvIsBusy || view.phase === "Lobby" && view.players.length < view.minPlayers }),
+    view.phase === "Lobby" && practicePanel(),
     (view.canRingPhone || view.canUseLieDetector) && h("div", { class: "row" },
       view.canRingPhone && button("Make a phone ring", () => send("RingPhone")),
       view.canUseLieDetector && button("Use the lie detector", chooseHotSeat)),
@@ -162,6 +179,15 @@ function lobbyPanel() {
     h("h2", {}, "Tonight's story"),
     h("label", { for: "episode" }, "Episode"), choice,
     h("p", { class: "quiet" }, missing > 0 ? `${missing} more players needed.` : "You're ready to start, or wait for more people."));
+}
+
+function practicePanel() {
+  const missing = view.minTutorialPlayers - view.players.length;
+  return h("div", { class: "panel" },
+    h("h2", {}, "First time playing?"),
+    h("p", { class: "quiet" }, "One quick day and night on the real screens, with explanations. It doesn't count, and everyone gets a new role afterwards."
+      + (missing > 0 ? ` ${missing} more player${missing === 1 ? "" : "s"} needed.` : "")),
+    button("Play a practice round", () => send("StartTutorial"), { disabled: missing > 0 }));
 }
 
 function peopleColumn() {
@@ -203,8 +229,9 @@ function options() {
   if (view.canGoBack) {
     actions.push(["Go back one step", () => confirmThen("Go back one step?", "Anything chosen since then will be undone.", "Go back", () => send("Back"))]);
   }
-  if (!["Lobby", "Credits", "Awards"].includes(view.phase)) {
-    actions.push(["Abandon this game", () => confirmThen("Abandon this game?", "Everyone returns to the lobby with their names and photos.", "Abandon", () => send("NewGame")), true]);
+  if (!["Lobby", "Credits", "Awards", "TutorialEnd"].includes(view.phase)) {
+    const label = view.tutorial ? "End the practice" : "Abandon this game";
+    actions.push([label, () => confirmThen(`${label}?`, "Everyone returns to the lobby with their names and photos.", label, () => send("NewGame")), true]);
   }
   actions.push(["Forget which stories we've had", () => confirmThen("Forget past stories?", "Episodes, deaths and challenges you've already had may come up again.", "Forget", () => send("ResetHistory"))]);
   actions.push(["End the night", () => confirmThen("End the night?", "This removes everyone and permanently deletes all their photos.", "End and delete photos", () => send("EndSession")), true]);

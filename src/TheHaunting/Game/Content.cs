@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.Json;
 
 namespace TheHaunting.Game;
@@ -44,10 +45,34 @@ public class GameEvent
 public class SharedContent
 {
     public List<string[]> DrawingPairs { get; set; } = [];
+    /// <summary>Two faces that are easy to mix up.</summary>
+    public List<string[]> FacePairs { get; set; } = [];
     public List<string> MostLikely { get; set; } = [];
     public List<string> Pictures { get; set; } = [];
     public List<string> Products { get; set; } = [];
     public Dictionary<string, List<string>> LastWinner { get; set; } = [];
+    public Tutorial Tutorial { get; set; } = new();
+}
+
+public class Tutorial
+{
+    public List<string> Questions { get; set; } = [];
+    public string Death { get; set; } = "";
+    /// <summary>One for every phase of the practice round, in order.</summary>
+    public List<TutorialStep> Steps { get; set; } = [];
+    /// <summary>What the practice round leaves out.</summary>
+    public List<string> StillToCome { get; set; } = [];
+}
+
+public class TutorialStep
+{
+    [JsonConverter(typeof(JsonStringEnumConverter<Phase>))]
+    public Phase Phase { get; set; }
+    public string Tv { get; set; } = "";
+    public string Phone { get; set; } = "";
+    /// <summary>Shown instead of Phone to anyone who is out of the game.</summary>
+    public string? Ghost { get; set; }
+    public List<string> Script { get; set; } = [];
 }
 
 public class ContentLibrary

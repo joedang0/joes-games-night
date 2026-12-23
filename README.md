@@ -22,6 +22,16 @@ Everything has to be on the main Wi-Fi. Guest networks often stop devices seeing
 2. The host opens the address on the TV with `/host` on the end, and enters the PIN shown on the TV.
 3. The tablet shows what to read aloud, and one big button moves the show on.
 
+### First time playing?
+
+Choose **Play a practice round** in the lobby, with 4 or more players. It takes everyone through one short day and night on the real screens, with an explanation at each step. It doesn't count towards anything, and everyone gets a new role for the real show.
+
+### Challenges
+
+There are nine, and each game draws a random mix, starting with the ones you've played least. Pass the Bomb and Ten Seconds to Air wait for you: read out the rules, then press the button to begin. Your tablet shows when the bomb will go off, so keep it to yourself.
+
+Casting Call asks everyone for a second selfie. Those photos are deleted when you go back to the lobby.
+
 ### Your extra buttons
 
 - **Make a phone ring**, once in each debate: Monty calls a random player with a tip, a bribe, a threat or nothing at all.
