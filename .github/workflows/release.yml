@@ -1,0 +1,24 @@
+# Builds both downloads and puts them on the Releases page whenever a version tag such as v1.0 is pushed.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build both packages
+        shell: powershell
+        run: ./deploy/publish.ps1
+      - name: Add them to the Releases page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" publish/GamesNight-SteamDeck.zip publish/GamesNight-Windows.zip --title "Joe's Games Night ${GITHUB_REF_NAME#v}" --notes "Download the zip for your device, then follow the setup steps on the project's front page."
