@@ -2,18 +2,31 @@
 # Starts Games Night on the Steam Deck and opens the TV screen. Closing the TV screen stops the game.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 
-export HAUNTING_PORT="${HAUNTING_PORT:-8080}"
+if pgrep -x TheHaunting > /dev/null 2>&1; then
+    echo "Joe's Games Night is already running. Close it first, or restart the Deck."
+    exit 1
+fi
+
+# Steam uses port 8080 for itself, so stay away from it and take the first port nobody is using.
+if [ -z "$HAUNTING_PORT" ]; then
+    for HAUNTING_PORT in 5050 5051 5052 5053 5054; do
+        (exec 3<>"/dev/tcp/127.0.0.1/$HAUNTING_PORT") 2> /dev/null || break
+    done
+fi
+export HAUNTING_PORT
 export HAUNTING_DATA="${HAUNTING_DATA:-$HOME/.local/share/the-last-broadcast}"
 mkdir -p "$HAUNTING_DATA"
 url="http://localhost:$HAUNTING_PORT/tv/"
 
 chmod +x TheHaunting
+rm -f "$HAUNTING_DATA/server.log"
 ./TheHaunting > "$HAUNTING_DATA/server.log" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null' EXIT
 
+# The game writes its addresses to the log once it's ready.
 for _ in $(seq 60); do
-    (exec 3<>"/dev/tcp/127.0.0.1/$HAUNTING_PORT") 2> /dev/null && break
+    grep -qs "^TV:" "$HAUNTING_DATA/server.log" && break
     if ! kill -0 "$server" 2>/dev/null; then
         echo "The game couldn't start. Details are in $HAUNTING_DATA/server.log"
         exit 1
@@ -27,19 +40,19 @@ if command -v systemd-inhibit > /dev/null; then
 fi
 
 chrome_options=(--kiosk --no-first-run --autoplay-policy=no-user-gesture-required --user-data-dir="$HAUNTING_DATA/browser" "$url")
-for app in com.google.Chrome org.chromium.Chromium; do
+for app in com.google.Chrome com.brave.Browser org.chromium.Chromium; do
     if flatpak info "$app" > /dev/null 2>&1; then
         "${stay_awake[@]}" flatpak run --filesystem="$HAUNTING_DATA" "$app" "${chrome_options[@]}"
         exit
     fi
 done
-for browser in google-chrome chromium; do
+for browser in google-chrome brave brave-browser chromium; do
     if command -v "$browser" > /dev/null; then
         "${stay_awake[@]}" "$browser" "${chrome_options[@]}"
         exit
     fi
 done
 
-echo "Chrome isn't installed. Get it from the Discover store, or open $url in another browser and press F11."
+echo "Chrome or Brave isn't installed. Get one from the Discover store, or open $url in another browser and press F11."
 echo "Press Ctrl+C to stop the game."
 "${stay_awake[@]}" tail --pid="$server" -f /dev/null

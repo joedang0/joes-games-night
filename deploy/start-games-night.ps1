@@ -1,5 +1,11 @@
 # Starts Games Night on Windows and opens the TV screen. Closing the TV screen stops the game.
-$port = if ($env:HAUNTING_PORT) { $env:HAUNTING_PORT } else { '8080' }
+if (Get-Process TheHaunting -ErrorAction SilentlyContinue) {
+    Read-Host "Joe's Games Night is already running. Close it first, or restart the computer. Press Enter to close"
+    exit 1
+}
+# Take the first port nobody is using.
+$usedPorts = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port
+$port = if ($env:HAUNTING_PORT) { $env:HAUNTING_PORT } else { 5050..5054 | Where-Object { $_ -notin $usedPorts } | Select-Object -First 1 }
 $data = if ($env:HAUNTING_DATA) { $env:HAUNTING_DATA } else { Join-Path $env:LOCALAPPDATA 'TheHaunting' }
 $env:HAUNTING_PORT = $port
 $env:HAUNTING_DATA = $data
@@ -21,7 +27,7 @@ try {
         }
     }
     if (-not $isReady) {
-        Write-Host "The game couldn't start. Is it already running? Details are in $log"
+        Write-Host "The game couldn't start. Details are in $log"
         Read-Host 'Press Enter to close'
         exit 1
     }
@@ -30,6 +36,7 @@ try {
         "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
         "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe"
         "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
+        "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe"
         "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
         "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1

@@ -19,12 +19,12 @@ Party games for up to 10 players and a host. The Steam Deck runs them and shows 
 3. Open the extracted folder and double-click **Play Games Night**.
 4. If Windows asks about network access, tick **Private networks** and choose **Allow**. Phones can't join without it.
 
-The TV screen opens by itself, in Chrome or Edge. Press Alt+F4 to stop the game. If Windows warns that it doesn't recognise the app, that's because it isn't signed. Choose **More info**, then **Run anyway**, but only if you downloaded it from this project.
+The TV screen opens by itself, in Chrome, Brave or Edge. Press Alt+F4 to stop the game. If Windows warns that it doesn't recognise the app, that's because it isn't signed. Choose **More info**, then **Run anyway**, but only if you downloaded it from this project.
 
 ## Set up on a Steam Deck (SteamOS)
 
 1. Hold the power button and choose **Switch to Desktop**.
-2. Open the **Discover** store and install **Google Chrome**.
+2. Open the **Discover** store and install **Google Chrome** or **Brave**, if you don't have either.
 3. Download **GamesNight-SteamDeck.zip** from this project's **Releases** page on GitHub.
 4. In the Downloads folder, right-click the zip and extract it there.
 5. Open the extracted **GamesNight-SteamDeck** folder, right-click an empty space and open a terminal there.
