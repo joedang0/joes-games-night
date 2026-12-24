@@ -127,7 +127,8 @@ public class MuseumViews(MuseumEngine engine)
                 {
                     a.Id, a.Text, a.Strokes, a.SuspectId,
                     IsTrue = isShown ? a.IsTrue : (bool?)null,
-                    Authors = isShown ? a.AuthorIds.Select(NameOf).OfType<string>() : null,
+                    Authors = isShown ? a.AuthorIds.Select(AuthorName) : null,
+                    MatchedBy = isShown ? a.MatchedByIds.Select(AuthorName) : null,
                     Believers = isShown ? MuseumEngine.Believers(exhibit, a.Id).Where(engine.IsHere) : null
                 };
             }),
@@ -163,6 +164,8 @@ public class MuseumViews(MuseumEngine engine)
         MuseumPhase.Reveal => "The faces show who fell for each fake.",
         _ => null
     };
+
+    private string AuthorName(string playerId) => NameOf(playerId) ?? State.Names.GetValueOrDefault(playerId) ?? "someone who left";
 
     private string? NameOf(string playerId) => engine.Players.FirstOrDefault(p => p.Id == playerId)?.Name;
 

@@ -419,6 +419,64 @@ public class MuseumTests
     }
 
     [Fact]
+    public void A_fake_that_matches_the_truth_is_still_credited()
+    {
+        var museum = Start(5);
+        museum.Next();
+        players.ForEach(p => Write(museum, p, "Cold gravy"));
+        museum.Next();
+        ToGuess(museum);
+        var writers = players.Where(p => museum.Current!.Fakers.Contains(p.Id)).Select(p => p.Name).Order();
+        Assert.DoesNotContain("matchedBy\":[", Text(new MuseumViews(museum).Tv()));
+        museum.Next();
+        museum.Next();
+        Assert.Equal(writers, ShownAnswers(museum).Single(a => a.IsTrue).MatchedBy.Order());
+    }
+
+    [Theory]
+    [InlineData("\U0001F602", "\U0001F346")]
+    [InlineData("\u00A350", "50%")]
+    [InlineData("???", "!!!")]
+    public void Fakes_that_only_differ_by_emoji_or_signs_keep_their_own_writers(string one, string other)
+    {
+        var museum = Start(5);
+        museum.Next();
+        foreach (var exhibit in museum.State.Exhibits.Where(e => !e.IsMystery && !e.IsSpecial))
+        {
+            Assert.Null(museum.SubmitText(players.Single(p => p.Id == exhibit.PlayerId), exhibit.Id, "The truth"));
+            Assert.Null(museum.SubmitText(players.Single(p => p.Id == exhibit.Fakers[0]), exhibit.Id, one));
+            Assert.Null(museum.SubmitText(players.Single(p => p.Id == exhibit.Fakers[1]), exhibit.Id, other));
+        }
+        museum.Next();
+        ToGuess(museum);
+        var fakers = museum.Current!.Fakers.Select(id => players.Single(p => p.Id == id).Name).ToList();
+        museum.Next();
+        museum.Next();
+        var shown = ShownAnswers(museum);
+        Assert.Equal([fakers[0]], shown.Single(a => a.Text == one).Authors);
+        Assert.Equal([fakers[1]], shown.Single(a => a.Text == other).Authors);
+    }
+
+    [Fact]
+    public void Somebody_who_leaves_is_still_credited_with_their_fake()
+    {
+        var museum = AtFirstGuess(6);
+        var leaver = players.Single(p => p.Id == museum.Current!.Fakers[0]);
+        players.Remove(leaver);
+        museum.Next();
+        museum.Next();
+        Assert.Contains(ShownAnswers(museum), a => a.Authors.SequenceEqual([leaver.Name]));
+    }
+
+    private static List<(string? Text, bool IsTrue, List<string> Authors, List<string> MatchedBy)> ShownAnswers(MuseumEngine museum)
+    {
+        static List<string> Names(JsonElement names) => names.EnumerateArray().Select(n => n.GetString()!).ToList();
+        using var view = JsonDocument.Parse(JsonSerializer.Serialize(new MuseumViews(museum).Tv(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        return view.RootElement.GetProperty("exhibit").GetProperty("answers").EnumerateArray()
+            .Select(a => (a.GetProperty("text").GetString(), a.GetProperty("isTrue").GetBoolean(), Names(a.GetProperty("authors")), Names(a.GetProperty("matchedBy")))).ToList();
+    }
+
+    [Fact]
     public void The_museum_fills_in_for_anyone_who_does_not_finish()
     {
         var museum = Start(6);

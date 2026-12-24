@@ -299,6 +299,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         {
             return "Too late, that one has gone.";
         }
+        State.Names[player.Id] = player.Name;
         Current.Drafts[player.Id] = new Answer { Id = GameState.NewId(), IsTrue = player.Id == Current.PlayerId, AuthorIds = [player.Id], Strokes = strokes };
         return null;
     }
@@ -314,6 +315,7 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         answer.IsTrue = exhibit.PlayerId == player.Id;
         answer.AuthorIds = [player.Id];
         exhibit.Drafts[player.Id] = answer;
+        State.Names[player.Id] = player.Name;
         return null;
     }
 
@@ -324,7 +326,12 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
         return text.Length == 0 ? "" : char.ToUpper(text[0]) + text[1..];
     }
 
-    private static string Bare(string text) => string.Concat(text.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+    /// <summary>What an answer says without its spacing and punctuation. Emoji and signs like £ count, because they can be the whole answer.</summary>
+    private static string Bare(string text)
+    {
+        var bare = string.Concat(text.Where(c => !char.IsWhiteSpace(c) && !".,!?;:'\"()-\u2013\u2014\u2018\u2019\u201C\u201D\u2026".Contains(c))).ToLowerInvariant();
+        return bare.Length == 0 ? text : bare;
+    }
 
     public bool HasFinishedWriting(string playerId) => TasksFor(playerId).All(e => e.Drafts.ContainsKey(playerId));
 
@@ -422,9 +429,9 @@ public class MuseumEngine(MuseumState state, Func<IReadOnlyList<Player>> roster,
             {
                 answers.Add(fake);
             }
-            else if (!twin.IsTrue)
+            else
             {
-                twin.AuthorIds.AddRange(fake.AuthorIds);
+                (twin.IsTrue ? twin.MatchedByIds : twin.AuthorIds).AddRange(fake.AuthorIds);
             }
         }
         foreach (var stock in exhibit.Stock)

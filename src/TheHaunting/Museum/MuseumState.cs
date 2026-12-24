@@ -21,6 +21,8 @@ public class MuseumState
     public List<Robbery> Robberies { get; set; } = [];
     public List<Statue> Statues { get; set; } = [];
     public List<Prize> Prizes { get; set; } = [];
+    /// <summary>Everyone who has written or drawn something, by id, so they still get the credit if they leave.</summary>
+    public Dictionary<string, string> Names { get; set; } = [];
 
     /// <summary>Seconds already counted in this step, not including any since RunningSince.</summary>
     public double Elapsed { get; set; }
@@ -72,6 +74,8 @@ public class Answer
     public string? SuspectId { get; set; }
     /// <summary>Empty when the museum made it up.</summary>
     public List<string> AuthorIds { get; set; } = [];
+    /// <summary>On the real answer, anyone whose fake turned out to say the same thing.</summary>
+    public List<string> MatchedByIds { get; set; } = [];
     public string? Text { get; set; }
     public List<List<int>>? Strokes { get; set; }
 }

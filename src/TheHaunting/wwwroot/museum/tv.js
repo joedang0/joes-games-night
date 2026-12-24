@@ -54,7 +54,10 @@ export function createMuseum(root) {
     coach.replaceChildren(...view.tutorial?.tip ? [h("b", {}, "Practice"), h("span", {}, view.tutorial.tip)] : []);
     const { exhibit, statue } = view;
     const latest = [["Perform", "Duel", "Reveal"].includes(view.phase) ? "Guess" : view.phase, view.half, exhibit?.id, statue?.playerId].join();
-    if (latest !== scene) {
+    // Anything on screen that is secret again is left over from before the host went back.
+    const wentBack = exhibit?.answers.some(a => a.isTrue === null && cards.get(a.id)?.classList.contains("shown"))
+      || exhibit?.pair?.people.some(p => !p.choice && panel.querySelector(`.duel .shown[data-id="${CSS.escape(p.id)}"]`));
+    if (latest !== scene || wentBack) {
       scene = latest;
       cards = new Map();
       excitedUntil = 0;
@@ -220,7 +223,7 @@ export function createMuseum(root) {
         continue;
       }
       card.querySelector(".stamp").textContent = answer.isTrue ? "Genuine" : FAKE_WORDS[[...answer.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % FAKE_WORDS.length];
-      card.querySelector(".author").textContent = answer.isTrue ? exhibit.isForgery ? `The real ${exhibit.name}` : "The real answer" : answer.authors.length ? `by ${answer.authors.join(" and ")}` : "by the museum";
+      card.querySelector(".author").textContent = answer.isTrue ? exhibit.isForgery ? `The real ${exhibit.name}` : answer.matchedBy.length ? `The real answer. ${answer.matchedBy.join(" and ")} guessed it!` : "The real answer" : answer.authors.length ? `by ${answer.authors.join(" and ")}` : "by the museum";
       if (answer.isTrue) {
         play("crash");
         play("fanfare", 0.2);

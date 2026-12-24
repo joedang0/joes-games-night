@@ -47,6 +47,10 @@
 #museum .words p.long { font-size: 2.2rem; }
 #museum .believers { display: flex; flex-wrap: wrap; justify-content: end; gap: .3rem; max-width: 15rem; }
 #museum .believers .face { animation: museum-pop .4s .5s backwards; border-color: var(--ink); }
+/* Otherwise the faces look like the people who wrote it. */
+#museum .label.shown .believers:not(:empty)::before { content: "Fooled"; flex: 1 0 100%; text-align: right; font-size: 1.5rem; line-height: 1; font-style: italic; font-weight: 700; }
+#museum .label.real .believers:not(:empty)::before { content: "Spotted by"; }
+#museum .sketches .label.shown .believers:not(:empty)::before { text-align: center; }
 @keyframes museum-pop { from { transform: scale(0); } 70% { transform: scale(1.25); } }
 #museum .stamp { position: absolute; left: 67%; top: 50%; opacity: 0; font: 700 2.3rem/1 Alegreya, serif; text-transform: uppercase; letter-spacing: .08em; padding: .2rem .8rem; border: .3rem solid; white-space: nowrap; }
 #museum .author { font-size: 1.7rem; line-height: 1.1; font-style: italic; font-weight: 700; display: none; }
@@ -150,6 +154,8 @@
 #museum .forgery .words { min-width: 0; }
 #museum .forgery .believers { min-height: 2.4rem; gap: .1rem; flex-wrap: nowrap; }
 #museum .forgery .believers .face { width: 2.3rem; height: 2.3rem; border-width: .15rem; flex: 0 1 auto; }
+#museum .forgery .label.shown .believers:not(:empty) { align-items: center; }
+#museum .forgery .label.shown .believers:not(:empty)::before { flex: 0 0 auto; margin-right: .3rem; font-size: 1.4rem; }
 #museum .forgery .stamp { font-size: 2rem; }
 #museum .crowded { left: 3rem; }
 #museum .crowded .labels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
