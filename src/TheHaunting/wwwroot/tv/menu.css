@@ -206,11 +206,51 @@
 #menu .logan .snore { position: absolute; right: .4rem; top: 1rem; font: 2rem Righteous, sans-serif; color: #ffe9c4; opacity: 0; }
 #menu .logan[data-doing="sleep"] .snore { animation: logan-z 2.4s infinite; }
 @keyframes logan-z { 0% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(1.6rem, -2.6rem) scale(1.5); } }
-#menu .logan .woof { position: absolute; left: 92%; top: 3.4rem; padding: .2rem .9rem; border-radius: 1.2rem 1.2rem 1.2rem .2rem; background: #fff6e2; color: #1d2b3a; font: 1.7rem Righteous, sans-serif; opacity: 0; scale: .4; transform-origin: 0 100%; transition: opacity .15s, scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+#menu .logan .woof { position: absolute; left: 92%; top: 3.4rem; padding: .2rem .9rem; border-radius: 1.2rem 1.2rem 1.2rem .2rem; background: #fff6e2; color: #1d2b3a; font: 1.7rem Righteous, sans-serif; white-space: nowrap; opacity: 0; scale: .4; transform-origin: 0 100%; transition: opacity .15s, scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+#menu .logan.behind .woof { top: -.4rem; }
+#menu .logan.low .woof { left: 62%; top: -2.2rem; }
+#menu .logan[data-doing="bow"] .woof { top: 1.2rem; }
 #menu .logan.barking .woof { opacity: 1; scale: 1; }
-#menu .tennis-ball { display: block; width: 1.8rem; height: 1.8rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2z'/%3E%3Cpath fill='%23cfe04a' d='M3 1h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z'/%3E%3Cpath fill='%23f4f6e0' d='M3 1h1v2h-1v1h-2v-1h1v-1h1zM8 6h1v1h-1v1h-1v1h-1v-2h1v-1z'/%3E%3C/svg%3E"); }
-#menu .logan-ball { position: absolute; left: 0; z-index: 1; margin-top: .2rem; visibility: hidden; transform: translate(-20vw, -100%); }
-#menu .logan-ball.low { z-index: 5; margin-top: -2.3rem; }
-#menu .logan-ball.thrown { visibility: visible; }
-#menu .logan .tennis-ball { position: absolute; left: 77%; top: 52%; visibility: hidden; }
-#menu .logan.carrying .tennis-ball { visibility: visible; }
+#menu .tennis-ball, #menu .logan[data-holding="ball"] .held { display: block; width: 1.8rem; height: 1.8rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2z'/%3E%3Cpath fill='%23cfe04a' d='M3 1h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z'/%3E%3Cpath fill='%23f4f6e0' d='M3 1h1v2h-1v1h-2v-1h1v-1h1zM8 6h1v1h-1v1h-1v1h-1v-2h1v-1z'/%3E%3C/svg%3E"); }
+#menu .logan-toy { position: absolute; left: 0; z-index: 1; margin-top: .2rem; visibility: hidden; transform: translate(-20vw, -100%); }
+#menu .logan-toy.low { z-index: 5; margin-top: -2.3rem; }
+#menu .logan-toy.out { visibility: visible; }
+#menu .logan.behind { z-index: auto; margin-top: .5rem; }
+/* His tricks are on a second sheet of 20 frames at the same scale, with more room round him. */
+#menu .logan:not([data-doing=""], [data-doing="run"], [data-doing="sit"], [data-doing="sleep"]) i { inset: auto; left: -.99rem; bottom: 0; width: 10.585rem; height: 10.585rem; background: url(/tv/logan-tricks.png) calc(var(--frame) * 100% / 19) 0 / 2000% 100%; }
+#menu .logan:is([data-doing="scratch"], [data-doing="belly"], [data-doing="bow"], [data-doing="dig"], [data-doing="howl"], [data-doing="lick"]) i { animation: logan-pair var(--speed) steps(1) infinite; }
+@keyframes logan-pair { 50% { background-position-x: calc((var(--frame) + 1) * 100% / 19); } }
+#menu .logan[data-doing="scratch"] { --frame: 0; --speed: .16s; }
+#menu .logan[data-doing="belly"] { --frame: 2; --speed: .44s; }
+#menu .logan[data-doing="side"] { --frame: 4; }
+#menu .logan[data-doing="bow"] { --frame: 5; --speed: .24s; }
+#menu .logan[data-doing="dig"] { --frame: 7; --speed: .2s; }
+#menu .logan[data-doing="dance"] i { animation: logan-dance calc(var(--beat) * 2) steps(4) infinite; }
+@keyframes logan-dance { from { background-position-x: 47.3684%; } to { background-position-x: 68.4211%; } }
+#menu .logan[data-doing="howl"] { --frame: 13; --speed: .5s; }
+#menu .logan[data-doing="leap"] { --frame: 15; }
+#menu .logan[data-doing="sniff"] { --frame: 16; }
+#menu .logan[data-doing="sneeze"] { --frame: 17; }
+#menu .logan[data-doing="still"] { --frame: 18; }
+#menu .logan[data-doing="lick"] { --frame: 18; --speed: .36s; }
+/* What floats off him: hearts, notes or dirt. */
+#menu .logan .bits { position: absolute; inset: 0; }
+#menu .logan.left .bits { transform: scaleX(-1); }
+#menu .logan .bits em { position: absolute; opacity: 0; }
+#menu .logan:is([data-doing="belly"], [data-doing="lick"]) .bits em { left: 60%; top: 1rem; width: 1.54rem; height: 1.54rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M1 0h2v1h-2zM4 0h2v1h-2zM0 1h1v1h-1zM3 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1z'/%3E%3Cpath fill='%23e0566b' d='M1 1h2v1h-2zM5 1h1v1h-1zM1 2h4v1h-4zM1 3h5v1h-5zM2 4h3v1h-3zM3 5h1v1h-1z'/%3E%3Cpath fill='%23f59aa8' d='M4 1h1v1h-1zM5 2h1v1h-1z'/%3E%3C/svg%3E"); animation: logan-float 1.8s infinite; }
+#menu .logan[data-doing="dance"] .bits em { left: 88%; top: 0; width: 1.54rem; height: 1.76rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M3 0h4v1h-4zM3 1h1v1h-1zM6 1h1v1h-1zM3 2h1v1h-1zM5 2h2v1h-2zM3 3h1v1h-1zM5 3h1v1h-1zM1 4h3v1h-3zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM1 7h3v1h-3z'/%3E%3Cpath fill='%23ffce4f' d='M4 1h2v1h-2zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM1 5h4v1h-4zM1 6h3v1h-3z'/%3E%3C/svg%3E"); animation: logan-float 1.8s infinite; }
+#menu .logan .bits em:nth-child(2) { animation-delay: -.6s !important; margin-left: -4.4rem; }
+#menu .logan .bits em:nth-child(3) { animation-delay: -1.2s !important; margin-left: 1.4rem; }
+@keyframes logan-float { 0% { opacity: 0; transform: translateY(1rem) scale(.6); } 20% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(.8rem, -3.6rem); } }
+#menu .logan[data-doing="dig"] .bits em { left: 48%; bottom: 0; margin: 0 !important; width: .55rem; height: .55rem; background: #8a5f3c; box-shadow: -1.1rem -.6rem #6e4426, -.4rem -1.5rem #a8743f; animation: logan-dirt .5s linear infinite; }
+@keyframes logan-dirt { 0% { opacity: 1; transform: none; } 45% { transform: translate(-3.4rem, -3.8rem); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(-6.4rem, -.4rem); } }
+/* What he carries in his mouth. */
+#menu .logan .held { position: absolute; left: 77%; top: 52%; }
+#menu .logan[data-doing="sit"] .held { left: 50%; top: 41%; }
+#menu .logan:is([data-holding=""], :not([data-holding])) .held { display: none; }
+#menu .logan[data-holding="bone"] .held { margin: .1rem 0 0 -.7rem; width: 3.09rem; height: 1.76rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M1 0h2v1h-2zM11 0h2v1h-2zM0 1h1v1h-1zM3 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM4 2h6v1h-6zM13 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1h-1zM4 5h6v1h-6zM13 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM1 7h2v1h-2zM11 7h2v1h-2z'/%3E%3Cpath fill='%23fff6e2' d='M1 1h2v1h-2zM11 1h2v1h-2zM1 2h3v1h-3zM10 2h3v1h-3zM2 3h10v1h-10zM10 4h2v1h-2zM1 5h1v1h-1zM12 5h1v1h-1zM1 6h1v1h-1zM12 6h1v1h-1z'/%3E%3Cpath fill='%23d9c9a8' d='M2 4h8v1h-8zM2 5h2v1h-2zM10 5h2v1h-2zM2 6h1v1h-1zM11 6h1v1h-1z'/%3E%3C/svg%3E"); }
+#menu .logan[data-holding="sausages"] .held { left: auto; right: 7%; top: 53%; width: 9.92rem; height: 2.21rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M35 1h7v1h-7zM34 2h1v1h-1zM43 2h1v1h-1zM33 3h1v1h-1zM43 3h1v1h-1zM2 4h7v1h-7zM24 4h7v1h-7zM33 4h2v1h-2zM43 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM13 5h7v1h-7zM23 5h1v1h-1zM32 5h1v1h-1zM35 5h7v1h-7zM0 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM21 6h2v1h-2zM32 6h1v1h-1zM1 7h1v1h-1zM10 7h2v1h-2zM21 7h3v1h-3zM32 7h1v1h-1zM2 8h7v1h-7zM12 8h1v1h-1zM21 8h1v1h-1zM24 8h7v1h-7zM13 9h7v1h-7z'/%3E%3Cpath fill='%23f7a982' d='M35 2h4v1h-4zM34 3h1v1h-1zM2 5h4v1h-4zM24 5h4v1h-4zM1 6h1v1h-1zM13 6h4v1h-4zM23 6h1v1h-1zM12 7h1v1h-1z'/%3E%3Cpath fill='%23d8694a' d='M39 2h4v1h-4zM35 3h8v1h-8zM35 4h8v1h-8zM6 5h4v1h-4zM28 5h4v1h-4zM2 6h8v1h-8zM17 6h4v1h-4zM24 6h8v1h-8zM2 7h8v1h-8zM13 7h8v1h-8zM24 7h8v1h-8zM13 8h8v1h-8z'/%3E%3C/svg%3E"); transform-origin: 100% 30%; animation: logan-trail .48s ease-in-out infinite; }
+@keyframes logan-trail { 50% { transform: rotate(7deg) translateY(-.3rem); } }
+#menu .butterfly { display: block; margin-left: -1.4rem; width: 2.87rem; height: 1.98rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231e141e' d='M1 0h3v1h-3zM9 0h3v1h-3zM0 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM12 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM12 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM5 4h3v1h-3zM11 4h1v1h-1zM2 5h2v1h-2zM6 5h1v1h-1zM9 5h2v1h-2zM1 6h1v1h-1zM5 6h3v1h-3zM11 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM2 8h3v1h-3zM8 8h3v1h-3z'/%3E%3Cpath fill='%23f3a53b' d='M1 1h4v1h-4zM8 1h4v1h-4zM1 2h1v1h-1zM4 2h2v1h-2zM7 2h2v1h-2zM11 2h1v1h-1zM1 3h1v1h-1zM4 3h2v1h-2zM7 3h2v1h-2zM11 3h1v1h-1zM2 4h3v1h-3zM8 4h3v1h-3zM4 5h2v1h-2zM7 5h2v1h-2zM2 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM10 7h1v1h-1z'/%3E%3Cpath fill='%23ffe07a' d='M2 2h2v1h-2zM9 2h2v1h-2zM2 3h2v1h-2zM9 3h2v1h-2z'/%3E%3Cpath fill='%237ad0e8' d='M3 6h2v1h-2zM8 6h2v1h-2zM3 7h2v1h-2zM8 7h2v1h-2z'/%3E%3C/svg%3E"); animation: logan-flap .26s steps(1) infinite, logan-bob 1.1s ease-in-out infinite; }
+@keyframes logan-flap { 50% { scale: .45 1; } }
+@keyframes logan-bob { 50% { translate: 0 -1rem; } }
