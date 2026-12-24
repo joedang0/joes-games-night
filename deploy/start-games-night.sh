@@ -22,7 +22,12 @@ chmod +x TheHaunting
 rm -f "$HAUNTING_DATA/server.log"
 ./TheHaunting > "$HAUNTING_DATA/server.log" 2>&1 &
 server=$!
-trap 'kill "$server" 2>/dev/null' EXIT
+
+clean_up() {
+    kill "$server" 2> /dev/null
+    ./TheHaunting restore-tv > /dev/null 2>&1
+}
+trap clean_up EXIT
 
 # The game writes its addresses to the log once it's ready.
 for _ in $(seq 60); do
@@ -40,18 +45,26 @@ if command -v systemd-inhibit > /dev/null; then
 fi
 
 chrome_options=(--kiosk --no-first-run --autoplay-policy=no-user-gesture-required --user-data-dir="$HAUNTING_DATA/browser" "$url")
-for app in com.google.Chrome com.brave.Browser org.chromium.Chromium; do
+browser=()
+for app in chromium brave-browser brave google-chrome; do
+    if command -v "$app" > /dev/null; then
+        browser=("$app")
+    fi
+done
+for app in org.chromium.Chromium com.brave.Browser com.google.Chrome; do
     if flatpak info "$app" > /dev/null 2>&1; then
-        "${stay_awake[@]}" flatpak run --filesystem="$HAUNTING_DATA" "$app" "${chrome_options[@]}"
-        exit
+        browser=(flatpak run --filesystem="$HAUNTING_DATA" "$app")
     fi
 done
-for browser in google-chrome brave brave-browser chromium; do
-    if command -v "$browser" > /dev/null; then
-        "${stay_awake[@]}" "$browser" "${chrome_options[@]}"
-        exit
+
+if [ ${#browser[@]} -gt 0 ]; then
+    # Fill the TV instead of copying the Deck's taller screen. Set HAUNTING_KEEP_DISPLAY=1 to leave the screens alone.
+    if [ -z "$HAUNTING_KEEP_DISPLAY" ]; then
+        ./TheHaunting fill-tv
     fi
-done
+    "${stay_awake[@]}" "${browser[@]}" "${chrome_options[@]}"
+    exit
+fi
 
 echo "Chrome or Brave isn't installed. Get one from the Discover store, or open $url in another browser and press F11."
 echo "Press Ctrl+C to stop the game."

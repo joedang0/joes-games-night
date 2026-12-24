@@ -9,6 +9,20 @@ using TheHaunting.Game;
 const int MaxPhotoBytes = 2 * 1024 * 1024;
 const int MaxDrawingBytes = 64 * 1024;
 
+var dataFolder = Path.GetFullPath(Environment.GetEnvironmentVariable("HAUNTING_DATA")
+    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TheHaunting"));
+Directory.CreateDirectory(dataFolder);
+
+switch (args.FirstOrDefault())
+{
+    case "fill-tv":
+        TvDisplay.Fill(dataFolder);
+        return;
+    case "restore-tv":
+        TvDisplay.Restore(dataFolder);
+        return;
+}
+
 var publishedHere = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot"));
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -18,9 +32,6 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 
 var port = int.Parse(Environment.GetEnvironmentVariable("HAUNTING_PORT") ?? "8080");
 var address = Environment.GetEnvironmentVariable("HAUNTING_ADDRESS") ?? FindLanAddress();
-var dataFolder = Path.GetFullPath(Environment.GetEnvironmentVariable("HAUNTING_DATA")
-    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TheHaunting"));
-Directory.CreateDirectory(dataFolder);
 
 builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(port));
 builder.Services.AddSingleton(new GameSettings($"http://{address}:{port}", dataFolder));
