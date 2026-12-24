@@ -1,0 +1,12 @@
+body.bingo { --set: #7d2222; --off-air: #4a1517; --panel: #6d2222; --faded: #f0d5a5; --mustard: #e9b13b; background: repeating-linear-gradient(90deg, #6d2222 0 2rem, #641e20 2rem 4rem) fixed; }
+.bingo h1 { font-size: 2rem; line-height: 1.1; min-height: 4.4rem; display: grid; place-items: center; text-align: center; color: #ffd873; }
+.bingo main > p { font-size: 1.4rem; line-height: 1.3; text-align: center; }
+.bingo .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; padding: .8rem; background: #e9b13b; border-radius: 1rem; box-shadow: 0 .4rem 0 #0005; }
+.bingo .number { aspect-ratio: 1; padding: 0; border: 0; border-radius: .7rem; background: #fbf0d6; color: #3b2320; font: 3.4rem/1 Righteous, sans-serif; touch-action: manipulation; }
+.bingo .number.glowing { background: #ffcf3f; outline: .35rem solid #fff; animation: bingo-glow .7s ease-in-out infinite alternate; }
+@keyframes bingo-glow { to { transform: scale(1.07); } }
+.bingo .free .number:not(.tapped) { background: #ffe9ac; }
+.bingo .number.tapped { opacity: 1; color: #fff; background: radial-gradient(circle, #c8372d 62%, #fbf0d6 64%); }
+.bingo .shout { justify-self: center; width: min(19rem, 86vw); aspect-ratio: 1; border-radius: 50%; border: .7rem solid #ffd873; background: radial-gradient(circle at 40% 30%, #f0675b, #b5261d 70%); color: #fff; font: 4rem/1 Righteous, sans-serif; box-shadow: 0 .8rem 0 #5f0f0a; animation: bingo-glow .5s ease-in-out infinite alternate; }
+.bingo .points { font: 1.6rem/1 Righteous, sans-serif; color: #ffd873; }
+.bingo main { min-height: 100dvh; align-content: center; }

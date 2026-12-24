@@ -4,6 +4,8 @@ import { drawScene } from "./scenes.js";
 import { createDerby } from "/derby/tv.js";
 import { createMuseum } from "/museum/tv.js";
 import { createQuiz } from "/quiz/tv.js";
+import { createBingo } from "/bingo/tv.js";
+import { createOverloaded } from "/overloaded/tv.js";
 import { createMenu } from "./menu.js";
 import { createVoteShow } from "./vote.js";
 import { confetti, pop } from "/shared/motion.js";
@@ -50,7 +52,7 @@ let challengeStarted = 0;
 let lastTick = null;
 let pinWasAskedFor = false;
 
-const others = { derby: createDerby($("derby")), museum: createMuseum($("museum")), quiz: createQuiz($("quiz")) };
+const others = { derby: createDerby($("derby")), museum: createMuseum($("museum")), quiz: createQuiz($("quiz")), bingo: createBingo($("bingo")), overloaded: createOverloaded($("overloaded")) };
 const menu = createMenu($("menu"));
 const voteShow = createVoteShow({ stage: $("stage"), onProgress: () => { $("where").textContent = voteShow.progress(); } });
 
@@ -323,7 +325,7 @@ const STAGES = {
   Debate: view => view.isFinale ? [
     h("h1", {}, "Is it over?"),
     h("div", { class: "choices" }, view.players.filter(p => p.alive).map(p => card(p))),
-    clueList(view)
+    h("div", { class: "evidence across" }, clueList(view))
   ] : [h("div", { class: "split" },
     h("div", { class: "evidence" }, clueList(view),
       (view.event || view.twistNews || view.challenge?.recap || view.call?.finished || view.lieDetectorReady) && h("div", { class: "panel" }, h("h3", {}, "Today"), h("ul", {},

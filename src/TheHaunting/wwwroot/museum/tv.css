@@ -141,7 +141,7 @@
 
 /* The forgery: everybody's portraits, up to ten at once */
 #museum .brief { grid-template-rows: auto auto auto; align-content: center; gap: 1.4rem; }
-#museum .brief h1 { font-size: 6rem; padding: 0; overflow-wrap: anywhere; }
+#museum .brief h1 { font-size: 5rem; padding: 0; overflow-wrap: anywhere; }
 #museum .brief .clue p { font-size: 2.6rem; margin-top: .6rem; }
 #museum .forgery .drawing { width: auto; height: 11.5rem; max-width: 100%; justify-self: center; margin: 0 auto; display: block; }
 #museum .forgery .label { min-height: 0; padding: .7rem .7rem .3rem; gap: .1rem; }
@@ -208,3 +208,6 @@
 /* All ten drawings fill the wall, so the voters line up along the top. */
 #museum:has(.crowded) .ready { bottom: auto; top: 1.3rem; left: auto; right: 15rem; gap: .4rem; }
 #museum:has(.crowded) .ready .face { width: 2.5rem; height: 2.5rem; }
+/* Beside the labels, so nobody is standing on the brass plate. */
+#museum:is([data-phase="Guess"], [data-phase="Sketch"]):not(:has(.coach:not([hidden]))) .ready { left: auto; right: 2.4rem; }
+#museum .exhibit.brief { left: 46%; }

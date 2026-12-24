@@ -31,7 +31,7 @@ export function monster(team, players) {
     h("div", { class: "creature" },
       svg("body", BODY),
       h("div", { class: "heads" }, members.map((player, n) => h("div", { class: "head", "data-player": player.id, style: `--n: ${n}` },
-        h("i", { class: "neck" }), h("i", { class: "peg one" }), h("i", { class: "peg two" }), h("div", { class: "face" }, face(player)), h("i", { class: "stitches" }), h("b", {}, player.name)))),
+        h("i", { class: "neck" }), h("i", { class: "peg one" }), h("i", { class: "peg two" }), h("div", { class: "face" }, face(player)), h("i", { class: "stitches" }), h("b", { class: player.name.length > 8 && "long" }, player.name)))),
       svg("slime", SLIME),
       h("div", { class: "sparks" }, h("i", {}), h("i", {}), h("i", {})),
       h("div", { class: "sign" })),

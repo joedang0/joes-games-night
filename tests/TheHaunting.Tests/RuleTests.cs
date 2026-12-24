@@ -270,4 +270,53 @@ public class RuleTests
         engine.TogglePause();
         Assert.InRange(engine.SecondsLeft!.Value, paused + 58, paused + 60);
     }
+
+    [Fact]
+    public void The_host_can_pick_the_murderers_and_only_the_tablet_is_told()
+    {
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var engine = Bots.NewEngine(8, seed);
+            var chosen = engine.State.Players.Skip(seed % 6).Take(1 + seed % 3).Select(p => p.Id).ToList();
+            Assert.NotNull(engine.ChooseMurderers([.. engine.State.Players.Take(4).Select(p => p.Id)], null));
+            Assert.Null(engine.ChooseMurderers(chosen, null));
+            engine.Next();
+            Assert.Equal(chosen.Order(), engine.State.Players.Where(p => p.Role == Role.Murderer).Select(p => p.Id).Order());
+            Assert.Single(engine.State.Players, p => p.Role == Role.Guard);
+            Assert.Single(engine.State.Players, p => p.Role == Role.Watcher);
+            Assert.NotNull(engine.ChooseMurderers(chosen, null));
+            Assert.Empty(engine.State.MurdererChoiceIds);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void The_host_can_pick_just_the_number_of_murderers(int count)
+    {
+        var engine = Bots.NewEngine(8, 4);
+        Assert.Null(engine.ChooseMurderers([], count));
+        engine.Next();
+        Assert.Equal(count, engine.State.Players.Count(p => p.Role == Role.Murderer));
+    }
+
+    [Fact]
+    public void The_host_can_end_the_show_when_nobody_will_agree_to()
+    {
+        var engine = Bots.NewEngine(8, 3);
+        Assert.NotNull(engine.EndShow());
+        engine.Next();
+        Assert.NotNull(engine.EndShow());
+        for (var i = 0; i < 400 && engine.State.Phase != Phase.Choice; i++)
+        {
+            engine.Next();
+        }
+        Assert.Equal(Phase.Choice, engine.State.Phase);
+        Assert.Null(engine.EndShow());
+        Assert.Equal(Phase.Credits, engine.State.Phase);
+        Assert.Equal(Role.Murderer, engine.State.Winner);
+        Assert.All(engine.State.Players, p => Assert.True(p.RoleIsPublic));
+        Assert.NotNull(engine.EndShow());
+    }
 }

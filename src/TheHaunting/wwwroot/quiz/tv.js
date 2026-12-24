@@ -247,7 +247,7 @@ const tubes = view => h("div", { class: "tubes" }, view.teams.map(team => h("div
 const PANELS = {
   Teams: view => h("div", { class: "opening" }, h("p", {}, view.tutorial ? "A quick practice of" : "The Doctor presents"), h("h1", {}, "Two Heads"), h("p", {}, "Find your other head and sit together.")),
 
-  Intro: ({ round }) => h("div", { class: "opening" }, h("p", {}, `Experiment ${round.number} of ${round.total}`), h("h1", {}, round.title), h("p", {}, round.rule)),
+  Intro: ({ round }) => h("div", { class: `opening ${round.title.length > 13 ? "long" : ""}` }, h("p", {}, `Experiment ${round.number} of ${round.total}`), h("h1", {}, round.title), h("p", {}, round.rule)),
 
   Stake: () => h("div", { class: "opening small" }, h("h1", {}, "Place your bets"), h("p", {}, "One head can see the topic. Will the other know the answer?")),
 

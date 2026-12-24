@@ -27,7 +27,7 @@ input[type="file"]:focus-visible + .button { outline: 3px solid var(--mustard); 
 .secret.open .shown { display: grid; gap: .4rem; }
 .secret.open .cover { display: none; }
 
-.picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
 .picker .card { font-size: .8rem; }
 .pick { background: none; border: 3px solid transparent; border-radius: .7rem; padding: .4rem; font-size: .88rem; }
 .pick[aria-pressed="true"] { border-color: var(--mustard); background: #f3b83b22; }
@@ -72,6 +72,8 @@ body.menu { background: radial-gradient(circle at 50% 12rem, #1f5f68, #0f2f38 34
 body.menu[data-choice="broadcast"] { background: radial-gradient(circle at 50% 12rem, #84283f, #2a0f22 34rem) fixed #2a0f22; }
 body.menu[data-choice="derby"] { background: radial-gradient(circle at 50% 12rem, #2c9a5a, #0f4a35 34rem) fixed #0f4a35; }
 body.menu[data-choice="quiz"] { background: radial-gradient(circle at 50% 12rem, #6a4bb0, #1c1233 34rem) fixed #1c1233; }
+body.menu[data-choice="bingo"] { background: radial-gradient(circle at 50% 12rem, #a8362e, #4a1517 34rem) fixed #4a1517; }
+body.menu[data-choice="overloaded"] { background: radial-gradient(circle at 50% 12rem, #35658a, #0d1a30 34rem) fixed #0d1a30; }
 body.menu[data-choice="museum"] { background: radial-gradient(circle at 50% 12rem, #3d5190, #10152a 34rem) fixed #10152a; }
 .menu main { overflow: hidden; }
 .menu h1 { text-align: center; }
@@ -103,3 +105,4 @@ button:active:not(:disabled), input[type="file"]:active + .button { transform: s
 #offline:not([hidden]) { animation: toast-down .35s; }
 @keyframes toast-up { from { opacity: 0; transform: translateY(4rem); } }
 @keyframes toast-down { from { opacity: 0; transform: translateY(-3rem); } }
+.picker .long-name .name { font-size: .98em; overflow-wrap: normal; }

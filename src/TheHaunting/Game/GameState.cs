@@ -28,6 +28,10 @@ public class GameState
     public int Round { get; set; }
     public bool IsTutorial { get; set; }
     public string? EpisodeChoice { get; set; }
+    /// <summary>Who the host wants as murderers in the next game. Empty leaves it to chance.</summary>
+    public List<string> MurdererChoiceIds { get; set; } = [];
+    /// <summary>How many the host wants, when they don't mind who.</summary>
+    public int? MurdererCountChoice { get; set; }
     public string? EpisodeId { get; set; }
     public List<Player> Players { get; set; } = [];
 

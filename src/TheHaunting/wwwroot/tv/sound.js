@@ -132,6 +132,16 @@ const EFFECTS = {
   thunder: () => { noise(2.6, 130, 1.5, "lowpass"); tone(48, { length: 2.2, volume: 0.4, slideTo: 28 }); },
   bubble: () => [0, 0.13, 0.22, 0.37, 0.46].forEach((at, i) => tone(240 + i * 55, { at, length: 0.12, volume: 0.13, slideTo: 620 + i * 90 })),
   powerUp: () => { tone(60, { length: 1.7, volume: 0.16, type: "sawtooth", slideTo: 760 }); noise(0.5, 3200, 0.2); },
+  // The paper theatre's.
+  lever: () => { tone(110, { length: 0.25, volume: 0.3, type: "triangle", slideTo: 60 }); Array.from({ length: 9 }).forEach((_, i) => tone(900 - i % 2 * 180, { at: 0.12 + i * 0.09, length: 0.04, volume: 0.07, type: "square" })); },
+  unfold: () => { noise(0.35, 2200, 0.35); tone(220, { at: 0.05, length: 0.4, volume: 0.16, type: "triangle", slideTo: 880 }); },
+  ding: () => [1568, 2349].forEach((f, i) => tone(f, { length: 1.3 - i * 0.4, volume: 0.12 / (i + 1) })),
+  dab: () => tone(240, { length: 0.1, volume: 0.16, type: "triangle", slideTo: 120 }),
+  // The harbour's.
+  foghorn: () => [73, 98, 147].forEach((f, i) => tone(f, { length: 2.4, volume: 0.17 / (i + 1), type: "sawtooth", slideTo: f * 0.94 })),
+  seagull: () => [0, 0.32, 0.6].forEach(at => tone(1250, { at, length: 0.26, volume: 0.05, type: "sawtooth", slideTo: 760 })),
+  crane: () => { tone(82, { length: 1, volume: 0.09, type: "sawtooth", slideTo: 104 }); Array.from({ length: 6 }).forEach((_, i) => tone(420, { at: i * 0.15, length: 0.04, volume: 0.05, type: "square" })); },
+  splash: () => { noise(1.3, 750, 1.3, "lowpass"); noise(0.8, 2400, 0.35); tone(150, { length: 0.5, volume: 0.35, slideTo: 40 }); },
   toll: () => [147, 294, 349].forEach((f, i) => tone(f, { length: 2.6 - i * 0.5, volume: 0.14 / (i + 1) })),
   horn: () => [87, 110].forEach(f => tone(f, { length: 1.3, volume: 0.1, type: "sawtooth" })),
   gong: () => [92, 139, 221, 303].forEach((f, i) => tone(f, { length: 3.2 - i * 0.5, volume: 0.17 / (i + 1) })),

@@ -15,7 +15,7 @@ export function h(tag, attributes = {}, ...children) {
       element.setAttribute(name, value);
     }
   }
-  element.append(...children.flat(3).filter(c => c !== null && c !== undefined && c !== false));
+  element.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
   return element;
 }
 
@@ -105,7 +105,8 @@ const FATES = { Murdered: "Murdered", Banished: "Banished", Left: "Left the game
 
 export function card(player, { extra = null, classes = "", asLiving = false } = {}) {
   const dead = !player.alive && !asLiving;
-  return h("div", { class: `card ${dead ? `dead ${player.fate?.toLowerCase() ?? ""}` : ""} ${player.revealedMurderer ? "murderer" : ""} ${classes}`, "data-id": player.id },
+  const isLong = player.fullName.split(" ").some(word => word.length > 9);
+  return h("div", { class: `card ${isLong ? "long-name" : ""} ${dead ? `dead ${player.fate?.toLowerCase() ?? ""}` : ""} ${player.revealedMurderer ? "murderer" : ""} ${classes}`, "data-id": player.id },
     h("div", { class: "frame" }, player.photo ? h("img", { src: player.photo, alt: "" }) : illustration(player)),
     player.badge && h("div", { class: "badge" }, player.badge),
     h("div", { class: "name" }, player.fullName),

@@ -91,6 +91,7 @@ public partial class GameEngine
         if (State.Phase == Phase.Lobby)
         {
             State.Players.Remove(player);
+            State.MurdererChoiceIds.Remove(id);
             return;
         }
         if (!player.Alive)
@@ -223,6 +224,8 @@ public partial class GameEngine
         {
             GameChoice = State.IsTutorial ? State.GameChoice : null,
             EpisodeChoice = State.IsTutorial ? State.EpisodeChoice : null,
+            MurdererChoiceIds = State.IsTutorial ? State.MurdererChoiceIds : [],
+            MurdererCountChoice = State.IsTutorial ? State.MurdererCountChoice : null,
             Players = State.Players.Where(p => p.Fate != Fate.Left && !p.IsPretend).Select(p => new Player
             {
                 Id = p.Id,
@@ -248,7 +251,10 @@ public partial class GameEngine
             State.EpisodeId = history.Pick(content.Episodes, e => "episode:" + e.Id, used, random).Id;
         }
 
-        DealRoles(RollMurdererCount(State.Players.Count));
+        var chosen = State.Players.Where(p => State.MurdererChoiceIds.Contains(p.Id)).ToList();
+        DealRoles(chosen.Count > 0 ? chosen.Count : State.MurdererCountChoice ?? RollMurdererCount(State.Players.Count), chosen);
+        State.MurdererChoiceIds = [];
+        State.MurdererCountChoice = null;
         State.EventIds = Enumerable.Range(0, 3)
             .Select(_ => history.Pick(Episode.Events, e => EpisodeKey("event", e.Id), used, random).Id)
             .ToList();
@@ -257,12 +263,37 @@ public partial class GameEngine
             "When every phone is ready, we begin.");
     }
 
-    private void DealRoles(int murderers)
+    public const int MostMurderers = 3;
+
+    /// <summary>Only the tablet ever shows this. It's used up by the next real game.</summary>
+    public string? ChooseMurderers(List<string> playerIds, int? count)
+    {
+        if (State.Phase != Phase.Lobby)
+        {
+            return "The roles have already been dealt.";
+        }
+        if (playerIds.Count > MostMurderers || count is < 1 or > MostMurderers)
+        {
+            return $"You can have up to {MostMurderers} murderers.";
+        }
+        State.MurdererChoiceIds = playerIds.Where(id => Find(id) != null).Distinct().ToList();
+        State.MurdererCountChoice = State.MurdererChoiceIds.Count > 0 ? null : count;
+        return null;
+    }
+
+    private void DealRoles(int murderers, IReadOnlyCollection<Player>? chosen = null)
     {
         var count = State.Players.Count;
         var roles = Enumerable.Repeat(Role.Murderer, murderers).Append(Role.Guard).Append(Role.Watcher).ToList();
         roles.AddRange(Enumerable.Repeat(Role.Contestant, count - roles.Count));
         var shuffledRoles = Shuffle(roles);
+        foreach (var player in chosen ?? [])
+        {
+            // Swaps a murderer's card into their place, leaving everybody else's to chance.
+            var from = Enumerable.Range(0, count).First(i => shuffledRoles[i] == Role.Murderer && !chosen!.Contains(State.Players[i]) || State.Players[i] == player && shuffledRoles[i] == Role.Murderer);
+            var to = State.Players.IndexOf(player);
+            (shuffledRoles[from], shuffledRoles[to]) = (shuffledRoles[to], shuffledRoles[from]);
+        }
         var cast = Shuffle(Episode.Cast);
         for (var i = 0; i < count; i++)
         {
@@ -885,6 +916,19 @@ public partial class GameEngine
         {
             BeginVote([]);
         }
+    }
+
+    public bool CanEndShow => !State.IsTutorial && State.Phase is not (Phase.Lobby or Phase.Roles or Phase.Credits or Phase.Awards);
+
+    /// <summary>The host's last word, for when it's late or nobody can agree to stop.</summary>
+    public string? EndShow()
+    {
+        if (!CanEndShow)
+        {
+            return "There's no show to end right now.";
+        }
+        RollCredits();
+        return null;
     }
 
     private void RollCredits()

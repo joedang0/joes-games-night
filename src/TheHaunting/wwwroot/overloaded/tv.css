@@ -1,0 +1,123 @@
+/* A harbour at night: ink-blue silhouettes, moonlight on water, fog, and one warm lamp. Only opacity and movement are animated. */
+#overloaded { position: fixed; inset: 0; z-index: 3; overflow: hidden; background: linear-gradient(#0d1a30, #25476a 58%, #54788d 74%); color: #f3ecd9; font-family: Alegreya, serif; --lamp: #ffd27a; --deep: #0c1624; --rank: #c43a36; }
+#overloaded h1 { font: 4.2rem/1.05 Righteous, sans-serif; }
+#overloaded .face { border-radius: 50%; overflow: hidden; }
+#overloaded .face > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+#overloaded .harbour, #overloaded .harbour > * { position: absolute; }
+#overloaded .harbour { inset: 0; }
+#overloaded .stars { inset: 0 0 50%; background: radial-gradient(#fff .11rem, #0000 .14rem) 0 0 / 11rem 7rem, radial-gradient(#ffffffaa .09rem, #0000 .12rem) 5rem 3rem / 17rem 9rem; }
+#overloaded .moon { left: 50%; top: 14rem; width: 15rem; height: 15rem; margin-left: 9rem; border-radius: 50%; background: radial-gradient(circle at 34% 38%, #d9dcc8 1.3rem, #0000 1.35rem), radial-gradient(circle at 64% 60%, #d9dcc8 2rem, #0000 2.05rem), radial-gradient(circle at 62% 26%, #d9dcc8 .9rem, #0000 .95rem), #f2f1dc; box-shadow: 0 0 6rem 2rem #f2f1dc55; }
+#overloaded .town { left: 0; right: 0; bottom: 17rem; height: 9rem; background: radial-gradient(#ffd27acc .22rem, #0000 .26rem) 1rem 1rem / 4.6rem 3.1rem, var(--deep); opacity: .85; clip-path: polygon(0 40%, 6% 40%, 6% 20%, 11% 20%, 11% 50%, 17% 50%, 20% 26%, 23% 50%, 29% 50%, 29% 34%, 36% 34%, 36% 62%, 44% 62%, 44% 46%, 50% 46%, 50% 66%, 58% 66%, 58% 38%, 63% 38%, 63% 54%, 70% 54%, 73% 30%, 76% 54%, 82% 54%, 82% 18%, 88% 18%, 88% 42%, 95% 42%, 95% 30%, 100% 30%, 100% 100%, 0 100%); }
+#overloaded .cranes { inset: 0 0 12rem; }
+#overloaded .cranes svg, #overloaded .hull svg, #overloaded .splash svg { width: 100%; height: 100%; display: block; }
+#overloaded .beam { left: 8%; bottom: 25rem; width: 80rem; height: 9rem; background: linear-gradient(90deg, #ffe9b066, #0000); clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); transform-origin: 0 50%; animation: dock-beam 13s ease-in-out infinite alternate; }
+@keyframes dock-beam { from { transform: rotate(-24deg); } to { transform: rotate(9deg); } }
+#overloaded .fog { left: -30%; width: 160%; bottom: 15rem; height: 12rem; background: radial-gradient(ellipse 30rem 5rem at 25% 50%, #cfe0e855, #0000), radial-gradient(ellipse 40rem 5rem at 65% 60%, #cfe0e844, #0000); animation: dock-fog 26s ease-in-out infinite alternate; }
+#overloaded .fog.low { position: absolute; bottom: 8rem; height: 9rem; animation-duration: 19s; animation-direction: alternate-reverse; }
+@keyframes dock-fog { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+#overloaded .waves { position: absolute; left: 0; width: 200%; display: flex; animation: dock-waves 13s linear infinite; }
+#overloaded .waves svg { width: 50%; height: 100%; display: block; }
+#overloaded .waves.back { bottom: 7rem; height: 13rem; animation-duration: 19s; }
+#overloaded .waves.front { bottom: 6rem; height: 9.4rem; }
+@keyframes dock-waves { to { transform: translateX(-50%); } }
+
+/* The ship */
+#overloaded .ship { position: absolute; left: 50%; bottom: 12.6rem; width: 64rem; height: 12rem; margin-left: -32rem; transform-origin: 50% 60%; }
+#overloaded:not([data-phase="Drop"]) .ship { animation: dock-bob 4.5s ease-in-out infinite alternate; }
+@keyframes dock-bob { from { transform: rotate(-1.1deg) translateY(.2rem); } to { transform: rotate(1.1deg) translateY(-.2rem); } }
+#overloaded .hull { position: absolute; inset: 0; }
+#overloaded .ship-name { position: absolute; left: 0; right: 0; bottom: 3.1rem; text-align: center; font: 1.9rem/1 Righteous, sans-serif; color: #f3dcae; }
+#overloaded .funnel { position: absolute; left: 50%; bottom: 100%; width: 3.6rem; height: 6rem; margin-left: -1.8rem; background: linear-gradient(#161d29 26%, #c43a36 26% 60%, #f3ecd9 60% 74%, #161d29 74%); }
+#overloaded .load { position: absolute; bottom: 11.6rem; width: 13.5rem; height: 12.5rem; }
+#overloaded .load.left { left: .6rem; }
+#overloaded .load.right { right: .6rem; }
+#overloaded .rope { position: absolute; left: 50%; bottom: 96%; width: .35rem; height: 40rem; margin-left: -.17rem; background: #d9c69a; }
+#overloaded .rope::after { content: ""; position: absolute; left: -1.1rem; bottom: -.4rem; width: 1.8rem; height: 1.8rem; border: .4rem solid #d9c69a; border-top-color: #0000; border-radius: 50%; }
+#overloaded .pile { position: absolute; inset: 0; }
+#overloaded .cargo { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 .12rem #f3ecd9) drop-shadow(0 0 .12rem #f3ecd9); }
+#overloaded :is(.of-2, .of-3, .of-4, .of-5) .cargo { width: 58%; height: 58%; }
+#overloaded :is(.of-2, .of-3, .of-4, .of-5) .cargo:nth-child(2) { left: 42%; }
+#overloaded :is(.of-3, .of-4, .of-5) .cargo:nth-child(3) { left: 21%; bottom: 42%; }
+#overloaded :is(.of-4, .of-5) .cargo:nth-child(3) { left: 0; }
+#overloaded :is(.of-4, .of-5) .cargo:nth-child(4) { left: 42%; bottom: 42%; }
+#overloaded .of-5 .cargo:nth-child(5) { left: 21%; bottom: 20%; }
+#overloaded .load > span { position: absolute; right: -.8rem; bottom: -.2rem; padding: .1rem .9rem; border-radius: 1.6rem; background: #c43a36; color: #fff; font: 2.3rem/1.2 Righteous, sans-serif; border: .2rem solid #fff; }
+#overloaded .load.right > span { right: auto; left: -.8rem; }
+#overloaded .crew { position: absolute; left: 0; right: 0; bottom: 11.4rem; height: 0; }
+#overloaded .crew .sailor { position: absolute; }
+#overloaded .sailor { position: relative; width: 4.6rem; height: 7rem; }
+#overloaded .crew .sailor { margin: 0 -2.3rem; }
+#overloaded .sailor .face { position: absolute; left: 0; top: .9rem; width: 4.6rem; height: 4.6rem; border: .22rem solid #f3ecd9; }
+#overloaded .jersey { position: absolute; left: .5rem; bottom: 0; width: 3.6rem; height: 3.2rem; border-radius: 1.2rem 1.2rem 0 0; background: repeating-linear-gradient(#f3ecd9 0 .42rem, #244b86 .42rem .84rem); }
+#overloaded .hat { position: absolute; left: .75rem; top: -.35rem; width: 3.1rem; height: 1.7rem; background: linear-gradient(#0000 58%, #244b86 58% 72%, #fff 72%), radial-gradient(ellipse 60% 100% at 50% 100%, #fff 98%, #0000); }
+#overloaded .captain .hat { left: .25rem; width: 4.1rem; height: 1.9rem; background: linear-gradient(#0000 74%, #111722 74%), radial-gradient(ellipse 56% 92% at 50% 86%, #fff 98%, #0000); box-shadow: 0 .15rem 0 #e9b13b; }
+#overloaded .crew .sailor > b { position: absolute; left: 50%; bottom: 100%; translate: -50% -.5rem; padding: 0 .5rem; background: #f3ecd9; color: var(--deep); font-size: 1.4rem; border-radius: .4rem; }
+#overloaded:not([data-phase="Drop"]):not([data-phase="Choose"]) .load { display: none; }
+
+/* In the sea */
+#overloaded .splash { position: absolute; bottom: 11rem; width: 26rem; height: 17rem; opacity: 0; transform-origin: 50% 100%; }
+#overloaded .splash.left { left: 7rem; }
+#overloaded .splash.right { right: 7rem; }
+#overloaded .swimmers { position: absolute; left: 0; right: 0; bottom: 10.6rem; display: flex; justify-content: center; gap: 1.2rem; }
+#overloaded .bob { position: relative; width: 6.4rem; height: 6rem; animation: dock-swim 1.5s calc(var(--n) * -.37s) ease-in-out infinite alternate; }
+@keyframes dock-swim { from { transform: translateY(.5rem) rotate(-7deg); } to { transform: translateY(-.4rem) rotate(7deg); } }
+#overloaded .bob .face { position: absolute; left: 1.1rem; top: 0; width: 4.2rem; height: 4.2rem; border: .2rem solid #f3ecd9; }
+#overloaded .ring { position: absolute; left: 0; bottom: 0; width: 6.4rem; height: 2.9rem; border-radius: 50%; background: repeating-conic-gradient(#e8443a 0 30deg, #fff 30deg 60deg); }
+
+/* What it says */
+#overloaded .banner { position: absolute; left: 50%; top: 1.2rem; transform: translateX(-50%); width: 72rem; text-align: center; text-shadow: 0 .2rem 0 var(--deep), 0 0 1.2rem var(--deep); }
+#overloaded .banner h1 { color: var(--lamp); text-wrap: balance; }
+#overloaded.settled .banner h1 { font-size: 3.3rem; }
+#overloaded .banner p { font-size: 2rem; margin-top: .3rem; }
+#overloaded .amounts { display: flex; justify-content: center; gap: 1.6rem; margin-top: .7rem; }
+#overloaded .amounts b { min-width: 11rem; padding: .3rem 1.4rem; border-radius: .6rem; background: #f3ecd9; color: var(--deep); font: 3rem/1.1 Righteous, sans-serif; text-shadow: none; transition: opacity .4s; }
+#overloaded .amounts .right { background: var(--lamp); outline: .3rem solid #fff; }
+#overloaded .amounts .wrong { opacity: .4; }
+#overloaded .load-sign { position: absolute; top: 14rem; width: 15.4rem; padding: 1rem .9rem 1.1rem; background: #6d4727; border: .4rem solid #4a2e17; border-radius: .6rem; text-align: center; box-shadow: 0 .6rem 0 #0006; z-index: 1; }
+#overloaded .load-sign.left { left: 1.2rem; }
+#overloaded .load-sign.right { right: 1.2rem; }
+#overloaded .load-sign h2 { font: 2.25rem/1.08 Righteous, sans-serif; overflow-wrap: break-word; }
+#overloaded .load-sign b { font-size: 1.8rem; color: var(--lamp); }
+#overloaded .load-sign p { margin-top: .5rem; font: 2.4rem/1.1 Righteous, sans-serif; color: var(--lamp); }
+#overloaded .load-sign.heavier { background: #9a2f2a; border-color: var(--lamp); }
+#overloaded .notice { position: absolute; left: 0; right: 0; top: 2.4rem; height: 34rem; display: grid; place-items: center; }
+#overloaded .plate { padding: 1.8rem 3.4rem 2rem; background: #f3ecd9; color: var(--deep); border: .6rem solid #244b86; border-radius: 1rem; box-shadow: 0 .9rem 0 #0006; text-align: center; animation: dock-plate .8s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes dock-plate { from { transform: translateY(-38rem) rotate(-5deg); } }
+#overloaded .plate h1 { font-size: 6rem; color: #c43a36; }
+#overloaded .plate p { font-size: 2.6rem; margin-top: .6rem; }
+#overloaded .plate.wide h1 { font-size: 3.6rem; margin-bottom: 1rem; }
+#overloaded .plate.wide { width: 58rem; text-align: left; }
+#overloaded .plate.wide h1 { text-align: center; }
+#overloaded[data-phase="Winner"] .plate h1 { font-size: 4.4rem; }
+#overloaded .captains { display: flex; justify-content: center; flex-wrap: wrap; gap: 2rem 3rem; margin: 3.2rem 0 .8rem; }
+#overloaded .captains .sailor { zoom: 2.2; margin: 0 auto; }
+#overloaded .captains:has(:nth-child(4)) .sailor { zoom: 1.3; }
+#overloaded .captains b { font: 2.2rem/1.3 Righteous, sans-serif; }
+
+/* The quay */
+#overloaded .quay { position: absolute; left: 0; right: 0; bottom: 0; height: 9.8rem; background: repeating-linear-gradient(90deg, #4c3522 0 6rem, #433020 6rem 12rem); border-top: .7rem solid #6d4c30; }
+#overloaded .guests { position: absolute; left: 1.4rem; right: 11rem; bottom: .4rem; height: 9.2rem; display: flex; justify-content: center; gap: .6rem; }
+#overloaded .guest { position: relative; flex: 0 1 8.6rem; min-width: 0; display: grid; justify-items: center; align-content: end; gap: .1rem; }
+#overloaded .cameo { width: 4.9rem; height: 4.9rem; }
+#overloaded .cameo .face { width: 100%; height: 100%; border: .3rem solid #a08a68; transition: border-color .3s; }
+#overloaded .guest b { font-size: calc(1.55rem * var(--fit)); line-height: 1.6rem; white-space: nowrap; }
+#overloaded .guest .score { font: 1.6rem/1 Righteous, sans-serif; color: var(--lamp); }
+#overloaded .guest .extra { position: absolute; left: 50%; top: -.9rem; translate: -50% 0; padding: 0 .7rem; font: 1.35rem/1.6 Righteous, sans-serif; white-space: nowrap; border-radius: .8rem; background: #f3ecd9; color: var(--deep); z-index: 1; }
+#overloaded .guest .extra:empty { display: none; }
+#overloaded .guest.ready .face { border-color: #f3ecd9; }
+#overloaded .guest.dry .face { border-color: var(--lamp); }
+#overloaded .guest.dry .extra { background: var(--lamp); }
+#overloaded .guest.wet .extra { background: #5fb9d6; }
+#overloaded .dock-dog { position: absolute; right: 1.4rem; bottom: 2rem; width: 8rem; height: 7.4rem; }
+#overloaded .dock-dog i { position: absolute; inset: 0; background: url(/tv/logan.png) 0 0 / 1400% 100%; image-rendering: pixelated; transform: scaleX(-1); animation: logan-sit 2.6s steps(1) infinite; }
+#overloaded.settled .dock-dog { animation: dock-shake .16s linear 9 alternate; }
+@keyframes dock-shake { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+#overloaded.logans .dock-dog { visibility: hidden; }
+
+#overloaded .coach { position: absolute; left: 0; right: 0; bottom: 0; min-height: 3.6rem; display: flex; justify-content: center; align-items: center; gap: 1.2rem; padding: .3rem 2rem; background: var(--lamp); color: var(--deep); font-size: 2.05rem; font-weight: 700; z-index: 2; }
+#overloaded .coach[hidden] { display: none; }
+#overloaded .coach b { font: 2.1rem/1 Righteous, sans-serif; }
+#overloaded.coached .guests { bottom: 3.8rem; height: 7rem; }
+#overloaded.coached .quay { height: 11.4rem; }
+#overloaded.coached .dock-dog { bottom: 4rem; }
+#overloaded.coached .guest .score { display: none; }

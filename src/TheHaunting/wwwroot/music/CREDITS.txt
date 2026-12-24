@@ -28,6 +28,11 @@ Changes: silence trimmed from the ends, volume evened out, and converted to a sm
 "Graveyard Shift"                   Two Heads: menu
 "Chee Zee Lab"                      Two Heads
 "Mega Hyper Ultrastorm"             Two Heads: the final
+"Onion Capers"                      Pop-up Bingo: menu
+"Teddy Bear Waltz"                  Pop-up Bingo
+"Hyperfun"                          Pop-up Bingo: the last card
+"One-eyed Maestro"                  Overloaded: menu
+"Suave Standpipe"                   Overloaded
 
 SOUND EFFECTS
 

@@ -6,6 +6,10 @@ Party games for up to 10 players and a host. The Steam Deck runs them and shows 
 - **The Derby**, 2 to 10 players: ridiculous 3D races, with everyone's selfie on the riders.
 - **The Museum of You**, 3 to 10 players: spot the real answer about each person, and fool everyone with your fakes.
 - **Two Heads**, 4 to 10 players: a quiz for teams of two, stitched together as two-headed monsters.
+- **Pop-up Bingo**, 2 to 10 players: every number bursts out of a paper theatre.
+- **Overloaded**, 2 to 10 players: guess which of two daft things is heavier, before the ship tips over.
+
+Pop-up Bingo and Overloaded only ever need one big tap, with no typing and no clock, so they suit every age.
 
 ## What you need
 
@@ -72,6 +76,11 @@ Casting Call asks everyone for a second selfie. Those photos are deleted when yo
 - **Make a phone ring**, once in each debate: the dead host calls a random player with a tip, a bribe, a threat or nothing at all.
 - **Use the lie detector**, once per game from day 2: the room agrees on one person, who answers three questions.
 - **Show secrets** also shows you what the caller said.
+- **End the show now**, during the finale: goes straight to the credits if the room can't agree to stop.
+
+### Choosing the murderers
+
+The game normally picks one to three murderers at random, and never says how many. To decide for yourself, press **Choose the murderers** under the game buttons before you start. Pick up to three people, or just how many there should be. Only your tablet shows it, and it lasts for one game.
 
 ## The Derby
 
@@ -130,6 +139,23 @@ The Doctor has sewn everyone into pairs, and only the cleverest monster gets bro
 Before the first round, you can shuffle the teams or swap people on the tablet. During the game, the tablet shows every question with its answer. You can skip one, or add and take off volts if you disagree with the game.
 
 Used questions don't come back until the rest have been played.
+
+## Pop-up Bingo
+
+Everyone gets a card of nine numbers on their phone, and you're the bingo caller.
+
+1. Read out the rhyme on your tablet, then press **Pull the lever**. The number pops up on the TV.
+2. Anyone with that number taps it. It keeps glowing until they do, so nobody misses out.
+3. Three in a row, across or down, wins the line. After that, you play on for the full house.
+4. Now and then Logan runs off with the ball, and everyone gets to tap any number they like.
+
+There are three cards. A tap scores 10, a line 100 and a full house 200, and the last card's prizes are doubled. If a winner hasn't noticed, press **Shout it for them**.
+
+## Overloaded
+
+Two cranes hang two ridiculous things over a ship. Everyone taps the side they think is heavier, and can change their mind until you press **Drop them!**. The ship tips towards the heavier one, and anyone on the wrong side goes flying.
+
+There are 12 loads, worth 100 each. The last asks how many of something it would take to balance the ship, and scores 200. **Swap this load** gives you a different pair, and your tablet always shows the answer.
 
 ## Good to know
 

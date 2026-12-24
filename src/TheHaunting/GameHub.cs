@@ -140,7 +140,15 @@ public class GameHub(GameService game) : Hub
             ? game.ChangeQuiz(playerId, change)
             : "Your phone has lost its seat. Refresh the page.";
 
+    /// <summary>Everything a player does in Pop-up Bingo and Overloaded.</summary>
+    public string? Tap(int choice) =>
+        game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
+            ? game.ChangeParty(playerId, (party, player) => party.Tap(player, choice))
+            : "Your phone has lost its seat. Refresh the page.";
+
     // ---------- Host ----------
+
+    public string? SkipLoad() => AsHost(() => game.ChangeParty(party => party.Skip()));
 
     public string? ShuffleTeams() => AsHost(() => game.ChangeQuiz(quiz => quiz.Shuffle()));
 
@@ -190,6 +198,10 @@ public class GameHub(GameService game) : Hub
 
     public string? ChooseEpisode(string? episodeId) => AsHost(e =>
         e.State.EpisodeChoice = e.Content.Episodes.Any(x => x.Id == episodeId) ? episodeId : null);
+
+    public string? EndShow() => AsHost(() => game.Change(e => e.EndShow()));
+
+    public string? ChooseMurderers(List<string> playerIds, int? count) => AsHost(() => game.Change(e => e.ChooseMurderers(playerIds, count)));
 
     public string? CreateSeatCode(string playerId) => IsHost ? game.CreateSeatCode(playerId) : null;
 

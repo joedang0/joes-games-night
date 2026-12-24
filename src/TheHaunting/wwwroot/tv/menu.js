@@ -1,6 +1,8 @@
 import { h, card, illustration, title } from "/shared/common.js";
 import { rider } from "/derby/riders.js";
 import { monster } from "/quiz/monster.js";
+import { picture } from "/bingo/pictures.js";
+import { cargo } from "/overloaded/cargo.js";
 import { play } from "./sound.js";
 import { setMusic } from "./music.js";
 import { createLogan } from "./logan.js";
@@ -12,6 +14,9 @@ const HATS = ["top", "duck", "viking", "party", "cone", "crown", "propeller", "c
 /** They keep the posters busy until somebody joins. */
 const STAND_INS = ["Doris", "Nigel", "Pam", "Keith"].map(id => ({ id, isStandIn: true }));
 const LINES = ["Looks innocent", "Too quiet", "Shifty eyes", "Was seen nearby", "Has no alibi", "Smiling too much"];
+
+const PROPS = ["cake", "cat", "disco", "bee", "sheep", "elf", "ducks", "hen"];
+const LOADS = [["hippo", "piano"], ["bus", "elephant"], ["cow", "sofa"], ["panda", "washer"], ["phonebox", "gorilla"]];
 
 const LABELS = ["Possibly a duke", "Mostly original", "Do not touch", "Used as a doorstop", "Found in a skip", "Worth nine pounds"];
 
@@ -40,6 +45,8 @@ export function createMenu(root) {
       screen: h("div", { class: "screen" }),
       bust: h("div", { class: "bust" }),
       slab: h("div", { class: "slab" }),
+      prop: h("div", { class: "prop" }),
+      boat: h("div", { class: "boat" }),
       riders: h("div", { class: "field" }),
       posters: {}
     };
@@ -47,8 +54,10 @@ export function createMenu(root) {
     parts.posters.derby = h("section", { class: "poster derby" }, meadow(parts.riders), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     parts.posters.museum = h("section", { class: "poster museum" }, gallery(parts.bust), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     parts.posters.quiz = h("section", { class: "poster quiz" }, laboratory(parts.slab), h("div", { class: "words" }, h("h2", {}), h("p", {})));
+    parts.posters.bingo = h("section", { class: "poster bingo" }, theatre(parts.prop), h("div", { class: "words" }, h("h2", {}), h("p", {})));
+    parts.posters.overloaded = h("section", { class: "poster overloaded" }, docks(parts.boat), h("div", { class: "words" }, h("h2", {}), h("p", {})));
     root.replaceChildren(
-      h("div", { class: "rays" }), h("div", { class: "tint broadcast" }), h("div", { class: "tint derby" }), h("div", { class: "tint museum" }), h("div", { class: "tint quiz" }), bulbs("top"), bulbs("bottom"),
+      h("div", { class: "rays" }), ...Object.keys(parts.posters).map(id => h("div", { class: `tint ${id}` })), bulbs("top"), bulbs("bottom"),
       h("header", {}, title("Joe's Games Night"), h("div", { class: "join" }, h("div", {}, h("p", {}, "Scan to join"), parts.url, h("p", { class: "wifi" }, "on this Wi-Fi")), parts.code)),
       h("div", { class: "posters" }, Object.values(parts.posters)),
       h("footer", {}, parts.seats, parts.count));
@@ -67,6 +76,7 @@ export function createMenu(root) {
       suspectTimer = setInterval(nextSuspect, 2800);
     }
     root.dataset.choice = view.gameChoice ?? "";
+    root.classList.toggle("has-choice", Boolean(view.gameChoice));
     parts.url.textContent = view.joinUrl.replace("http://", "");
     for (const game of view.menu) {
       const poster = parts.posters[game.id];
@@ -77,7 +87,7 @@ export function createMenu(root) {
     parts.count.textContent = countLine();
     seatPlayers(before?.players ?? view.players, isNew);
     if (!isNew && view.gameChoice && view.gameChoice !== before.gameChoice) {
-      play({ derby: "bugle", museum: "gong", quiz: "zap" }[view.gameChoice] ?? "reveal");
+      play({ derby: "bugle", museum: "gong", quiz: "zap", bingo: "unfold", overloaded: "foghorn" }[view.gameChoice] ?? "reveal");
     }
     setMusic(view.musicOff ? null : view.gameChoice ? `menu-${view.gameChoice}` : "menu", "menu");
   }
@@ -173,6 +183,11 @@ export function createMenu(root) {
     const creature = monster({ id: "poster", memberIds: pair.map(p => p.id), name: "", score: 0, colour: suspect }, pair);
     creature.classList.add("charged");
     parts.slab.replaceChildren(creature);
+    const third = field[(suspect + 2) % field.length];
+    parts.prop.replaceChildren(h("div", { class: "pop" }, picture(PROPS[suspect % PROPS.length])), h("div", { class: "stick" }, h("i", {}), face(third)));
+    const [one, two] = LOADS[suspect % LOADS.length];
+    parts.boat.style.setProperty("--tilt", suspect % 2 ? "9deg" : "-9deg");
+    parts.boat.replaceChildren(h("div", { class: "keel" }), cargo(one), cargo(two), h("div", { class: "mate" }, face(third)));
   }
 
   // ---------- The curtain ----------
@@ -218,6 +233,12 @@ const studio = screen => h("div", { class: "scene", "aria-hidden": "true" },
 /** A bust on a plinth in a dark hall, with somebody's face on it. */
 const gallery = bust => h("div", { class: "scene", "aria-hidden": "true" },
   h("div", { class: "pillar" }), h("div", { class: "pillar right" }), h("div", { class: "lamp" }), h("div", { class: "tiles" }), h("div", { class: "rope" }), bust);
+
+/** A paper stage with something popping up on it. */
+const theatre = prop => h("div", { class: "scene", "aria-hidden": "true" }, h("div", { class: "paper-hill" }), h("div", { class: "paper-hill two" }), prop, h("div", { class: "side-drape" }), h("div", { class: "side-drape right" }), h("div", { class: "scallops" }));
+
+/** A ship with a bad idea on each end. */
+const docks = boat => h("div", { class: "scene", "aria-hidden": "true" }, h("div", { class: "moon" }), boat, h("div", { class: "sea" }));
 
 /** Two people on one body, by lightning. */
 const laboratory = slab => h("div", { class: "scene", "aria-hidden": "true" }, h("div", { class: "night" }), h("div", { class: "strike" }), h("div", { class: "table" }), slab);

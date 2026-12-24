@@ -1,5 +1,6 @@
 using TheHaunting.Game;
 using TheHaunting.Museum;
+using TheHaunting.Party;
 using TheHaunting.Quiz;
 
 namespace TheHaunting;
@@ -38,14 +39,14 @@ public class PretendPlayers(Random random)
     public static void Leave(GameState state) => state.Players.RemoveAll(p => p.IsPretend);
 
     /// <summary>Returns true if any of them did something.</summary>
-    public bool Act(GameEngine engine, MuseumEngine? museum, QuizEngine? quiz)
+    public bool Act(GameEngine engine, MuseumEngine? museum, QuizEngine? quiz, IPartyGame? party = null)
     {
         var acted = false;
         foreach (var player in engine.State.Players.Where(p => p.IsPretend).ToList())
         {
             if (random.NextDouble() < Eagerness)
             {
-                acted |= quiz != null ? Compete(quiz, player) : museum != null ? Visit(museum, player) : Play(engine, player);
+                acted |= party != null ? party.PlayFor(player) : quiz != null ? Compete(quiz, player) : museum != null ? Visit(museum, player) : Play(engine, player);
             }
         }
         return acted;

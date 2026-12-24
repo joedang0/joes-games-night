@@ -3,6 +3,8 @@ import { wake, play } from "/tv/sound.js";
 import { derbyScreen } from "/derby/play.js";
 import { museumContent, museumScreen } from "/museum/play.js";
 import { quizContent, quizScreen } from "/quiz/play.js";
+import { bingoContent, bingoScreen } from "/bingo/play.js";
+import { overloadedContent, overloadedScreen } from "/overloaded/play.js";
 import { canSpeak, allowSpeech, speakAs, hush } from "./speech.js";
 
 const app = document.getElementById("app");
@@ -73,9 +75,9 @@ function receive(newView) {
 }
 
 function show(newView) {
-  document.body.classList.toggle("derby", newView.game === "derby");
-  document.body.classList.toggle("museum", newView.game === "museum");
-  document.body.classList.toggle("quiz", newView.game === "quiz");
+  for (const game of ["derby", ...Object.keys(OTHER_GAMES)]) {
+    document.body.classList.toggle(game, newView.game === game);
+  }
   if (newView.game) {
     showOtherGame(newView);
     return;
@@ -124,6 +126,13 @@ function show(newView) {
   setFuse(view.fuse);
 }
 
+const OTHER_GAMES = {
+  museum: { content: museumContent, screen: museumScreen },
+  quiz: { content: quizContent, screen: quizScreen },
+  bingo: { content: bingoContent, screen: bingoScreen },
+  overloaded: { content: overloadedContent, screen: overloadedScreen }
+};
+
 /** The other games look after their own screens. */
 function showOtherGame(newView) {
   const moved = view?.phase !== newView.phase || view?.raceNumber !== newView.raceNumber || view?.exhibit?.id !== newView.exhibit?.id || view?.number !== newView.number;
@@ -132,7 +141,7 @@ function showOtherGame(newView) {
   view = newView;
   draftKey = "";
   hush();
-  const content = view.game === "museum" ? museumContent(view) : view.game === "quiz" ? quizContent(view) : JSON.stringify(view);
+  const content = OTHER_GAMES[view.game]?.content(view) ?? JSON.stringify(view);
   if (moved || nextTask) {
     strokes = [];
   }
@@ -218,7 +227,7 @@ function render() {
       return;
     }
     if (view.game) {
-      const screen = view.game === "derby" ? derbyScreen(view, send, render) : view.game === "quiz" ? quizScreen(view, { send }) : museumScreen(view, { send, redraw: render, pad: drawingPad });
+      const screen = view.game === "derby" ? derbyScreen(view, send, render) : OTHER_GAMES[view.game].screen(view, { send, redraw: render, pad: drawingPad });
       app.replaceChildren(...[view.tutorial?.tip && h("p", { class: "tip" }, h("b", {}, "Practice:"), ` ${view.tutorial.tip}`), screen].flat(2).filter(Boolean));
       setTimer(view.timer);
       shownPhotoScreen = null;

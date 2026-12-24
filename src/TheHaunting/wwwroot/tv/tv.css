@@ -337,3 +337,8 @@ body[data-beat="black"] #scene .shade { opacity: 1; transition: none; }
 .unmasked { display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
 .unmasked .card { width: 7.5rem; font-size: .9rem; }
 .unmasked .name { display: none; }
+.evidence.across { grid-auto-flow: column; justify-content: center; align-items: start; text-align: left; font-size: 1.6rem; margin-top: 1.6rem; }
+.evidence.across .panel { max-width: 34rem; }
+.choices:has(> :nth-child(6)) { gap: 1.4rem; }
+.choices:has(> :nth-child(6)) .card { font-size: 1.35rem; }
+.choices .long-name .name { font-size: .84em; }

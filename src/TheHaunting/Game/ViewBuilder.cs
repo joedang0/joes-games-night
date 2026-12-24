@@ -38,6 +38,8 @@ public class ViewBuilder(GameEngine engine)
         view["episodes"] = engine.Content.Episodes.Select(e => new { e.Id, e.Title, e.Tagline, Twist = e.Twist?.Rule });
         view["minTutorialPlayers"] = GameEngine.MinTutorialPlayers;
         view["episodeChoice"] = State.EpisodeChoice;
+        view["canEndShow"] = engine.CanEndShow;
+        view["murdererChoice"] = new { Ids = State.MurdererChoiceIds, Count = State.MurdererCountChoice };
         view["allPlayers"] = State.Players.Select(p => new
         {
             p.Id,

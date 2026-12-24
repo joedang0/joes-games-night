@@ -1,0 +1,114 @@
+/* A paper theatre in cream, red and gold. Everything is a flat cut-out with a cream edge and a hard shadow. Only opacity and movement are animated. */
+#bingo { position: fixed; inset: 0; z-index: 3; overflow: hidden; color: #3b2320; font-family: Alegreya, serif; background: #5a1a1c; --ink: #3b2320; --cream: #fbf0d6; --gold: #e9b13b; --red: #c8372d; }
+#bingo::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #6d2222 0 3rem, #5f1c1e 3rem 6rem); }
+#bingo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, #0000 55%, #1a0506aa); }
+#bingo h1 { font: 700 5rem/1 Righteous, sans-serif; color: var(--red); }
+#bingo .face { border-radius: 50%; overflow: hidden; background: var(--cream); }
+#bingo .face > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* The machinery */
+#bingo .cog { position: absolute; }
+#bingo .cog svg { width: 100%; height: 100%; fill: var(--gold); stroke: var(--gold); stroke-width: 0; filter: drop-shadow(.3rem .4rem 0 #0006); overflow: visible; }
+#bingo .cog .hole { fill: #8a5a1c; }
+#bingo .turning .cog { animation: bingo-turn 1.15s cubic-bezier(.4, 0, .5, 1); }
+@keyframes bingo-turn { to { transform: rotate(calc(var(--turns) * 160deg)); } }
+
+/* The stage */
+#bingo .playhouse { position: absolute; left: 16rem; right: 16rem; top: 7.2rem; height: 30rem; overflow: hidden; background: linear-gradient(#f6d9a0, #f3b98a); }
+#bingo .strip { position: absolute; left: -4%; right: -4%; }
+#bingo .strip svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .4rem 0 #3b232033); }
+#bingo .clouds { top: 0; height: 9rem; fill: var(--cream); animation: bingo-sway 11s ease-in-out infinite alternate; }
+#bingo .clouds.two { height: 7rem; fill: #ffe0a6; animation-duration: 8s; animation-direction: alternate-reverse; }
+#bingo .hills { bottom: 4rem; height: 12rem; fill: #d98a5b; animation: bingo-sway 14s ease-in-out infinite alternate; }
+#bingo .hills.two { height: 7rem; fill: #b9573f; animation-duration: 9s; animation-direction: alternate-reverse; }
+@keyframes bingo-sway { from { transform: translateX(-1.4rem); } to { transform: translateX(1.4rem); } }
+#bingo .boards { position: absolute; left: 0; right: 0; bottom: 0; height: 4.6rem; border-top: .4rem solid var(--cream); background: repeating-linear-gradient(90deg, #a5632f 0 5rem, #935526 5rem 10rem); }
+#bingo .drape { position: absolute; top: 0; bottom: 0; width: 6.5rem; background: repeating-linear-gradient(90deg, #a52a24 0 1rem, #d6463a 1.6rem, #a52a24 2.2rem); border-bottom: 1rem solid var(--gold); clip-path: polygon(0 0, 100% 0, 60% 62%, 74% 100%, 0 100%); }
+#bingo .drape.left { left: 0; }
+#bingo .drape.right { right: 0; transform: scaleX(-1); }
+#bingo .pelmet { position: absolute; left: 0; right: 0; top: 0; height: 3.6rem; background: radial-gradient(circle at 50% 0, var(--red) 2.6rem, var(--gold) 2.65rem 3.1rem, #0000 3.15rem) 50% 0 / 6.3rem 100%; }
+#bingo .arch { position: absolute; left: 14rem; right: 14rem; top: 5.4rem; height: 33.6rem; border: 1.9rem solid var(--gold); border-radius: 3rem 3rem .6rem .6rem; box-shadow: inset 0 0 0 .3rem #a8741d, 0 0 0 .4rem var(--cream), .6rem .9rem 0 .4rem #0005; }
+
+/* Where we are, and what has come out */
+#bingo .where { position: absolute; left: 2rem; right: 2rem; top: .9rem; display: flex; justify-content: space-between; align-items: center; height: 3.6rem; color: var(--cream); font-size: 2.1rem; }
+#bingo .where b { font: 2.3rem/1 Righteous, sans-serif; color: #ffd873; }
+#bingo .tickets { position: absolute; left: 50%; top: 5.7rem; transform: translateX(-50%); display: flex; gap: .3rem; z-index: 2; }
+#bingo .tickets i { width: 2.15rem; height: 2.4rem; display: grid; place-items: center; font: 700 1.45rem/1 Alegreya, serif; background: #8a5a1c; color: #f5d89a; border-radius: .25rem; transition: background-color .3s; }
+#bingo .tickets i.out { background: var(--cream); color: var(--red); box-shadow: 0 .2rem 0 #0005; }
+#bingo:is([data-phase="Intro"], [data-phase="Scores"], [data-phase="Winner"], [data-phase="PracticeOver"]) .tickets { visibility: hidden; }
+
+/* What's popping up */
+#bingo .show { position: absolute; left: 16rem; right: 16rem; top: 8.6rem; height: 28rem; perspective: 90rem; display: grid; place-items: center; }
+#bingo .popup { position: absolute; inset: 0; }
+#bingo .popup > * { transform-origin: 50% 100%; animation: bingo-unfold .75s calc(1s + var(--late, 0s)) cubic-bezier(.3, 1.5, .5, 1) backwards; }
+@keyframes bingo-unfold { from { transform: rotateX(-96deg); opacity: 0; } 15% { opacity: 1; } }
+#bingo .medal { position: absolute; left: 7.5rem; bottom: 4.4rem; width: 19rem; height: 19rem; display: grid; place-items: center; border-radius: 50%; background: var(--cream); border: 1.1rem solid var(--red); box-shadow: 0 0 0 .4rem var(--gold), .6rem .8rem 0 #3b232055; }
+#bingo .medal b { font: 12.5rem/1 Righteous, sans-serif; color: var(--ink); }
+#bingo .prop { --late: .18s; position: absolute; left: 29rem; bottom: 1.6rem; width: 21rem; height: 21rem; }
+#bingo .picture { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(.4rem .5rem 0 #3b232055); }
+#bingo .rhyme { --late: .45s; position: absolute; left: 50%; bottom: -.7rem; translate: -50% 0; padding: .3rem 2rem .4rem; background: var(--red); color: var(--cream); font: 700 2.7rem/1.1 Alegreya, serif; white-space: nowrap; border: .25rem solid var(--gold); }
+#bingo .puppet { position: absolute; bottom: 1rem; width: 9rem; height: 17rem; animation: bingo-nod 2.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+#bingo .puppet.left { left: 1rem; }
+#bingo .puppet.right { right: 1.4rem; }
+#bingo .popup .puppet { --late: .3s; animation: bingo-unfold .75s 1.3s cubic-bezier(.3, 1.5, .5, 1) backwards, bingo-nod 2.4s 2.1s ease-in-out infinite alternate; }
+@keyframes bingo-nod { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+#bingo .puppet > i { position: absolute; left: 50%; top: 8rem; bottom: 0; width: .7rem; margin-left: -.35rem; background: #8a5430; }
+#bingo .puppet .ruff { position: absolute; left: 0; top: 0; width: 9rem; height: 9rem; border-radius: 50%; background: repeating-conic-gradient(var(--cream) 0 12deg, #ecd6a5 12deg 24deg); box-shadow: .3rem .4rem 0 #3b232055; }
+#bingo .puppet .face { position: absolute; left: 1.1rem; top: 1.1rem; width: 6.8rem; height: 6.8rem; border: .25rem solid var(--red); }
+
+#bingo .sign { position: relative; padding: 2.6rem 4rem 2.8rem; text-align: center; background: var(--cream); border: .5rem solid var(--red); box-shadow: 0 0 0 .4rem var(--gold), .7rem 1rem 0 #3b232055; animation: bingo-lower .9s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes bingo-lower { from { transform: translateY(-34rem); } }
+#bingo .sign > i { position: absolute; bottom: 100%; height: 26rem; width: .25rem; left: 18%; background: var(--ink); opacity: .55; }
+#bingo .sign > i:nth-child(2) { left: 82%; }
+#bingo .sign h1 { font-size: 6rem; }
+#bingo .sign p { font-size: 2.9rem; margin-top: .9rem; line-height: 1.1; }
+#bingo[data-phase="Logan"] .sign { align-self: start; margin-top: 2rem; }
+#bingo[data-phase="Logan"] .sign h1 { font-size: 4.4rem; }
+
+/* Logan, off with the ball */
+#bingo .thief { position: absolute; left: 0; bottom: 1.2rem; width: 10rem; height: 9.2rem; animation: bingo-thief 6.5s linear infinite; }
+#bingo .thief i { position: absolute; inset: 0; background: url(/tv/logan.png) 0 0 / 1400% 100%; image-rendering: pixelated; animation: logan-run .48s steps(8) infinite; }
+#bingo .thief b { position: absolute; left: 74%; top: 38%; width: 3.6rem; height: 3.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--cream); border: .35rem solid var(--red); font: 2rem/1 Righteous, sans-serif; }
+@keyframes bingo-thief { 0% { transform: translateX(-14rem); } 48% { transform: translateX(66rem); } 50% { transform: translateX(66rem) scaleX(-1); } 98% { transform: translateX(-14rem) scaleX(-1); } 100% { transform: translateX(-14rem); } }
+
+#bingo .prize { text-align: center; display: grid; justify-items: center; gap: .7rem; padding: 1.1rem 3rem 1.3rem; background: var(--cream); border: .5rem solid var(--red); box-shadow: 0 0 0 .4rem var(--gold), .7rem 1rem 0 #3b232055; animation: bingo-unfold .7s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; max-width: 100%; }
+#bingo .prize h1 { font-size: 5.2rem; }
+#bingo .prize.final h1 { font-size: 4.4rem; }
+#bingo .prize p { font-size: 2.7rem; line-height: 1.1; font-weight: 700; max-width: 46rem; text-wrap: balance; }
+#bingo .stars { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem 2rem; }
+#bingo .stars .face { width: 8.6rem; height: 8.6rem; margin: 0 auto .4rem; border: .5rem solid var(--gold); }
+#bingo .stars:has(:nth-child(4)) .face { width: 6rem; height: 6rem; }
+#bingo .stars b { font: 2.2rem/1 Righteous, sans-serif; }
+#bingo .stars > div { animation: bingo-hop .55s ease-in-out infinite alternate; }
+#bingo .stars > div:nth-child(even) { animation-delay: -.55s; }
+@keyframes bingo-hop { to { transform: translateY(-.8rem); } }
+
+#bingo .scores { padding: 1.4rem 2rem 1.6rem; width: 56rem; background: var(--cream); border: .5rem solid var(--red); box-shadow: 0 0 0 .4rem var(--gold), .7rem 1rem 0 #3b232055; animation: bingo-unfold .7s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }
+#bingo .scores h1 { font-size: 3.6rem; text-align: center; margin-bottom: 1rem; }
+.standings { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: .5rem 2.4rem; }
+.standings li { display: grid; grid-template-columns: 2.2rem 3.4rem 1fr auto; align-items: center; gap: .8rem; font-size: 2.2rem; }
+.standings:not(:has(li:nth-child(6))) { grid-template-columns: 34rem; justify-content: center; }
+.standings .face { width: 3.3rem; height: 3.3rem; }
+.standings i { font: 2.2rem/1 Righteous, sans-serif; color: var(--rank, #c8372d); }
+.standings b { font-size: calc(1em * var(--fit)); white-space: nowrap; }
+.standings span { font: 2.2rem/1 Righteous, sans-serif; }
+
+/* The audience, and how their cards are going */
+#bingo .guests { position: absolute; left: 1.5rem; right: 1.5rem; bottom: .8rem; height: 12rem; display: flex; justify-content: center; gap: .8rem; z-index: 1; }
+#bingo.coached .guests { bottom: 4.6rem; height: 9.4rem; }
+#bingo .guest { position: relative; flex: 0 1 11rem; min-width: 0; display: grid; grid-template: "face board" auto "name name" auto "score score" auto / auto auto; gap: .3rem .5rem; place-content: center; justify-items: center; padding: .4rem .2rem; background: var(--cream); border: .25rem solid var(--gold); border-radius: .5rem; transition: transform .3s; }
+#bingo .cameo { grid-area: face; width: 3.7rem; height: 3.7rem; }
+#bingo .cameo .face { width: 100%; height: 100%; border: .25rem solid var(--red); }
+#bingo .guest b { grid-area: name; font-size: calc(1.6rem * var(--fit)); line-height: 1.6rem; white-space: nowrap; }
+#bingo .guest .score { grid-area: score; font: 1.7rem/1 Righteous, sans-serif; color: var(--red); }
+#bingo.coached .guest .score { display: none; }
+#bingo .guest .extra { grid-area: board; display: grid; grid-template-columns: repeat(3, 1rem); gap: .2rem; align-content: center; }
+#bingo .extra i { height: 1rem; background: #ecd6a5; border-radius: .15rem; }
+#bingo .extra i.on { background: var(--red); border-radius: 50%; }
+#bingo .guest.close { border-color: #fff; transform: translateY(-.7rem); }
+#bingo .guest.close::after { content: "1 to go!"; position: absolute; left: 50%; bottom: 100%; translate: -50% .5rem; padding: .1rem .8rem .2rem; background: var(--red); color: #fff; font: 1.5rem/1.2 Righteous, sans-serif; white-space: nowrap; border-radius: .4rem; }
+#bingo .guest.won { background: #ffe08a; transform: translateY(-.7rem); }
+
+#bingo .coach { position: absolute; left: 0; right: 0; bottom: 0; min-height: 3.9rem; display: flex; justify-content: center; align-items: center; gap: 1.2rem; padding: .3rem 2rem; background: var(--gold); color: var(--ink); font-size: 2.1rem; font-weight: 700; z-index: 2; }
+#bingo .coach[hidden] { display: none; }
+#bingo .coach b { font: 2.1rem/1 Righteous, sans-serif; }

@@ -380,7 +380,7 @@ function buildWorld(view, camera) {
         gags[i].show(active, clock);
         const away = camera.position.distanceTo(runner.root.position);
         // Nobody gets to block the lens.
-        runner.root.visible = mode === "result" || mode === "replay" || away > 9;
+        runner.root.visible = mode === "result" || (mode === "replay" ? i === state.replay.runnerIndex || away > 14 : away > 9);
         const height = Math.min(3, Math.max(1, away * 0.028));
         runner.tag.scale.set(height * runner.tag.userData.shape / RIDER_SIZE, height / RIDER_SIZE, 1);
         runner.tag.position.y = (active.hit !== undefined ? 2.5 : runner.top) + height * 0.5 + runner.body.position.y;
