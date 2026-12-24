@@ -7,7 +7,7 @@ const sentFrom = new Set();
 let tapped = { exhibit: null, answer: null };
 
 /** Only the parts that should redraw the phone. Somebody else finishing mustn't interrupt your typing. */
-export const museumContent = view => JSON.stringify({ ...view, timer: null, ready: null, readyIds: null, players: view.tasks || view.phase === "Sketch" ? view.players.find(p => p.id === view.you.id) : view.players });
+export const museumContent = view => JSON.stringify({ ...view, timer: null, ready: null, readyIds: null, players: view.tasks || ["Sketch", "Value", "Paint", "Describe", "Repaint"].includes(view.phase) ? view.players.find(p => p.id === view.you.id) : view.players });
 
 /** Everything the museum shows on a phone. Pad makes a drawing pad that hands over its strokes. */
 export function museumScreen(view, { send, redraw, pad }) {
@@ -47,7 +47,99 @@ function duelResult({ exhibit, you }) {
   return [h("h1", {}, isInPair ? exhibit.pair.isMatch ? "You agree!" : "You don't agree!" : exhibit.pair.isMatch ? "They agree!" : "They don't agree!"), h("p", { class: "earned" }, earned ? `+${earned}` : "No points this time")];
 }
 
+/** Two or three lines to type, with a button that wakes up once there's something to send. */
+function writing(id, view, send) {
+  const box = h("textarea", { id: "label-text", rows: 3, maxlength: view.maxLetters, enterkeyhint: "send", "aria-label": "What do you think it is?" });
+  box.value = drafts.get(id) ?? "";
+  const button = h("button", { type: "submit", class: "button", disabled: !box.value.trim() }, "Send");
+  box.addEventListener("input", () => { drafts.set(id, box.value); button.disabled = !box.value.trim(); });
+  const submit = async event => {
+    event.preventDefault();
+    button.disabled = true;
+    button.disabled = Boolean(await send("SubmitLabel", id, box.value));
+  };
+  box.addEventListener("keydown", event => { if (event.key === "Enter") { submit(event); } });
+  return h("form", { class: "writing", onsubmit: submit }, box, button);
+}
+
+/** What somebody without a painting, or who has finished theirs, sees while the rest carry on. */
+function restoringIdle({ restoring }, key) {
+  if (restoring?.sent) {
+    sentFrom.add(key);
+  }
+  return !restoring ? [h("h1", {}, "Put your feet up"), h("p", {}, "There's nothing for you to restore this time."), time()]
+    : restoring.sent ? [h("h1", {}, "All done"), h("p", {}, "Don't tell anyone what it was. The rest are still working."), time()] : null;
+}
+
+const takenDown = key => sentFrom.has(key) && h("p", { class: "message" }, "The host took your last one down. Try something else.");
+
 const SCREENS = {
+  Value(view, { send, redraw }) {
+    const { exhibit } = view;
+    const key = `amount ${exhibit.id}`;
+    const isSent = view.amount !== null && !drafts.has(key);
+    if (isSent) {
+      return [h("h1", {}, "It's in"), h("p", { class: "earned" }, view.amount.toLocaleString("en-GB")), h("p", {}, view.isYou ? "Don't tell anyone. Look mysterious." : "You can change your mind until the reveal."), time(),
+        h("button", { type: "button", class: "button plain", onclick: () => { drafts.set(key, ""); redraw(); } }, "Change it")];
+    }
+    const box = h("input", { id: "amount", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 6, autocomplete: "off", enterkeyhint: "send", "aria-label": exhibit.question });
+    box.value = drafts.get(key) ?? "";
+    const button = h("button", { type: "submit", class: "button", disabled: !box.value }, "Send");
+    box.addEventListener("input", () => { box.value = box.value.replace(/\D/g, ""); drafts.set(key, box.value); button.disabled = !box.value; });
+    const submit = async event => {
+      event.preventDefault();
+      button.disabled = true;
+      if (box.value && await send("Appraise", Number(box.value))) {
+        drafts.delete(key);
+        redraw();
+      } else {
+        button.disabled = !box.value;
+      }
+    };
+    return [time(), h("h1", { class: view.isYou ? "truth" : "" }, view.isYou ? "About you: tell the truth" : "Guess the number"), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, view.isYou ? view.askedYou : exhibit.question)),
+      h("form", { class: "writing amount", onsubmit: submit }, box, button), h("p", { class: "quiet" }, view.isYou ? "Your best estimate will do." : "The nearest guess scores, and spot on scores double.")];
+  },
+
+  Paint(view, { send, pad }) {
+    const key = `paint ${view.restoring?.id}`;
+    return restoringIdle(view, key) ?? [time(), h("h1", { class: "truth" }, "Paint something true"), takenDown(key), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, view.restoring.subject)),
+      h("p", {}, "No writing. Somebody else has to work out what it is."), pad(strokes => send("SubmitSketch", view.restoring.id, strokes))];
+  },
+
+  Describe(view, { send }) {
+    const key = `describe ${view.restoring?.id}`;
+    return restoringIdle(view, key) ?? [time(), h("h1", {}, "What do you think this is?"), takenDown(key), drawing(view.restoring.strokes), writing(view.restoring.id, view, send), h("p", { class: "quiet" }, "Somebody has to paint it again from your words.")];
+  },
+
+  Repaint(view, { send, pad }) {
+    const key = `repaint ${view.restoring?.id}`;
+    return restoringIdle(view, key) ?? [time(), h("h1", {}, "Paint this"), takenDown(key), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, view.restoring.description)), h("p", {}, "That's all that's left of the original. No writing."), pad(strokes => send("SubmitSketch", view.restoring.id, strokes))];
+  },
+
+  Unveil({ restoration, you, players }) {
+    const name = players.find(p => p.id === you.id)?.name;
+    const { work, isDone } = restoration;
+    return work.playerId === you.id ? [h("h1", { class: "truth" }, "This one was yours!"), h("p", {}, isDone ? "Tell everyone what it was meant to be." : "Watch the TV, and brace yourself.")]
+      : isDone && [work.describedBy, work.repaintedBy].includes(name) ? [h("h1", {}, "You helped with that"), h("p", {}, "You should be very proud.")]
+        : [h("h1", {}, "Watch the TV"), h("p", {}, `${work.name}'s painting is being restored.`)];
+  },
+
+  WorstVote(view, { send, redraw }) {
+    if (!view.canGuess) {
+      return [h("h1", {}, "You ruined too many"), h("p", {}, "You had a hand in all of these, so you can't vote.")];
+    }
+    const { pick, chosen } = picker("worst", view.guess, id => send("GuessLabel", id), redraw);
+    return [h("h1", {}, "Which is the worst?"), time(), h("div", { class: "guesses sketches ruins" }, view.worst.map((work, i) => h("button", { type: "button", class: "guess", disabled: view.yourWork.includes(work.id), "aria-pressed": String(work.id === chosen), onclick: () => pick(work.id) },
+      h("b", {}, "ABCDEFGHIJ"[i]), drawing(work.repainted), h("small", {}, view.yourWork.includes(work.id) ? "You helped with this" : `${work.name}'s`)))),
+    h("p", { class: "quiet" }, chosen ? "You can change your mind until it's announced." : "Tap the one that made you laugh the most.")];
+  },
+
+  Worst({ worst, worstPoints, you, players }) {
+    const earned = worstPoints.find(p => p.id === you.id)?.amount ?? 0;
+    const name = players.find(p => p.id === you.id)?.name;
+    return [h("h1", {}, worst.some(w => [w.describedBy, w.repaintedBy].includes(name)) ? "Yours was the worst!" : "The worst is on the TV"), h("p", { class: "earned" }, earned ? `+${earned}` : "No points this time")];
+  },
+
   Welcome: view => view.tutorial ? [h("h1", {}, "The Museum of You"), h("p", {}, "You'll get one question to answer in a moment.")] : [h("h1", {}, "The Museum of You"), h("div", { class: "panel ivory" },
     h("p", {}, "It's the year 2526, and you're an exhibit."),
     h("ol", {}, h("li", {}, "Write one true answer about yourself."), h("li", {}, "Write two fakes about other people."), h("li", {}, "Read out your labels, and spot everyone else's real one.")),
@@ -176,6 +268,13 @@ const SCREENS = {
     const { exhibit, you } = view;
     if (exhibit.pair) {
       return duelResult(view);
+    }
+    if (exhibit.valuation) {
+      const { guesses, real } = exhibit.valuation;
+      const yours = guesses.find(g => g.id === you.id);
+      const won = exhibit.points?.find(p => p.id === you.id)?.amount;
+      return !exhibit.isRevealed ? [h("h1", {}, "Watch the TV"), h("p", {}, "The worst guesses are going first.")]
+        : [h("h1", {}, exhibit.playerId === you.id ? "Now they know" : yours?.isNearest ? yours.amount === real ? "Spot on!" : "You were nearest!" : `It was ${real.toLocaleString("en-GB")}`), h("p", { class: "earned" }, won ? `+${won}` : "No points this time")];
     }
     if (!exhibit.isRevealed) {
       return [h("h1", {}, "Watch the TV"), h("p", {}, exhibit.isMystery ? "Suspects are being ruled out." : "The fakes are coming down.")];

@@ -170,6 +170,40 @@ public static class Questions
         Q("Draw [your|{name}'s] favourite thing about Christmas."), Q("Draw the monster [you'd|{name} would] be."), Q("Draw [your|{name}'s] last meal on Earth."), Q("Draw what [you|{name}] would buy with a million pounds.")
     ];
 
+    /// <summary>For a valuation. Nothing about age, weight or money.</summary>
+    public static readonly Question[] Numbers =
+    [
+        Q("How many pairs of shoes [do you|does {name}] own?"), Q("How many mugs are there in [your|{name}'s] kitchen?"), Q("How many cups of tea or coffee [do you|does {name}] drink in a week?"),
+        Q("How many times [have you|has {name}] moved house?"), Q("How many photos are there on [your|{name}'s] phone?"), Q("How many countries [have you|has {name}] been to?"),
+        Q("How many minutes [do you|does {name}] spend in the shower?"), Q("How many coats and jackets [do you|does {name}] own?"), Q("How many biscuits could [you|{name}] eat in one sitting?"),
+        Q("How many minutes does it take [you|{name}] to get ready to go out?"), Q("How many remote controls are there in [your|{name}'s] house?"), Q("How many jobs [have you|has {name}] had?"),
+        Q("How many plants are there in [your|{name}'s] home, including the dead ones?"), Q("How many birthdays can [you|{name}] remember without checking?"), Q("How many jars are open in [your|{name}'s] fridge right now?"),
+        Q("How many seconds could [you|{name}] stand on one leg?"), Q("How many carrier bags [have you|has {name}] got stuffed in a cupboard?"), Q("How many pens [do you|does {name}] own that actually work?"),
+        Q("How many hours of telly [do you|does {name}] watch in a week?"), Q("How many pets [have you|has {name}] ever had, goldfish included?"), Q("How many songs could [you|{name}] sing all the words to?"),
+        Q("How many unfinished jobs are there around [your|{name}'s] house?"), Q("How many cushions are there on [your|{name}'s] sofa?"), Q("How many miles from where [you were|{name} was] born [do you|do they] live now?"),
+        Q("How many pillows [do you|does {name}] sleep with?"), Q("How many alarms [do you|does {name}] set for an early start?"), Q("How many roast potatoes could [you|{name}] eat with one dinner?"),
+        Q("How many people are saved in [your|{name}'s] phone?"), Q("How many towels [do you|does {name}] own?"), Q("How many times a week [do you|does {name}] lose something [you|they] had a minute ago?")
+    ];
+
+    /// <summary>For a restoration: something true to paint, with no writing on it.</summary>
+    public static readonly Question[] Paintings =
+    [
+        Q("[Your|{name}'s] favourite thing to eat"), Q("The best present [you've|{name} has] ever had"), Q("A job [you've|{name} has] really done"), Q("[Your|{name}'s] worst holiday"),
+        Q("Something [you're|{name} is] scared of"), Q("[Your|{name}'s] first car or bike"), Q("The best pet [you've|{name} has] ever had, or wanted"), Q("Something [you've|{name} has] broken"),
+        Q("The best place [you've|{name} has] ever been"), Q("Something [you|{name}] collected as a child"), Q("What [you|{name}] wanted to be at seven"), Q("[Your|{name}'s] favourite film"),
+        Q("[Your|{name}'s] worst haircut"), Q("Something [you|{name}] can't cook"), Q("The sport [you're|{name} is] worst at"), Q("A time [you|{name}] got in trouble at school"),
+        Q("What [you|{name}] did last weekend"), Q("The strangest thing in [your|{name}'s] house"), Q("Something [you|{name}] always [lose|loses]"), Q("Something that makes [you|{name}] cross"),
+        Q("[Your|{name}'s] favourite song"), Q("Something [you|{name}] won"), Q("The toy [you|{name}] loved most as a child"), Q("[Your|{name}'s] favourite place to sit"),
+        Q("A smell [you|{name}] can't stand"), Q("[Your|{name}'s] hobby, or the one [you|they] gave up"), Q("Something [you|{name}] once got stuck in"), Q("[Your|{name}'s] perfect Sunday")
+    ];
+
+    /// <summary>What the museum says when somebody doesn't.</summary>
+    public static readonly string[] Guesswork =
+    [
+        "A potato on its holidays", "Two sheep arguing", "A very tired octopus", "The inside of a hoover", "A trifle, from above", "A horse that has had enough",
+        "A map of somewhere damp", "An angry teapot", "A snowman in a hurry", "Somebody's uncle", "A hedge with opinions", "A pigeon in a hat"
+    ];
+
     /// <summary>For a double act, where two people each say which of them it is.</summary>
     public static readonly string[] Pairs =
     [

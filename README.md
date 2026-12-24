@@ -115,15 +115,17 @@ You score 100 for spotting the truth and 50 for each person your fake fools. The
 
 With 4 or more players, each half also has a **mystery exhibit**: a real answer with no name on it, and everyone guesses whose it is. Whoever wrote it is told in secret, and picks somebody else so nobody suspects them. It scores the same way.
 
-Three special rounds take the place of some ordinary exhibits:
+Some rounds work differently:
 
 - **The Forgery:** everybody draws the same person from memory, while that person draws themselves. Then you all guess which is the real self-portrait. It scores like any other exhibit.
 - **The Double Act** (4 or more players): two people secretly answer a question such as "Who would last longer on a desert island?". They score 100 each if they agree, and everyone else scores 100 for guessing whether they will. The second half doubles this too.
+- **The Valuation:** guess a number about somebody, such as how many mugs they own. The nearest scores 100, or 200 for getting it spot on. The person it's about scores 50 if nobody does.
+- **Botched Restoration** (4 or more players): at half time, everyone paints something true about themselves. Somebody else says what they think it is, and a third person repaints it from those words alone. Everyone votes for the worst one, and the two people who ruined each painting score 50 for every vote. It adds about five minutes, so use **Skip the restoration** if time is short.
 - **The Museum Heist:** just before the statues, everyone secretly picks someone to rob of 300 points. If two or more people pick the same person, they bump into each other and get nothing.
 
-Every game ends with the heist. With 8 or more players you also get one of each of the others, and smaller groups get one, taking turns from game to game.
+Every game has a valuation, a restoration and the heist. With 8 or more players you also get a forgery and a double act, and smaller groups get one of them, taking turns from game to game.
 
-There are 150 questions and 28 for the double act, and none come back until the rest have been used.
+There are 150 questions, 28 for the double act, 30 numbers to guess and 28 things to paint, and none come back until the rest have been used.
 
 - **Take down** removes anything you'd rather not have on the TV. You see every answer before the room does.
 - **Skip this exhibit** (or **Skip the heist**) moves on without scoring.
@@ -160,7 +162,13 @@ There are three cards. A tap scores 10, a line 100 and a full house 200, and the
 
 Two cranes hang two ridiculous things over a ship. Everyone taps the side they think is heavier, and can change their mind until you press **Drop them!**. The ship tips towards the heavier one, and anyone on the wrong side goes flying.
 
-There are 12 loads, worth 100 each. The last asks how many of something it would take to balance the ship, and scores 200. **Swap this load** gives you a different pair, and your tablet always shows the answer.
+About half the loads come with a twist:
+
+- **Three Cranes:** pick the heaviest of three.
+- **The Smuggler:** one player secretly sees the answer and tells everyone which to pick. They might be lying. They score 100 for each person who gets it wrong, up to 300.
+- **Man Overboard:** three quick loads in a row. Get one wrong and you're in the sea until it's over. Whoever is still aboard at the end shares 300 points.
+
+There are 12 loads, usually worth 100 each. The last asks how many of something it would take to balance the ship, and scores 200. **Swap this load** gives you a different pair, and your tablet always shows the answer.
 
 ## Good to know
 

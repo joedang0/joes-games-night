@@ -13,13 +13,13 @@ const PHASES = {
   TutorialEnd: "End of practice"
 };
 const DERBY_PHASES = { LineUp: "Lining up", Race: "Racing", Result: "The result" };
-const MUSEUM_PHASES = { Welcome: "Welcome", Writing: "Writing labels", Perform: "The performance", Sketch: "The forgery", Duel: "The double act", Heist: "The heist", HeistReveal: "Lights on", Guess: "Guessing", Reveal: "The reveal", Scores: "Half time", Statues: "The statues", Finish: "The winner", PracticeOver: "End of practice" };
+const MUSEUM_PHASES = { Welcome: "Welcome", Writing: "Writing labels", Perform: "The performance", Sketch: "The forgery", Duel: "The double act", Heist: "The heist", HeistReveal: "Lights on", Guess: "Guessing", Reveal: "The reveal", Scores: "Half time", Value: "The valuation", Paint: "Painting", Describe: "Saying what they are", Repaint: "Repainting", Unveil: "The restorations", WorstVote: "Voting for the worst", Worst: "The worst one", Statues: "The statues", Finish: "The winner", PracticeOver: "End of practice" };
 const QUIZ_PHASES = { Teams: "Teams", Intro: "Explaining", Stake: "Placing bets", Pick: "Choosing topics", Question: "Question", Reveal: "The answer", Ready: "Getting ready", Describe: "Describing", TurnOver: "Time's up", Dash: "True or false", Scores: "Scores so far", Winner: "The winner", PracticeOver: "End of practice" };
 const PARTY_PHASES = {
   bingo: { Intro: "Welcome", Calling: "Calling numbers", Logan: "Logan's got the ball", Claim: "Somebody's won", Prize: "Prize", Scores: "Scores so far", Winner: "The winner", PracticeOver: "End of practice" },
   overloaded: { Intro: "Welcome", Choose: "Everyone's choosing", Drop: "The drop", Scores: "Scores so far", Winner: "The winner", PracticeOver: "End of practice" }
 };
-const WAITS_FOR_PLAYERS = ["Choose", "Stake", "Pick", "Question", "Writing", "Sketch", "Duel", "Heist", "Guess", "Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing", "Betting", "Stables"];
+const WAITS_FOR_PLAYERS = ["Choose", "Stake", "Pick", "Question", "Writing", "Sketch", "Value", "Paint", "Describe", "Repaint", "WorstVote", "Duel", "Heist", "Guess", "Roles", "Challenge", "Night", "Ghosts", "Vote", "Choice", "HotSeat", "AdvertVote", "Sharing", "Betting", "Stables"];
 
 let view = null;
 let tvIsBusy = false;
@@ -170,7 +170,7 @@ function topBar() {
       button(view.timer.paused ? "Resume" : "Pause", () => send("TogglePause")),
       button("+1 minute", () => send("AddTime", 60))
     ],
-    (isDerby() && isRacing() || isMuseum() && (view.phase === "Reveal" && !view.exhibit.isRevealed || view.phase === "HeistReveal" && !view.heist.isOver || view.phase === "Statues") || isParty() && view.phase === "Drop" && !view.isSettled) && button(view.paused ? "Resume" : "Pause", () => send("TogglePause")),
+    (isDerby() && isRacing() || isMuseum() && (view.phase === "Reveal" && !view.exhibit.isRevealed || view.phase === "HeistReveal" && !view.heist.isOver || view.phase === "Unveil" && !view.restoration.isDone || view.phase === "Statues") || isParty() && view.phase === "Drop" && !view.isSettled) && button(view.paused ? "Resume" : "Pause", () => send("TogglePause")),
     view.ready && h("span", { class: "quiet" }, `${view.ready.done} of ${view.ready.total} ready`),
     h("span", { class: "end row" },
       !isDerby() && !isQuiz() && !isParty() && button(showSecrets ? "Hide secrets" : "Show secrets", () => { showSecrets = !showSecrets; render(); }, { "aria-pressed": String(showSecrets) }),
@@ -205,16 +205,18 @@ const museumTitle = () => (view.tutorial && view.phase !== "PracticeOver" ? "Pra
 
 const museumPlace = () => view.exhibit ? `${MUSEUM_PHASES[view.phase]}, ${view.exhibit.number} of ${view.exhibit.total}` : MUSEUM_PHASES[view.phase];
 
+const isRestoring = () => ["Paint", "Describe", "Repaint", "Unveil", "WorstVote"].includes(view.phase);
+
 function museumColumn() {
   return h("div", {},
     script(),
     button(view.nextLabel, next, { class: "main" }),
-    h("div", { class: "row" }, view.phase === "Heist" && button("Skip the heist", () => confirmThen("Skip the heist?", "Nobody gets robbed.", "Skip", () => send("SkipExhibit"))), ["Perform", "Sketch", "Duel", "Guess"].includes(view.phase) && button("Skip this exhibit", () => confirmThen("Skip this exhibit?", "Nobody scores for it.", "Skip", () => send("SkipExhibit"))), musicButton()),
+    h("div", { class: "row" }, view.phase === "Heist" && button("Skip the heist", () => confirmThen("Skip the heist?", "Nobody gets robbed.", "Skip", () => send("SkipExhibit"))), isRestoring() && button("Skip the restoration", () => confirmThen("Skip the restoration?", "It goes straight on, and nobody scores for it.", "Skip", () => send("SkipExhibit"))), ["Perform", "Sketch", "Duel", "Guess", "Value"].includes(view.phase) && button("Skip this exhibit", () => confirmThen("Skip this exhibit?", "Nobody scores for it.", "Skip", () => send("SkipExhibit"))), musicButton()),
     view.written.length > 0 && h("div", { class: "panel" },
-      h("h2", {}, view.phase === "Writing" ? "What people are writing" : view.phase === "Sketch" ? "What people are drawing, and what's to come" : "Still to come"),
-      h("p", { class: "quiet" }, ["Writing", "Sketch"].includes(view.phase) ? "Take one down and they'll be asked for another." : "Take down a fake and the museum replaces it. Take down a real answer, or anything on the TV now, and that exhibit is skipped."),
+      h("h2", {}, view.phase === "Writing" ? "What people are writing" : isRestoring() ? "Paintings" : view.phase === "Sketch" ? "What people are drawing, and what's to come" : "Still to come"),
+      h("p", { class: "quiet" }, isRestoring() ? "Take one down while they're still working and they'll be asked for another. After that, the whole painting goes." : ["Writing", "Sketch"].includes(view.phase) ? "Take one down and they'll be asked for another." : "Take down a fake and the museum replaces it. Take down a real answer, or anything on the TV now, and that exhibit is skipped."),
       view.written.map(w => h("div", { class: "written" },
-        h("div", {}, h("p", { class: "quiet" }, w.question), w.strokes ? drawing(w.strokes) : h("p", {}, w.text), showSecrets && h("p", { class: "waiting" }, `${w.by}, ${w.isTrue ? "the real answer" : "a fake"}`)),
+        h("div", {}, h("p", { class: "quiet" }, w.question), w.strokes ? drawing(w.strokes) : h("p", {}, w.text), showSecrets && h("p", { class: "waiting" }, w.isTrue === null ? w.by : `${w.by}, ${w.isTrue ? "the real answer" : "a fake"}`)),
         button("Take down", () => send("RemoveLabel", w.id), { "aria-label": `Take down: ${w.text ?? "drawing"}` })))));
 }
 
@@ -374,10 +376,10 @@ function chooseMurderers() {
 const PRACTICES = {
   broadcast: { name: "Play a practice round", about: "One quick day and night on the real screens, with explanations. It doesn't count, and everyone gets a new role afterwards." },
   derby: { name: "Run a practice race", about: "One race with explanations. Then it goes straight on to the real ones." },
-  museum: { name: "Play a practice visit", about: "One go at each kind of round, including the forgery, the double act and the heist, with explanations. Then it goes on to the real game." },
+  museum: { name: "Play a practice visit", about: "One go at each kind of round, including the valuation, the forgery, the double act, the restoration and the heist, with explanations. Then it goes on to the real game." },
   quiz: { name: "Run a practice experiment", about: "One quick go at all seven rounds, with explanations. Then it goes on to the real game." },
   bingo: { name: "Play a practice card", about: "A few numbers, a visit from Logan and a quick win, with explanations. Then it goes on to the real game." },
-  overloaded: { name: "Load a practice ship", about: "Three loads, including the last one that works differently, with explanations. Then it goes on to the real game." }
+  overloaded: { name: "Load a practice ship", about: "One go at each kind of load, including three cranes, the smuggler and Man Overboard, with explanations. Then it goes on to the real game." }
 };
 
 function practicePanel(game) {

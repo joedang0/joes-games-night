@@ -116,6 +116,8 @@ public class GameHub(GameService game) : Hub
 
     public string? Rob(string targetId) => AsVisitor((museum, player) => museum.Rob(player, targetId));
 
+    public string? Appraise(int amount) => AsVisitor((museum, player) => museum.Appraise(player, amount));
+
     private string? AsVisitor(Func<MuseumEngine, Player, string?> change) =>
         game.GetConnection(Context.ConnectionId)?.PlayerId is { } playerId
             ? game.ChangeMuseum(playerId, change)

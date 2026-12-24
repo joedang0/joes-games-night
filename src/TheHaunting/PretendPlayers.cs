@@ -99,6 +99,11 @@ public class PretendPlayers(Random random)
             var line = task.Stock.FirstOrDefault(s => task.Drafts.Values.All(d => d.Text != s)) ?? Pick(task.Stock);
             return museum.SubmitText(player, task.Id, line) == null;
         }
+        var restoration = museum.RestorationFor(player.Id);
+        if (restoration != null && museum.PieceNow(restoration) == null)
+        {
+            return (museum.State.Phase == MuseumPhase.Describe ? museum.SubmitText(player, restoration.Id, Pick(Questions.Guesswork)) : museum.SubmitDrawing(player, restoration.Id, Pick(Doodles))) == null;
+        }
         var exhibit = museum.Current;
         switch (museum.State.Phase)
         {
@@ -106,6 +111,10 @@ public class PretendPlayers(Random random)
                 return museum.SubmitDrawing(player, exhibit.Id, Pick(Doodles)) == null;
             case MuseumPhase.Duel when !exhibit!.Choices.ContainsKey(player.Id):
                 return museum.Choose(player, Pick<string>(MuseumEngine.IsInPair(exhibit, player.Id) ? [exhibit.PlayerId, exhibit.PartnerId!] : [MuseumEngine.Match, MuseumEngine.Clash])) == null;
+            case MuseumPhase.Value when !exhibit!.Amounts.ContainsKey(player.Id):
+                return museum.Appraise(player, random.Next(2, 40)) == null;
+            case MuseumPhase.WorstVote when museum.CanJudge(player.Id) && !museum.State.WorstVotes.ContainsKey(player.Id):
+                return museum.Guess(player, Pick(museum.State.Restorations.Where(r => !MuseumEngine.HadAHandIn(r, player.Id)).ToList()).Id) == null;
             case MuseumPhase.Heist when !museum.State.Targets.ContainsKey(player.Id):
                 return museum.Rob(player, Pick(museum.Players.Where(p => p != player).ToList()).Id) == null;
         }

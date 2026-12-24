@@ -115,6 +115,16 @@ public static class Cargo
 
     public static Thing Find(string id) => ById[id];
 
+    /// <summary>One more thing to hang beside a pair: clearly lighter or heavier than both, but not so much that it's obvious.</summary>
+    public static Thing Third(double one, double other, Random random)
+    {
+        var (light, heavy) = (Math.Min(one, other), Math.Max(one, other));
+        var choices = Things.Where(t => t.Kilos >= light / 8 && t.Kilos <= heavy * 8 && Ratio(t.Kilos, light) >= 1.4 && Ratio(t.Kilos, heavy) >= 1.4).ToList();
+        return choices[random.Next(choices.Count)];
+    }
+
+    private static double Ratio(double one, double other) => Math.Max(one, other) / Math.Min(one, other);
+
     private static readonly string[] SmallNumbers = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
     public static string Name(Thing thing, int count) => count == 1 ? thing.One : $"{(count < SmallNumbers.Length ? SmallNumbers[count] : count)} {thing.Many}";

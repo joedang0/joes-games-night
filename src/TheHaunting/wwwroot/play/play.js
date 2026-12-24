@@ -16,7 +16,8 @@ let view = null;
 let draft = {};
 let draftKey = "";
 let photo = null;
-let photoSkipped = false;
+/** Whose selfie was skipped on this phone, so that a reload in the middle of a game does not ask again. */
+const SKIPPED = "haunting-no-selfie";
 let strokes = [];
 let joinName = "";
 let usingSeatCode = false;
@@ -165,7 +166,6 @@ function forgetSeat() {
   clearTimeout(spoilerTimer);
   view = null;
   photo = null;
-  photoSkipped = false;
   render();
 }
 
@@ -216,7 +216,7 @@ function render() {
     app.replaceChildren(h("h1", {}, "One moment"), h("p", {}, "The host is deciding whether to carry on with the last game."));
   } else {
     const me = byId(view, view.you.id);
-    const needsPhoto = view.you.retakeRequested || (view.phase === "Lobby" || view.game) && !me.photo && !photoSkipped;
+    const needsPhoto = view.you.retakeRequested || (view.phase === "Lobby" || view.game) && !me.photo && localStorage.getItem(SKIPPED) !== me.id;
     if (needsPhoto || photo) {
       // Redrawing would remove the file input while the phone's camera is still open.
       const screen = photo?.url ?? "camera";
@@ -296,7 +296,7 @@ function photoScreen(me) {
     h("h1", {}, "Get camera ready"),
     h("p", {}, "Take a selfie. It's your face in every game tonight. It stays on the host's machine and is deleted at the end of the night."),
     chooser("Take selfie"),
-    !view.you.retakeRequested && button("Skip and use a cartoon face", () => { photoSkipped = true; render(); }, { plain: true })
+    !view.you.retakeRequested && button("Skip and use a cartoon face", () => { localStorage.setItem(SKIPPED, view.you.id); render(); }, { plain: true })
   ];
 }
 

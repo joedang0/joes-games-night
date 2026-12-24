@@ -29,3 +29,10 @@ div.guess { min-height: 3.6rem; }
 .suspects.two { grid-template-columns: 1fr 1fr; }
 .suspects.two .face { width: 7rem; height: 7rem; }
 .guess.bet { display: block; text-align: center; font-weight: 700; font-size: 1.5rem; }
+
+.museum .amount input { width: 100%; font-size: 3.4rem; font-weight: 700; text-align: center; padding: .6rem; background: #0b0d15; }
+.museum main > .drawing, .museum .screen > .drawing { width: min(100%, 20rem); margin: 0 auto; }
+.museum .ruins { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.museum .ruins .guess { display: grid; grid-template-columns: 1fr; gap: .2rem; justify-items: center; padding: .5rem; text-align: center; }
+.museum .ruins .drawing { width: 100%; }
+.museum .ruins small { font-size: 1rem; }

@@ -1,6 +1,6 @@
 namespace TheHaunting.Museum;
 
-public enum MuseumPhase { Welcome, Writing, Perform, Sketch, Duel, Guess, Reveal, Scores, Heist, HeistReveal, Statues, Finish, PracticeOver }
+public enum MuseumPhase { Welcome, Writing, Perform, Sketch, Duel, Guess, Reveal, Scores, Heist, HeistReveal, Statues, Finish, PracticeOver, Value, Paint, Describe, Repaint, Unveil, WorstVote, Worst }
 
 /// <summary>Everything about the museum that is saved. The players themselves belong to the lobby.</summary>
 public class MuseumState
@@ -19,6 +19,12 @@ public class MuseumState
     public Dictionary<string, string> Targets { get; set; } = [];
     /// <summary>How the robberies went, in the order the TV shows them. Empty until the lights come back on.</summary>
     public List<Robbery> Robberies { get; set; } = [];
+    public List<Restoration> Restorations { get; set; } = [];
+    /// <summary>Which restoration the TV has got to.</summary>
+    public int RestorationIndex { get; set; }
+    /// <summary>Which one each player thinks is the worst.</summary>
+    public Dictionary<string, string> WorstVotes { get; set; } = [];
+    public bool IsRestorationJudged { get; set; }
     public List<Statue> Statues { get; set; } = [];
     public List<Prize> Prizes { get; set; } = [];
     /// <summary>Everyone who has written or drawn something, by id, so they still get the credit if they leave.</summary>
@@ -45,6 +51,10 @@ public class Exhibit
     public bool IsMystery { get; set; }
     /// <summary>Everybody draws the same person, live, and one of the drawings is a self-portrait.</summary>
     public bool IsForgery { get; set; }
+    /// <summary>The answer is a number, and the nearest guess wins.</summary>
+    public bool IsValuation { get; set; }
+    /// <summary>In a valuation, the real number from the star and everyone else's guess.</summary>
+    public Dictionary<string, int> Amounts { get; set; } = [];
     /// <summary>The other half of a double act. Null for everything else.</summary>
     public string? PartnerId { get; set; }
     public string? PartnerName { get; set; }
@@ -61,7 +71,10 @@ public class Exhibit
     /// <summary>The order the TV gives them away. The real one is always last.</summary>
     public List<string> RevealOrder { get; set; } = [];
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsSpecial => IsForgery || PartnerId != null;
+    public bool IsSpecial => IsForgery || IsValuation || PartnerId != null;
+    /// <summary>True when it's a matter of picking the real one from a set of answers.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasAnswers => !IsValuation && PartnerId == null;
     public bool IsFinished { get; set; }
     public bool IsSkipped { get; set; }
 }
@@ -78,6 +91,23 @@ public class Answer
     public List<string> MatchedByIds { get; set; } = [];
     public string? Text { get; set; }
     public List<List<int>>? Strokes { get; set; }
+}
+
+/// <summary>One painting, and what two other people did to it.</summary>
+public class Restoration
+{
+    public string Id { get; set; } = "";
+    public string PlayerId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string ToThem { get; set; } = "";
+    public string Text { get; set; } = "";
+    public Answer? Original { get; set; }
+    public string? DescriberId { get; set; }
+    public Answer? Description { get; set; }
+    public string? RepainterId { get; set; }
+    public Answer? Repainted { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IEnumerable<Answer> Pieces => new[] { Original, Description, Repainted }.OfType<Answer>();
 }
 
 /// <param name="Amount">Nothing if more than one of them turned up.</param>

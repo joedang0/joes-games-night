@@ -194,31 +194,195 @@ public class PartyTests
     [Theory]
     [InlineData(false, OverloadedGame.Rounds)]
     [InlineData(true, OverloadedGame.PracticeRounds)]
-    public void Overloaded_plays_every_load_with_logan_once(bool isPractice, int rounds)
+    public void Overloaded_plays_every_kind_of_load(bool isPractice, int rounds)
     {
         for (var seed = 0; seed < 40; seed++)
         {
             var game = Docks(4, seed, isPractice);
-            var (loads, logans, fact) = (0, 0, 0);
+            var kinds = new List<LoadKind>();
+            var (expected, logans) = (0, 0);
             for (var i = 0; i < 100 && game.State.Phase is not (DockPhase.Winner or DockPhase.PracticeOver); i++)
             {
                 game.Next();
                 if (game.State.Phase == DockPhase.Choose)
                 {
-                    loads++;
-                    logans += game.IsLogans ? 1 : 0;
+                    if (game.State.Heat < 2)
+                    {
+                        kinds.Add(game.Kind);
+                    }
+                    logans += game.Kind == LoadKind.Logan && game.Loads.Any(l => l.ThingId == "logan") ? 1 : 0;
                     game.Tap(players[0], game.Correct);
                     game.Tap(players[1], game.Correct == 0 ? 1 : 0);
-                }
-                if (game.State.Phase == DockPhase.Drop && !game.State.IsSettled)
-                {
-                    fact++;
+                    // The first player is always right, the second always wrong, and the others only ever watch.
+
+                    expected += game.Kind switch
+                    {
+                        LoadKind.Overboard => game.State.Heat == OverloadedGame.Heats ? OverloadedGame.Treasure : 0,
+                        LoadKind.Final => OverloadedGame.FinalPoints,
+                        _ => OverloadedGame.Points
+                    };
                 }
             }
-            Assert.Equal((rounds, 1, rounds), (loads, logans, fact));
-            Assert.Equal((rounds - 1) * OverloadedGame.Points + OverloadedGame.FinalPoints, game.ScoreOf(players[0]));
-            Assert.Equal(0, game.ScoreOf(players[1]));
+            Assert.Equal((rounds, 1), (kinds.Count, logans));
+            Assert.Equal(LoadKind.Final, kinds[^1]);
+            // The last load's result has to go once it's off the screen, or the TV tries to draw it again.
+            Assert.Equal((false, null, null), ((bool)game.Tv()["isSettled"]!, game.Tv()["earned"], game.Tv()["result"]));
+            foreach (var kind in new[] { LoadKind.Cranes, LoadKind.Smuggler, LoadKind.Overboard })
+            {
+                Assert.Equal(isPractice ? 1 : 2, kinds.Count(k => k == kind));
+            }
+            Assert.DoesNotContain(kinds.Zip(kinds.Skip(1)), pair => pair.First == pair.Second);
+            Assert.Equal(expected, game.ScoreOf(players[0]));
         }
+    }
+
+    /// <summary>Straight to one kind of load.</summary>
+    private OverloadedGame DocksAt(LoadKind kind, int count, int seed = 1)
+    {
+        var game = Docks(count, seed);
+        game.State.Kinds[0] = kind;
+        game.Next();
+        return game;
+    }
+
+    private static void Drop(OverloadedGame game)
+    {
+        game.Next();
+        game.Next();
+        Assert.True(game.State.IsSettled);
+    }
+
+    [Fact]
+    public void A_third_thing_always_has_a_clear_place_among_the_other_two()
+    {
+        var random = new Random(4);
+        foreach (var pair in Cargo.Pairs)
+        {
+            var (one, other) = (Cargo.Find(pair.One).Kilos * pair.OneCount, Cargo.Find(pair.Other).Kilos * pair.OtherCount);
+            for (var i = 0; i < 20; i++)
+            {
+                var third = Cargo.Third(one, other, random);
+                Assert.NotEqual(pair.One, third.Id);
+                Assert.True(Math.Max(third.Kilos, one) / Math.Min(third.Kilos, one) >= 1.35 && Math.Max(third.Kilos, other) / Math.Min(third.Kilos, other) >= 1.35, $"{third.Id} is too close to {pair}.");
+            }
+        }
+    }
+
+    [Fact]
+    public void Three_cranes_can_be_won_from_any_place()
+    {
+        var places = new HashSet<int>();
+        var game = DocksAt(LoadKind.Cranes, 3);
+        for (var i = 0; i < 40; i++)
+        {
+            game.Skip();
+            Assert.Equal(3, game.Loads.Select(l => l.ThingId).Distinct().Count());
+            places.Add(game.Correct);
+            game.Tap(players[0], game.Correct);
+            game.Tap(players[1], (game.Correct + 1) % 3);
+            Assert.Contains($"\"answer\":\"{new[] { "Left", "Middle", "Right" }[game.Correct]}.", Json(game.ForHost(new HashSet<string>(), false)));
+        }
+        Assert.Equal(3, places.Count);
+        Drop(game);
+        Assert.Equal((OverloadedGame.Points, 0), (game.ScoreOf(players[0]), game.ScoreOf(players[1])));
+    }
+
+    [Theory]
+    [InlineData(2, 1, 100)]
+    [InlineData(4, 2, 200)]
+    [InlineData(10, 9, 300)]
+    public void Only_the_smuggler_knows_the_answer_and_they_score_for_everybody_they_fool(int count, int fooled, int points)
+    {
+        var game = DocksAt(LoadKind.Smuggler, count);
+        var smuggler = players.First(p => p.Id == game.State.SmugglerId);
+        var others = players.Where(p => p != smuggler).ToList();
+        Assert.Contains($"\"secret\":{game.Correct}", Json(game.ForPlayer(smuggler)));
+        Assert.All(others, p => Assert.Contains("\"secret\":null", Json(game.ForPlayer(p))));
+        Assert.DoesNotContain("secret", Json(game.Tv()));
+        Assert.Contains("\"claim\":null", Json(game.Tv()));
+        game.Tap(smuggler, 1 - game.Correct);
+        Assert.Contains($"\"claim\":{1 - game.Correct}", Json(game.ForPlayer(others[0])));
+        Assert.Contains("\"correct\":null", Json(game.ForPlayer(others[0])));
+        for (var i = 0; i < others.Count; i++)
+        {
+            game.Tap(others[i], i < fooled ? 1 - game.Correct : game.Correct);
+        }
+        Drop(game);
+        Assert.Equal(points, game.ScoreOf(smuggler));
+        Assert.All(others.Skip(fooled), p => Assert.Equal(OverloadedGame.Points, game.ScoreOf(p)));
+        Assert.Contains("was lying, and fooled", Json(game.Tv()));
+    }
+
+    [Fact]
+    public void A_silent_or_missing_smuggler_scores_nothing_and_does_not_stop_the_load()
+    {
+        var game = DocksAt(LoadKind.Smuggler, 4);
+        var smuggler = players.First(p => p.Id == game.State.SmugglerId);
+        players.Where(p => p != smuggler).ToList().ForEach(p => game.Tap(p, 1 - game.Correct));
+        players.Remove(smuggler);
+        Json(game.ForHost(new HashSet<string>(), false));
+        Drop(game);
+        Assert.Empty(game.State.Earned);
+        Assert.Contains("never said a word", Json(game.Tv()));
+    }
+
+    [Fact]
+    public void The_smuggler_is_somebody_real_and_different_each_time()
+    {
+        Seat(5);
+        players[0].IsPretend = players[1].IsPretend = true;
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var game = OverloadedGame.Start(() => players, history, new Random(seed), () => now);
+            for (var i = 0; i < 100 && game.State.Phase != DockPhase.Winner; i++)
+            {
+                game.Next();
+            }
+            Assert.Equal(2, game.State.PastSmugglers.Distinct().Count());
+            Assert.DoesNotContain(game.State.PastSmugglers, id => players.First(p => p.Id == id).IsPretend);
+        }
+    }
+
+    [Fact]
+    public void Man_overboard_keeps_people_in_the_sea_and_shares_the_treasure()
+    {
+        var game = DocksAt(LoadKind.Overboard, 5);
+        void Answer(params int[] right)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                game.Tap(players[i], right.Contains(i) ? game.Correct : 1 - game.Correct);
+            }
+            Drop(game);
+        }
+        // The fifth never taps anything, which is as good as being wrong.
+        Answer(0, 1, 2);
+        Assert.Equal([players[3].Id, players[4].Id], game.State.Overboard);
+        Assert.Empty(game.State.Scores);
+        game.Next();
+        Assert.Equal((1, 2, DockPhase.Choose), (game.State.Round, game.State.Heat, game.State.Phase));
+        Assert.Contains("in the sea", game.Tap(players[3], 0));
+        Assert.Contains("\"total\":3", Json(game.ForHost(new HashSet<string>(), false)));
+        Assert.Null(game.Skip());
+        Assert.Equal((1, 2, 2), (game.State.Round, game.State.Heat, game.State.Overboard.Count));
+        Answer(0, 1);
+        game.Next();
+        Answer(0, 1);
+        Assert.Equal((150, 150, 0), (game.ScoreOf(players[0]), game.ScoreOf(players[1]), game.ScoreOf(players[2])));
+        Assert.Contains("Dave and Gran share the treasure", Json(game.Tv()));
+        game.Next();
+        Assert.Equal((2, 0, 0), (game.State.Round, game.State.Heat, game.State.Overboard.Count));
+    }
+
+    [Fact]
+    public void Logan_keeps_the_treasure_if_everybody_goes_overboard()
+    {
+        var game = DocksAt(LoadKind.Overboard, 3);
+        Drop(game);
+        Assert.Contains("Logan keeps the treasure", Json(game.Tv()));
+        game.Next();
+        Assert.Equal(2, game.State.Round);
+        Assert.Empty(game.State.Scores);
     }
 
     [Fact]
@@ -259,7 +423,7 @@ public class PartyTests
         Assert.NotEqual(before, (game.State.Left.ThingId, game.State.Right.ThingId));
     }
 
-    // ---------- Both ----------
+    // ---------- Both games ----------
 
     [Theory]
     [InlineData(BingoGame.GameId)]

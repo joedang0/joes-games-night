@@ -4,6 +4,9 @@ namespace TheHaunting.Party;
 
 public enum DockPhase { Intro, Choose, Drop, Scores, Winner, PracticeOver }
 
+/// <summary>What sort of load it is. Logan's is an ordinary pair with him on one side.</summary>
+public enum LoadKind { Pair, Logan, Cranes, Smuggler, Overboard, Final }
+
 /// <summary>So many of one thing, hanging from a crane.</summary>
 public class Load
 {
@@ -18,39 +21,69 @@ public class DockState : PartyState
     public int Round { get; set; }
     public Load Left { get; set; } = new();
     public Load Right { get; set; } = new();
+    /// <summary>Only when there are three cranes.</summary>
+    public Load? Middle { get; set; }
     /// <summary>Only for the last one: how many of the left it takes to balance the right.</summary>
     public List<int>? Amounts { get; set; }
-    public int LoganRound { get; set; }
+    /// <summary>What each round is, in order.</summary>
+    public List<LoadKind> Kinds { get; set; } = [];
+    /// <summary>The one person who knows the answer. What they tap is what they tell everybody else.</summary>
+    public string? SmugglerId { get; set; }
+    /// <summary>Everybody who has had a go at smuggling tonight.</summary>
+    public List<string> PastSmugglers { get; set; } = [];
+    /// <summary>In Man Overboard, which of the quick loads this is. Starts at 1.</summary>
+    public int Heat { get; set; }
+    /// <summary>In Man Overboard, who has gone in the sea.</summary>
+    public List<string> Overboard { get; set; } = [];
+    /// <summary>What each player got for this load, once the ship has settled.</summary>
+    public Dictionary<string, int> Earned { get; set; } = [];
     /// <summary>Which side, or which of the amounts, each player tapped.</summary>
     public Dictionary<string, int> Choices { get; set; } = [];
     /// <summary>True once the ship has settled and the points have gone up.</summary>
     public bool IsSettled { get; set; }
 }
 
-/// <summary>Two ridiculous loads, one ship. Everybody taps the heavier side, and there's no clock.</summary>
+/// <summary>Ridiculous loads, one ship. Everybody taps the heaviest, and there's no clock.</summary>
 public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>> roster, GameHistory history, Random random, Func<DateTime>? clock = null)
     : PartyGame<DockState>(state, roster, history, random, clock)
 {
     public const string GameId = "overloaded";
     public const int Fewest = 2;
     public const int Rounds = 12;
-    public const int PracticeRounds = 3;
+    public const int PracticeRounds = 5;
     public const int Points = 100;
     public const int FinalPoints = 200;
+    /// <summary>The most a smuggler can make, however many people they fool.</summary>
+    public const int SmugglerLimit = 300;
+    public const int Treasure = 300;
+    public const int Heats = 3;
     /// <summary>How long the TV takes to act out the drop.</summary>
     public const double DropSeconds = 8;
+    /// <summary>The same, for the quick loads in Man Overboard.</summary>
+    public const double QuickDropSeconds = 5;
 
     public override string Id => GameId;
     public override int MinPlayers => Fewest;
     public override bool IsPracticeOver => State.Phase == DockPhase.PracticeOver;
-    public override string Step => $"{State.Phase}:{State.Round}:{State.IsSettled}";
+    public override string Step => $"{State.Phase}:{State.Round}:{State.Heat}:{State.IsSettled}";
 
     public int TotalRounds => State.IsPractice ? PracticeRounds : Rounds;
     public bool IsLast => State.Round == TotalRounds;
-    public bool IsLogans => State.Round == State.LoganRound;
+    public LoadKind Kind => IsLast ? LoadKind.Final : State.Kinds.ElementAtOrDefault(State.Round - 1);
 
-    /// <summary>The side that's heavier, or the place of the right amount.</summary>
-    public int Correct => State.Amounts is { } amounts ? amounts.IndexOf(RightAmount) : Weigh(State.Left) > Weigh(State.Right) ? 0 : 1;
+    /// <summary>Everything hanging over the ship, from left to right.</summary>
+    public List<Load> Loads => State.Middle == null ? [State.Left, State.Right] : [State.Left, State.Middle, State.Right];
+
+    /// <summary>The place of the heaviest load from left to right, or of the right amount.</summary>
+    public int Correct => State.Amounts is { } amounts ? amounts.IndexOf(RightAmount) : Loads.IndexOf(Loads.MaxBy(Weigh)!);
+
+    /// <summary>In Man Overboard, everybody who hasn't gone in the sea. Otherwise everybody.</summary>
+    public List<Player> Aboard => Players.Where(p => !State.Overboard.Contains(p.Id)).ToList();
+
+    /// <summary>True when there are no more quick loads to come in Man Overboard.</summary>
+    public bool IsLastHeat => State.Heat >= Heats || State.IsSettled && Aboard.Count == 0;
+
+    private double DropTime => Kind == LoadKind.Overboard ? QuickDropSeconds : DropSeconds;
 
     private int RightAmount => Cargo.Balance(Cargo.Find(State.Left.ThingId), Cargo.Find(State.Right.ThingId));
 
@@ -65,8 +98,20 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
 
     private void Begin()
     {
-        State.LoganRound = State.IsPractice ? 2 : Random.Next(3, 9);
+        State.Kinds = State.IsPractice ? [LoadKind.Logan, LoadKind.Cranes, LoadKind.Smuggler, LoadKind.Overboard] : RunningOrder();
         Enter(DockPhase.Intro);
+    }
+
+    /// <summary>An ordinary load to start, then something different every other time, with each kind coming up once in each half.</summary>
+    private List<LoadKind> RunningOrder()
+    {
+        LoadKind[] special = [LoadKind.Cranes, LoadKind.Smuggler, LoadKind.Overboard];
+        var early = special.OrderBy(_ => Random.Next()).ToList();
+        var late = special.Where(k => k != early[^1]).OrderBy(_ => Random.Next()).ToList();
+        late.Insert(Random.Next(1, 3), early[^1]);
+        var kinds = new List<LoadKind> { LoadKind.Pair, early[0], LoadKind.Pair, early[1], LoadKind.Pair, early[2], LoadKind.Pair, late[0], LoadKind.Pair, late[1], late[2] };
+        kinds[Random.Next(1, 4) * 2] = LoadKind.Logan;
+        return kinds;
     }
 
     private void Enter(DockPhase phase)
@@ -89,6 +134,10 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
             case DockPhase.Drop when !State.IsSettled:
                 Settle();
                 break;
+            case DockPhase.Drop when Kind == LoadKind.Overboard && !IsLastHeat:
+                State.Heat++;
+                Hang();
+                break;
             case DockPhase.Drop when IsLast:
                 Enter(State.IsPractice ? DockPhase.PracticeOver : DockPhase.Winner);
                 break;
@@ -108,7 +157,7 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
 
     public override bool Tick()
     {
-        if (State.Phase != DockPhase.Drop || State.IsSettled || State.IsPaused || SecondsHere < DropSeconds)
+        if (State.Phase != DockPhase.Drop || State.IsSettled || State.IsPaused || SecondsHere < DropTime)
         {
             return false;
         }
@@ -123,6 +172,11 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
         {
             return base.Skip();
         }
+        if (Kind == LoadKind.Overboard)
+        {
+            Hang();
+            return null;
+        }
         State.Round--;
         LoadUp();
         return null;
@@ -131,21 +185,59 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
     private void Settle()
     {
         State.IsSettled = true;
-        foreach (var (playerId, choice) in State.Choices)
+        var right = Players.Where(p => p.Id != State.SmugglerId && State.Choices.TryGetValue(p.Id, out var choice) && choice == Correct).ToList();
+        if (Kind == LoadKind.Overboard)
         {
-            if (choice == Correct)
+            State.Overboard.AddRange(Aboard.Except(right).Select(p => p.Id));
+            if (IsLastHeat)
             {
-                Award(playerId, State.Amounts == null ? Points : FinalPoints);
+                Aboard.ForEach(p => Earn(p.Id, Share(Aboard.Count)));
             }
+            return;
+        }
+        right.ForEach(p => Earn(p.Id, State.Amounts == null ? Points : FinalPoints));
+        if (Fooled().Count > 0)
+        {
+            Earn(State.SmugglerId!, Math.Min(SmugglerLimit, Fooled().Count * Points));
         }
     }
+
+    private static int Share(int count) => (int)Math.Round(Treasure / 10.0 / count) * 10;
+
+    private void Earn(string playerId, int points)
+    {
+        State.Earned[playerId] = points;
+        Award(playerId, points);
+    }
+
+    /// <summary>Everybody who got it wrong, as long as the smuggler said something.</summary>
+    private List<Player> Fooled() => State.SmugglerId != null && State.Choices.ContainsKey(State.SmugglerId)
+        ? Players.Where(p => p.Id != State.SmugglerId && State.Choices.TryGetValue(p.Id, out var choice) && choice != Correct).ToList()
+        : [];
 
     private void LoadUp()
     {
         State.Round++;
+        State.Overboard = [];
+        State.Heat = Kind == LoadKind.Overboard ? 1 : 0;
+        State.SmugglerId = null;
+        if (Kind == LoadKind.Smuggler)
+        {
+            // Made-up players only get the job when there's nobody real to do it.
+            State.SmugglerId = Players.OrderBy(p => State.PastSmugglers.Count(id => id == p.Id)).ThenBy(p => p.IsPretend).ThenBy(_ => Random.Next()).First().Id;
+            State.PastSmugglers.Add(State.SmugglerId);
+        }
+        Hang();
+    }
+
+    /// <summary>Puts something new on the cranes.</summary>
+    private void Hang()
+    {
         State.Choices = [];
+        State.Earned = [];
         State.IsSettled = false;
         State.Amounts = null;
+        State.Middle = null;
         if (IsLast)
         {
             var (small, big) = PickFresh(Cargo.Finals, f => $"{f.Small}/{f.Big}");
@@ -155,10 +247,15 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
         }
         else
         {
-            var pair = PickFresh(IsLogans ? Cargo.LoganPairs : Cargo.Pairs, p => $"{p.One}/{p.Other}");
+            var pair = PickFresh(Kind == LoadKind.Logan ? Cargo.LoganPairs : Cargo.Pairs, p => $"{p.One}/{p.Other}");
             var one = new Load { ThingId = pair.One, Count = pair.OneCount };
             var other = new Load { ThingId = pair.Other, Count = pair.OtherCount };
             (State.Left, State.Right) = Random.Next(2) == 0 ? (one, other) : (other, one);
+            if (Kind == LoadKind.Cranes)
+            {
+                var places = new[] { one, other, new Load { ThingId = Cargo.Third(Weigh(one), Weigh(other), Random).Id } }.OrderBy(_ => Random.Next()).ToList();
+                (State.Left, State.Middle, State.Right) = (places[0], places[1], places[2]);
+            }
         }
         Enter(DockPhase.Choose);
     }
@@ -169,7 +266,11 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
         {
             return "Too late. It's already dropping!";
         }
-        if (choice < 0 || choice >= (State.Amounts?.Count ?? 2))
+        if (State.Overboard.Contains(player.Id))
+        {
+            return "You're in the sea! You're back on deck for the next load.";
+        }
+        if (choice < 0 || choice >= Options)
         {
             return null;
         }
@@ -183,7 +284,8 @@ public partial class OverloadedGame(DockState state, Func<IReadOnlyList<Player>>
         {
             return false;
         }
-        var options = State.Amounts?.Count ?? 2;
-        return Tap(pretend, Random.NextDouble() < 0.5 ? Correct : Random.Next(options)) == null;
+        return Tap(pretend, Random.NextDouble() < 0.5 ? Correct : Random.Next(Options)) == null;
     }
+
+    private int Options => State.Amounts?.Count ?? Loads.Count;
 }

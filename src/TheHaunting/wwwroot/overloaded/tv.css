@@ -54,6 +54,27 @@
 #overloaded .crew .sailor > b { position: absolute; left: 50%; bottom: 100%; translate: -50% -.5rem; padding: 0 .5rem; background: #f3ecd9; color: var(--deep); font-size: 1.4rem; border-radius: .4rem; }
 #overloaded:not([data-phase="Drop"]):not([data-phase="Choose"]) .load { display: none; }
 
+/* Three cranes: everything a bit smaller, with the middle sign on the front of the ship */
+#overloaded[data-kind="Cranes"] .funnel, #overloaded[data-kind="Cranes"] .ship-name, #overloaded[data-kind="Overboard"] .funnel { visibility: hidden; }
+#overloaded[data-kind="Cranes"] .load { width: 10.8rem; height: 10rem; }
+#overloaded .load.middle { left: 50%; margin-left: -5.4rem; }
+#overloaded .load-sign.middle { left: 50%; top: 30rem; width: 26rem; margin-left: -13rem; padding: .5rem .9rem .6rem; z-index: 1; }
+#overloaded .load-sign.middle h2 { font-size: 2.1rem; }
+#overloaded .load-sign.middle p { margin-top: .1rem; }
+
+/* The smuggler, on top of the funnel */
+#overloaded .rogue { position: absolute; left: 50%; bottom: calc(100% + 5.6rem); width: 26rem; margin-left: -13rem; display: grid; justify-items: center; gap: .9rem; }
+#overloaded .rogue .hat { background: linear-gradient(#0000 80%, #111722 80%), radial-gradient(ellipse 50% 100% at 50% 100%, #111722 98%, #0000); width: 4.2rem; left: .2rem; }
+#overloaded .rogue .jersey { background: repeating-linear-gradient(#f3ecd9 0 .42rem, #111722 .42rem .84rem); }
+#overloaded .rogue p { position: relative; padding: .5rem 1.2rem .6rem; border-radius: 1rem; background: #fff; color: var(--deep); font: 2rem/1.1 Righteous, sans-serif; text-align: center; text-wrap: balance; }
+#overloaded .rogue p::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -.8rem; border: .8rem solid #0000; border-top-color: #fff; border-bottom: 0; }
+
+/* The treasure in Man Overboard */
+#overloaded .chest { position: absolute; display: none; }
+#overloaded[data-kind="Overboard"] .ship .chest { display: block; left: 50%; bottom: 11.4rem; width: 8rem; margin-left: -4rem; }
+#overloaded.dogs-treasure .ship .chest { display: none; }
+#overloaded.dogs-treasure .dock-dog .chest { display: block; right: 7.4rem; bottom: 0; width: 7rem; }
+
 /* In the sea */
 #overloaded .splash { position: absolute; bottom: 11rem; width: 26rem; height: 17rem; opacity: 0; transform-origin: 50% 100%; }
 #overloaded .splash.left { left: 7rem; }
@@ -73,10 +94,10 @@
 #overloaded .amounts b { min-width: 11rem; padding: .3rem 1.4rem; border-radius: .6rem; background: #f3ecd9; color: var(--deep); font: 3rem/1.1 Righteous, sans-serif; text-shadow: none; transition: opacity .4s; }
 #overloaded .amounts .right { background: var(--lamp); outline: .3rem solid #fff; }
 #overloaded .amounts .wrong { opacity: .4; }
-#overloaded .load-sign { position: absolute; top: 14rem; width: 15.4rem; padding: 1rem .9rem 1.1rem; background: #6d4727; border: .4rem solid #4a2e17; border-radius: .6rem; text-align: center; box-shadow: 0 .6rem 0 #0006; z-index: 1; }
+#overloaded .load-sign { position: absolute; top: 14rem; width: 15.4rem; padding: 1rem .7rem 1.1rem; background: #6d4727; border: .4rem solid #4a2e17; border-radius: .6rem; text-align: center; box-shadow: 0 .6rem 0 #0006; z-index: 1; }
 #overloaded .load-sign.left { left: 1.2rem; }
 #overloaded .load-sign.right { right: 1.2rem; }
-#overloaded .load-sign h2 { font: 2.25rem/1.08 Righteous, sans-serif; overflow-wrap: break-word; }
+#overloaded .load-sign h2 { font: 2rem/1.08 Righteous, sans-serif; overflow-wrap: break-word; }
 #overloaded .load-sign b { font-size: 1.8rem; color: var(--lamp); }
 #overloaded .load-sign p { margin-top: .5rem; font: 2.4rem/1.1 Righteous, sans-serif; color: var(--lamp); }
 #overloaded .load-sign.heavier { background: #9a2f2a; border-color: var(--lamp); }

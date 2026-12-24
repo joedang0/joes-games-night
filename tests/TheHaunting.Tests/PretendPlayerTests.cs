@@ -69,7 +69,7 @@ public class PretendPlayerTests
         var seen = new HashSet<MuseumPhase>();
         var pretend = new PretendPlayers(new Random(1));
         var museum = MuseumEngine.Start(() => engine.State.Players, new GameHistory(), new Random(1), isPractice: true);
-        for (var step = 0; step < 30 && museum.State.Phase != MuseumPhase.PracticeOver; step++)
+        for (var step = 0; step < 60 && museum.State.Phase != MuseumPhase.PracticeOver; step++)
         {
             for (var i = 0; i < 200; i++)
             {
@@ -86,7 +86,7 @@ public class PretendPlayerTests
             seen.Add(museum.State.Phase);
             Assert.Null(museum.Next());
         }
-        Assert.Superset(new HashSet<MuseumPhase> { MuseumPhase.Sketch, MuseumPhase.Duel, MuseumPhase.Heist, MuseumPhase.HeistReveal }, seen);
+        Assert.Superset(new HashSet<MuseumPhase> { MuseumPhase.Sketch, MuseumPhase.Duel, MuseumPhase.Value, MuseumPhase.Paint, MuseumPhase.Describe, MuseumPhase.Repaint, MuseumPhase.Unveil, MuseumPhase.WorstVote, MuseumPhase.Worst, MuseumPhase.Heist, MuseumPhase.HeistReveal }, seen);
         Assert.Equal(MuseumPhase.PracticeOver, museum.State.Phase);
     }
 }
