@@ -48,6 +48,7 @@ The TV screen opens by itself. Press Alt+F4 to stop the game, or close it from t
 - **Phones can't open the page:** check they're on the same Wi-Fi as the Deck or PC, not mobile data or a guest network. On Windows, also check the firewall allows Games Night on private networks, and that Windows has your Wi-Fi set as a private network.
 - **The QR code shows the wrong address:** this can happen if a VPN is on. Turn it off and start the game again.
 - **It says the game couldn't start:** it's probably already running. Close it, or restart the computer.
+- **"Please stand by" when it starts:** the game was closed partway through last time. Open the address on the TV on your tablet, enter the PIN, then choose **Carry on** or **Delete it and start afresh**.
 - **Black bars on the TV (Steam Deck):** use Desktop Mode, and plug the TV in before starting the game. If the bars go all the way round, set the TV's own picture size to **Just Scan**, **Screen Fit** or **16:9**.
 - **The Deck's screen stays off:** unplug the TV and it should come back. To leave both screens alone next time, start the game with `HAUNTING_KEEP_DISPLAY=1 bash start-games-night.sh`.
 - **No sound:** press `M` in case it's muted, and check the sound is going to the TV.

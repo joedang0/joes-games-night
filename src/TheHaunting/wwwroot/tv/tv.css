@@ -342,3 +342,7 @@ body[data-beat="black"] #scene .shade { opacity: 1; transition: none; }
 .choices:has(> :nth-child(6)) { gap: 1.4rem; }
 .choices:has(> :nth-child(6)) .card { font-size: 1.35rem; }
 .choices .long-name .name { font-size: .84em; }
+.host-sign-in { margin-top: 2.5rem; padding: 1.6rem 3.5rem; border-radius: 1.2rem; background: var(--cream); color: var(--off-air); text-align: center; font-size: 2rem; }
+.host-sign-in p { margin: 0; }
+.host-sign-in b { display: block; font-size: 3.2rem; line-height: 1.3; }
+.host-sign-in .big { font-size: 5.5rem; line-height: 1.1; letter-spacing: .6rem; }

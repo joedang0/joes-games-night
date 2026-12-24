@@ -154,7 +154,13 @@ function receive(view) {
     previousContent = "";
     $("bar").hidden = true;
     $("guests").replaceChildren();
-    $("stage").replaceChildren(h("h1", {}, "Please stand by"), h("p", { class: "lead" }, "The game was interrupted. The host can carry on or start afresh from the tablet."));
+    $("pin").hidden = true;
+    $("stage").replaceChildren(
+      h("h1", {}, "Please stand by"),
+      h("p", { class: "lead" }, "The last game was interrupted. The host can carry on or start afresh from the tablet."),
+      view.hostPin ? h("div", { class: "host-sign-in" },
+        h("p", {}, "On your tablet, open"), h("b", {}, `${view.joinUrl.replace("http://", "")}/host`),
+        h("p", {}, "and enter the PIN"), h("b", { class: "big" }, view.hostPin)) : "");
     return;
   }
   if (view.phase === "Lobby") {

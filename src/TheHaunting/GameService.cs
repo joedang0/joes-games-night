@@ -87,7 +87,6 @@ public class GameService : BackgroundService
         if (saved is { Players.Count: > 0 })
         {
             engine.State = saved;
-            awaitingResume = true;
             if (Load<DerbyState>("derby.json") is { } savedDerby)
             {
                 derby = new DerbyEngine(savedDerby, () => engine.State.Players, new Random());
@@ -109,6 +108,8 @@ public class GameService : BackgroundService
                 party.Restore(savedParty.State);
                 party.Pause();
             }
+            // Closing the game at the main menu interrupts nothing, so go straight back to it.
+            awaitingResume = saved.Phase != Phase.Lobby || derby != null || museum != null || quiz != null || party != null;
         }
     }
 
@@ -842,7 +843,13 @@ public class GameService : BackgroundService
     {
         if (awaitingResume && connection.Screen != Screen.Host)
         {
-            return new Dictionary<string, object?> { ["phase"] = "Resume" };
+            var waitingView = new Dictionary<string, object?> { ["phase"] = "Resume" };
+            if (connection.Screen == Screen.Tv)
+            {
+                waitingView["joinUrl"] = JoinUrl;
+                waitingView["hostPin"] = connection.OnThisMachine && !connections.Values.Any(c => c.Screen == Screen.Host) ? access.Pin : null;
+            }
+            return waitingView;
         }
         switch (connection.Screen)
         {
