@@ -7,7 +7,12 @@ public class MuseumViews(MuseumEngine engine)
 {
     private MuseumState State => engine.State;
 
-    public Dictionary<string, object?> Tv() => Public();
+    public Dictionary<string, object?> Tv()
+    {
+        var view = Public();
+        view["todo"] = Todo();
+        return view;
+    }
 
     public Dictionary<string, object?> ForPlayer(Player player)
     {
@@ -115,7 +120,7 @@ public class MuseumViews(MuseumEngine engine)
             ["game"] = "museum",
             ["phase"] = State.Phase,
             ["half"] = State.Half,
-            ["tutorial"] = State.IsPractice ? new { Tip = Tip(), StillToCome } : null,
+            ["tutorial"] = State.IsPractice ? new { StillToCome } : null,
             ["paused"] = engine.IsPaused,
             ["players"] = engine.Players.Select(p => new { p.Id, p.Name, FullName = p.Name, Photo = PhotoOf(p), Alive = true }),
             ["timer"] = engine.HasTimer ? new { Seconds = engine.SecondsLeft, Paused = engine.IsPaused } : null,
@@ -212,29 +217,49 @@ public class MuseumViews(MuseumEngine engine)
         "A statue of each of you, based on the fakes people believed"
     ];
 
-    private string? Tip() => State.Phase switch
+    private const string Phones = "phones";
+    private const string Listen = "listen";
+    private const string Watch = "watch";
+
+    /// <param name="Who">Whose job it is. Null when it's everybody's.</param>
+    private record Job(string? Who, string Text);
+
+    /// <summary>What everyone should be doing right now, for the TV. The phones say it in their own words.</summary>
+    private object? Todo()
     {
-        MuseumPhase.Welcome => "Everything you need will appear on your phone. Points don't count in the practice.",
-        MuseumPhase.Writing => "Look at your phone. If it's about you, tell the truth. If it's about someone else, make it up.",
-        MuseumPhase.Perform => $"{engine.Current!.Name} reads out every answer as if it's true. The rest of you, ask awkward questions.",
-        MuseumPhase.Sketch => $"Everyone draws {engine.Current!.Name} on their phone. Only {engine.Current.Name}'s own drawing is the real one.",
-        MuseumPhase.Duel => "The two on show score if they pick the same person. Everyone else scores for guessing whether they will.",
-        MuseumPhase.Value => $"{engine.Current!.Name} sends the real number. Everyone else guesses, and the nearest scores.",
-        MuseumPhase.Reveal when engine.Current!.IsValuation => "The furthest out go first. Spot on is worth double.",
-        MuseumPhase.Paint => "Everyone paints something true about themselves on their phone. No writing!",
-        MuseumPhase.Describe => "You've each got somebody else's painting. Say what you think it is.",
-        MuseumPhase.Repaint => "Now paint what the words say. You can't see the original.",
-        MuseumPhase.Unveil => "The original, what somebody thought it was, and what it became.",
-        MuseumPhase.WorstVote => "Vote for the worst one. The two people who ruined it get 50 points for each vote.",
-        MuseumPhase.Worst => "In the real game, this happens at half time.",
-        MuseumPhase.Heist => $"Pick someone to rob on your phone. You get up to {MuseumEngine.Loot} points, but nothing if anyone else picks them too.",
-        MuseumPhase.HeistReveal => "In the real game, this can change who wins.",
-        MuseumPhase.Reveal when engine.Current!.PartnerId != null => "Matching scores for both of them. Betting right scores for you.",
-        MuseumPhase.Guess when engine.Current!.IsForgery => "Pick the one you think is the real self-portrait. You score if anybody falls for yours.",
-        MuseumPhase.Guess => "Pick the answer you think is real on your phone. You can change your mind until the reveal.",
-        MuseumPhase.Reveal when engine.IsRevealed => "You score for spotting the real one, and for each person your fake fools.",
-        MuseumPhase.Reveal => "The faces show who fell for each fake.",
-        _ => null
+        var name = engine.Current?.Name ?? "";
+        const string others = "Everyone else";
+        (string Where, Job[] Jobs) todo = State.Phase switch
+        {
+            MuseumPhase.Welcome when State.IsPractice => (Listen, [new(null, "This is a practice, so points don't count.")]),
+            MuseumPhase.Writing => (Phones, [new("If it's about you", "tell the truth."), new("If it's about somebody else", "make up an answer people will believe.")]),
+            MuseumPhase.Perform => (Listen, [new(name, engine.Current!.IsDrawing ? "explain every drawing as if you did them all." : "read out every answer on your phone as if it's true."), new(others, "only one is real. Work out which. Don't tap yet.")]),
+            MuseumPhase.Sketch => (Phones, [new(name, "draw yourself."), new(others, $"draw {name} from memory. Make it look like {name} drew it.")]),
+            MuseumPhase.Duel => (Phones, [new($"{name} and {engine.Current!.PartnerName}", "answer in secret. Try to pick the same person."), new(others, "will they pick the same person? Tap yes or no.")]),
+            MuseumPhase.Value => (Phones, [new(name, "type the real number."), new(others, "type your best guess. The nearest wins.")]),
+            MuseumPhase.Guess when engine.Current!.IsMystery => (Phones, [new(null, "Tap the person you think wrote this."), new("If it's yours", "tap somebody else, and don't let on.")]),
+            MuseumPhase.Guess when engine.Current!.IsForgery => (Phones, [new(null, $"Tap the drawing you think {name} did."), new(name, "say nothing.")]),
+            MuseumPhase.Guess => (Phones, [new(null, $"Tap the answer you think is really {name}'s."), new(name, "say nothing.")]),
+            MuseumPhase.Reveal when engine.IsRevealed => (Watch, State.IsPractice ? [new("Scoring", RevealScoring())] : []),
+            MuseumPhase.Reveal when engine.Current!.PartnerId != null => (Watch, [new(null, "Did they pick the same person?")]),
+            MuseumPhase.Reveal when engine.Current!.IsValuation => (Watch, [new(null, "The furthest guesses go first. The real number is last.")]),
+            MuseumPhase.Reveal when engine.Current!.IsMystery => (Watch, [new(null, "People are ruled out one at a time.")]),
+            MuseumPhase.Reveal => (Watch, [new(null, "The fakes go first. The real one is last.")]),
+            MuseumPhase.Paint => (Phones, [new(null, "Paint what your phone asks for. No words or numbers.")]),
+            MuseumPhase.Describe => (Phones, [new(null, "You've got somebody else's painting. Type what you think it is.")]),
+            MuseumPhase.Repaint => (Phones, [new(null, "Paint the words on your phone. That's all you've got to go on.")]),
+            MuseumPhase.WorstVote => (Phones, [new(null, "Tap the worst one. Whoever ruined it gets 50 points for each vote.")]),
+            MuseumPhase.Heist => (Phones, [new(null, $"Tap one person to steal up to {MuseumEngine.Loot} points from."), new("If somebody else picks them too", "you both get nothing.")]),
+            _ => (Watch, [])
+        };
+        return todo.Jobs.Length == 0 ? null : new { todo.Where, todo.Jobs };
+    }
+
+    private string RevealScoring() => engine.Current switch
+    {
+        { PartnerId: not null } => "the pair score if they match. Everyone else scores for guessing right.",
+        { IsValuation: true } => "the nearest guess scores. Spot on is worth double.",
+        _ => "you score for spotting the real one, and for each person your fake fools."
     };
 
     private string AuthorName(string playerId) => NameOf(playerId) ?? State.Names.GetValueOrDefault(playerId) ?? "someone who left";

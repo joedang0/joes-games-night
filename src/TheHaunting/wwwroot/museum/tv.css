@@ -67,7 +67,6 @@
 #museum .points span { animation: museum-appear .5s calc(1.2s + var(--n) * .15s) backwards; }
 #museum .points b { color: var(--brass); }
 
-#museum .pitch { position: fixed; left: 2.4rem; bottom: 1.6rem; font-size: 2.9rem; text-shadow: 0 .2rem 1rem #000, 0 0 .4rem #000; font-style: italic; font-weight: 700; color: #ffd466; animation: museum-appear .8s 2.4s backwards; }
 
 /* An exhibit that has lost its name */
 #museum .clue { background: var(--ivory); color: var(--ink); padding: 1.4rem 2rem; box-shadow: 0 .5rem 1.4rem #000a, inset 0 0 0 .2rem #c9b88f; animation: museum-hang .8s .6s backwards; align-self: start; }
@@ -127,26 +126,18 @@
 #museum .final { position: absolute; left: 44%; right: 3rem; bottom: 2rem; font-size: 1.8rem; display: flex; flex-wrap: wrap; gap: .2rem 1.8rem; }
 #museum .final b { color: var(--brass); }
 
-#museum .coach { position: absolute; left: 50%; bottom: 1.6rem; translate: -50% 0; width: max-content; max-width: 88rem; display: flex; align-items: center; gap: 1.4rem; margin: 0; padding: .9rem 1.8rem; background: var(--ivory); color: var(--ink); border-radius: .4rem; font-size: 2.1rem; line-height: 1.2; }
-#museum .coach[hidden] { display: none; }
-#museum .coach b { color: #8a5a12; font-variant: small-caps; font-size: 2.4rem; }
-#museum:has(.coach:not([hidden])) .ready { bottom: 8.6rem; }
 #museum[data-phase="PracticeOver"] .vignette { background: #07080dbb; }
 #museum .more { display: inline-block; margin-top: 2.4rem; text-align: left; font-size: 2.5rem; }
 #museum .more h2 { color: var(--brass); font: 700 2.6rem Alegreya, serif; }
 #museum .more ul { margin: .8rem 0 0; padding-left: 2rem; }
 #museum .more li::before { content: none; }
-#museum:is([data-phase="Perform"], [data-phase="Guess"], [data-phase="Reveal"]) .coach { left: 2rem; top: 2rem; bottom: auto; translate: none; width: 35rem; display: block; }
-#museum:is([data-phase="Guess"], [data-phase="Reveal"]):has(.coach:not([hidden])) .ready { bottom: 1.8rem; }
 #museum .label .stamp { left: 52%; }
 #museum .label .believers { position: relative; z-index: 1; }
-#museum .coach b { margin-right: .8rem; }
 #museum .label:not(.sketches *) .stamp { left: 56%; top: 82%; font-size: 1.8rem; }
 
 /* The forgery: everybody's portraits, up to ten at once */
 #museum .brief { grid-template-rows: auto auto auto; align-content: center; gap: 1.4rem; }
-#museum .brief h1 { font-size: 5rem; padding: 0; overflow-wrap: anywhere; }
-#museum .brief .clue p { font-size: 2.6rem; margin-top: .6rem; }
+#museum .brief h1 { font-size: 7.4rem; padding: 0; overflow-wrap: anywhere; }
 #museum .forgery .drawing { width: auto; height: 11.5rem; max-width: 100%; justify-self: center; margin: 0 auto; display: block; }
 #museum .forgery .label { min-height: 0; padding: .7rem .7rem .3rem; gap: .1rem; }
 #museum .forgery .letter { font-size: 2rem; padding: 0; }
@@ -215,8 +206,7 @@
 #museum:has(.crowded) .ready { bottom: auto; top: 1.3rem; left: auto; right: 15rem; gap: .4rem; }
 #museum:has(.crowded) .ready .face { width: 2.5rem; height: 2.5rem; }
 /* Beside the labels, so nobody is standing on the brass plate. */
-#museum:is([data-phase="Guess"], [data-phase="Sketch"]):not(:has(.coach:not([hidden]))) .ready { left: auto; right: 2.4rem; }
-#museum .exhibit.brief { left: 46%; }
+#museum:is([data-phase="Guess"], [data-phase="Sketch"]) .ready { left: auto; right: 2.4rem; justify-content: end; }
 
 /* The valuation: price tickets, and the real number */
 #museum .valuation { grid-template-rows: auto auto 1fr auto auto; }
@@ -258,6 +248,33 @@
 #museum .verdict-of-2 .voters { margin-top: .6rem; }
 #museum .restoration .points { justify-content: center; }
 #museum .ruins .author { font-size: 1.6rem; }
-#museum:is([data-phase="Unveil"], [data-phase="Worst"], [data-phase="WorstVote"]):has(.coach:not([hidden])) .panel-layer { bottom: 5rem; }
-#museum[data-phase="Value"] .coach { left: 2rem; top: 2rem; bottom: auto; translate: none; width: 35rem; display: block; }
-#museum[data-phase="Value"]:has(.coach:not([hidden])) .ready { bottom: 1.8rem; }
+
+/* What to do now, in the same place for every kind of screen */
+#museum .todo { position: absolute; z-index: 2; left: 2rem; top: 2rem; width: 36rem; padding: 0 1.6rem 1.1rem; background: var(--ivory); color: var(--ink); border-radius: .5rem; box-shadow: 0 .6rem 2rem #000c; font-size: 2.3rem; line-height: 1.18; }
+#museum .todo[hidden] { display: none; }
+#museum .todo h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 -1.6rem .7rem; padding: .3rem 1.6rem .4rem; border-radius: .5rem .5rem 0 0; background: #8fd0ff; color: #10202c; font: 700 2.5rem/1.15 Alegreya, serif; }
+#museum .todo h2 small { font-size: 1.8rem; font-style: italic; }
+#museum .todo.listen h2 { background: #ffc2e2; }
+#museum .todo.watch h2 { background: var(--brass); }
+#museum .todo p + p { margin-top: .5rem; }
+#museum .todo b { color: #7a3f0c; }
+#museum .ready { flex-wrap: wrap; max-width: 46rem; }
+#museum .ready p { flex: 1 0 100%; font-size: 2.1rem; font-weight: 700; text-shadow: 0 .1rem .8rem #000, 0 0 .3rem #000; }
+#museum:is([data-phase="Guess"], [data-phase="Sketch"]) .ready p { text-align: right; }
+#museum:is([data-phase="Writing"], [data-phase="Paint"], [data-phase="Describe"], [data-phase="Repaint"], [data-phase="Sketch"]) .todo { left: 50%; top: 46%; width: 62rem; translate: -50% 0; font-size: 3.1rem; }
+#museum:is([data-phase="Writing"], [data-phase="Paint"], [data-phase="Describe"], [data-phase="Repaint"], [data-phase="Sketch"]) .todo h2 { font-size: 3.2rem; text-align: center; }
+#museum:is([data-phase="Duel"], [data-phase="Heist"], [data-phase="Welcome"]) .todo, #museum:has(.duel) .todo { left: 50%; top: auto; bottom: 1.4rem; width: max-content; max-width: 78rem; translate: -50% 0; }
+#museum:has(.crowded) .ready p { display: none; }
+#museum:has(.duel.finished) .todo { display: none; }
+#museum[data-phase="Value"] .ready { left: 42%; top: 19rem; bottom: auto; max-width: 50rem; }
+#museum[data-phase="Guess"] .ready { flex-wrap: nowrap; align-items: center; max-width: none; }
+#museum[data-phase="Guess"] .ready p { flex: none; white-space: nowrap; }
+/* Low down, so it never covers the face on the statue. */
+#museum:is([data-phase="Perform"], [data-phase="Guess"], [data-phase="Reveal"], [data-phase="Value"]):not(:has(.duel)) .todo { top: auto; bottom: 1.6rem; }
+#museum:has(.crowded) .todo { display: none; }
+#museum[data-phase="Duel"] .ready { left: 50%; top: 57%; bottom: auto; max-width: 21rem; translate: -50% 0; justify-content: center; text-align: center; }
+#museum .exhibit.brief { left: 0; right: 0; top: 12%; bottom: auto; text-align: center; }
+#museum[data-phase="Sketch"] .vignette { background: radial-gradient(ellipse 60% 45% at 50% 42%, #07080dcc, #07080d66); }
+#museum[data-phase="Heist"] .ready { left: 2rem; top: 1.8rem; bottom: auto; max-width: 16rem; }
+#museum:is([data-phase="Duel"], [data-phase="Heist"]) .ready { gap: .4rem; }
+#museum:is([data-phase="Duel"], [data-phase="Heist"]) .ready .face { width: 2.6rem; height: 2.6rem; }

@@ -15,6 +15,15 @@ export function museumScreen(view, { send, redraw, pad }) {
 }
 
 const time = () => h("p", { id: "timer", class: "museum-time", role: "timer" });
+
+const LABELS = { truth: "Tell the truth", fake: "Make it up", tap: "Tap one", draw: "Draw", type: "Type it in", talk: "Your turn to talk", listen: "Listen", quiet: "Say nothing", watch: "Watch the TV", wait: "Nothing to do yet" };
+
+/** The first thing on every screen: what kind of job it is, then exactly what to do. */
+const job = (kind, title, ...lines) => h("div", { class: `job ${kind}` }, h("b", {}, LABELS[kind]), h("h1", {}, title), lines.filter(Boolean).map(line => h("p", {}, line)));
+const watch = (title, ...lines) => job("watch", title, ...lines);
+const question = (text, before) => h("div", { class: "panel ivory" }, before && h("p", {}, before), h("p", { class: "ask" }, text));
+/** Says a tap has worked, and that it isn't final. */
+const picked = what => h("p", { class: "picked", role: "status" }, h("b", {}, what), " You can still change it.");
 const placeName = n => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 
 /** Shows a tap straight away, and takes it back if the server says no. */
@@ -40,7 +49,7 @@ const people = (view, options, chosen, pick) => h("div", { class: `suspects ${op
 
 function duelResult({ exhibit, you }) {
   if (!exhibit.isRevealed) {
-    return [h("h1", {}, "Watch the TV"), h("p", {}, "Did they pick the same person?")];
+    return [watch("Did they pick the same person?")];
   }
   const earned = exhibit.points.find(p => p.id === you.id)?.amount ?? 0;
   const isInPair = exhibit.pair.people.some(p => p.id === you.id);
@@ -49,7 +58,7 @@ function duelResult({ exhibit, you }) {
 
 /** Two or three lines to type, with a button that wakes up once there's something to send. */
 function writing(id, view, send) {
-  const box = h("textarea", { id: "label-text", rows: 3, maxlength: view.maxLetters, enterkeyhint: "send", "aria-label": "What do you think it is?" });
+  const box = h("textarea", { id: "label-text", rows: 3, placeholder: "Type what you think it is", maxlength: view.maxLetters, enterkeyhint: "send", "aria-label": "What do you think it is?" });
   box.value = drafts.get(id) ?? "";
   const button = h("button", { type: "submit", class: "button", disabled: !box.value.trim() }, "Send");
   box.addEventListener("input", () => { drafts.set(id, box.value); button.disabled = !box.value.trim(); });
@@ -67,8 +76,8 @@ function restoringIdle({ restoring }, key) {
   if (restoring?.sent) {
     sentFrom.add(key);
   }
-  return !restoring ? [h("h1", {}, "Put your feet up"), h("p", {}, "There's nothing for you to restore this time."), time()]
-    : restoring.sent ? [h("h1", {}, "All done"), h("p", {}, "Don't tell anyone what it was. The rest are still working."), time()] : null;
+  return !restoring ? [job("wait", "Put your feet up", "There's no painting for you this time. The others are working."), time()]
+    : restoring.sent ? [job("wait", "Done! Now wait for the others", "Don't tell anyone what it was."), time()] : null;
 }
 
 const takenDown = key => sentFrom.has(key) && h("p", { class: "message" }, "The host took your last one down. Try something else.");
@@ -79,12 +88,12 @@ const SCREENS = {
     const key = `amount ${exhibit.id}`;
     const isSent = view.amount !== null && !drafts.has(key);
     if (isSent) {
-      return [h("h1", {}, "It's in"), h("p", { class: "earned" }, view.amount.toLocaleString("en-GB")), h("p", {}, view.isYou ? "Don't tell anyone. Look mysterious." : "You can change your mind until the reveal."), time(),
+      return [job("wait", "Done! Now wait for the others", view.isYou ? "Don't tell anyone the real number." : "Your guess is in. You can still change it."), h("p", { class: "earned" }, view.amount.toLocaleString("en-GB")), time(),
         h("button", { type: "button", class: "button plain", onclick: () => { drafts.set(key, ""); redraw(); } }, "Change it")];
     }
-    const box = h("input", { id: "amount", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 6, autocomplete: "off", enterkeyhint: "send", "aria-label": exhibit.question });
+    const box = h("input", { id: "amount", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 6, placeholder: "?", autocomplete: "off", enterkeyhint: "send", "aria-label": exhibit.question });
     box.value = drafts.get(key) ?? "";
-    const button = h("button", { type: "submit", class: "button", disabled: !box.value }, "Send");
+    const button = h("button", { type: "submit", class: "button", disabled: !box.value }, view.isYou ? "Send the real number" : "Send my guess");
     box.addEventListener("input", () => { box.value = box.value.replace(/\D/g, ""); drafts.set(key, box.value); button.disabled = !box.value; });
     const submit = async event => {
       event.preventDefault();
@@ -96,76 +105,76 @@ const SCREENS = {
         button.disabled = !box.value;
       }
     };
-    return [time(), h("h1", { class: view.isYou ? "truth" : "" }, view.isYou ? "About you: tell the truth" : "Guess the number"), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, view.isYou ? view.askedYou : exhibit.question)),
-      h("form", { class: "writing amount", onsubmit: submit }, box, button), h("p", { class: "quiet" }, view.isYou ? "Your best estimate will do." : "The nearest guess scores, and spot on scores double.")];
+    return [view.isYou ? job("truth", "Type the real number", "Everyone else is guessing it. Your best estimate will do.") : job("type", "Guess the number", "The nearest guess wins. Spot on scores double."), time(), question(view.isYou ? view.askedYou : exhibit.question),
+      h("form", { class: "writing amount", onsubmit: submit }, box, button)];
   },
 
   Paint(view, { send, pad }) {
     const key = `paint ${view.restoring?.id}`;
-    return restoringIdle(view, key) ?? [time(), h("h1", { class: "truth" }, "Paint something true"), takenDown(key), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, view.restoring.subject)),
-      h("p", {}, "No writing. Somebody else has to work out what it is."), pad(strokes => send("SubmitSketch", view.restoring.id, strokes))];
+    return restoringIdle(view, key) ?? [job("draw", "Paint your true answer to this", "No words or numbers. Somebody else has to work out what it is."), time(), takenDown(key), question(view.restoring.subject), pad(strokes => send("SubmitSketch", view.restoring.id, strokes))];
   },
 
   Describe(view, { send }) {
     const key = `describe ${view.restoring?.id}`;
-    return restoringIdle(view, key) ?? [time(), h("h1", {}, "What do you think this is?"), takenDown(key), drawing(view.restoring.strokes), writing(view.restoring.id, view, send), h("p", { class: "quiet" }, "Somebody has to paint it again from your words.")];
+    return restoringIdle(view, key) ?? [job("type", "What do you think this is?", "Somebody else painted it. The next person has to paint it again using only your words."), time(), takenDown(key), drawing(view.restoring.strokes), writing(view.restoring.id, view, send)];
   },
 
   Repaint(view, { send, pad }) {
     const key = `repaint ${view.restoring?.id}`;
-    return restoringIdle(view, key) ?? [time(), h("h1", {}, "Paint this"), takenDown(key), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, view.restoring.description)), h("p", {}, "That's all that's left of the original. No writing."), pad(strokes => send("SubmitSketch", view.restoring.id, strokes))];
+    return restoringIdle(view, key) ?? [job("draw", "Paint what this says", "Do your best to put the painting back. No words or numbers."), time(), takenDown(key), question(view.restoring.description), pad(strokes => send("SubmitSketch", view.restoring.id, strokes))];
   },
 
   Unveil({ restoration, you, players }) {
     const name = players.find(p => p.id === you.id)?.name;
     const { work, isDone } = restoration;
-    return work.playerId === you.id ? [h("h1", { class: "truth" }, "This one was yours!"), h("p", {}, isDone ? "Tell everyone what it was meant to be." : "Watch the TV, and brace yourself.")]
-      : isDone && [work.describedBy, work.repaintedBy].includes(name) ? [h("h1", {}, "You helped with that"), h("p", {}, "You should be very proud.")]
-        : [h("h1", {}, "Watch the TV"), h("p", {}, `${work.name}'s painting is being restored.`)];
+    return work.playerId === you.id ? [isDone ? job("talk", "Tell everyone what it was meant to be", "This one was your painting.") : watch("This one was your painting", "See what happened to it.")]
+      : isDone && [work.describedBy, work.repaintedBy].includes(name) ? [watch("You helped with that", "You should be very proud.")]
+        : [watch(`${work.name}'s painting is being restored`)];
   },
 
   WorstVote(view, { send, redraw }) {
     if (!view.canGuess) {
-      return [h("h1", {}, "You ruined too many"), h("p", {}, "You had a hand in all of these, so you can't vote.")];
+      return [job("wait", "You can't vote this time", "You helped to ruin all of these. The others are voting.")];
     }
     const { pick, chosen } = picker("worst", view.guess, id => send("GuessLabel", id), redraw);
-    return [h("h1", {}, "Which is the worst?"), time(), h("div", { class: "guesses sketches ruins" }, view.worst.map((work, i) => h("button", { type: "button", class: "guess", disabled: view.yourWork.includes(work.id), "aria-pressed": String(work.id === chosen), onclick: () => pick(work.id) },
-      h("b", {}, "ABCDEFGHIJ"[i]), drawing(work.repainted), h("small", {}, view.yourWork.includes(work.id) ? "You helped with this" : `${work.name}'s`)))),
-    h("p", { class: "quiet" }, chosen ? "You can change your mind until it's announced." : "Tap the one that made you laugh the most.")];
+    return [job("tap", "Tap the worst one", "Whoever ruined it gets 50 points for each vote."), time(), chosen && picked("Your vote is in."), h("div", { class: "guesses sketches ruins" }, view.worst.map((work, i) => h("button", { type: "button", class: "guess", disabled: view.yourWork.includes(work.id), "aria-pressed": String(work.id === chosen), onclick: () => pick(work.id) },
+      h("b", {}, "ABCDEFGHIJ"[i]), drawing(work.repainted), h("small", {}, view.yourWork.includes(work.id) ? "You helped with this" : `${work.name}'s`))))];
   },
 
   Worst({ worst, worstPoints, you, players }) {
     const earned = worstPoints.find(p => p.id === you.id)?.amount ?? 0;
     const name = players.find(p => p.id === you.id)?.name;
-    return [h("h1", {}, worst.some(w => [w.describedBy, w.repaintedBy].includes(name)) ? "Yours was the worst!" : "The worst is on the TV"), h("p", { class: "earned" }, earned ? `+${earned}` : "No points this time")];
+    return [h("h1", {}, worst.some(w => [w.describedBy, w.repaintedBy].includes(name)) ? "Yours was the worst!" : "The worst one is on the TV"), h("p", { class: "earned" }, earned ? `+${earned}` : "No points this time")];
   },
 
-  Welcome: view => view.tutorial ? [h("h1", {}, "The Museum of You"), h("p", {}, "You'll get one question to answer in a moment.")] : [h("h1", {}, "The Museum of You"), h("div", { class: "panel ivory" },
-    h("p", {}, "It's the year 2526, and you're an exhibit."),
-    h("ol", {}, h("li", {}, "Write one true answer about yourself."), h("li", {}, "Write two fakes about other people."), h("li", {}, "Read out your labels, and spot everyone else's real one.")),
-    h("p", {}, "You score for finding the truth, and for everyone your fakes fool."))],
+  Welcome: view => [job("wait", "The Museum of You", view.tutorial ? "This is a practice, so points don't count. A question will appear here in a moment." : "Listen to your host. Questions will appear here in a moment."), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, "How to play"),
+    h("ol", {}, h("li", {}, "Answer a question about yourself. Tell the truth."), h("li", {}, "Make up answers about other people."), h("li", {}, "Tap the answer you think is real.")),
+    h("p", {}, "You score when you spot the real one, and when somebody believes your fake."))],
 
-  PracticeOver: () => [h("h1", {}, "You're ready"), h("p", {}, "That's how it works. The real game starts in a moment, with more questions and points that count.")],
+  PracticeOver: () => [job("wait", "You're ready", "That's how it works. In the real game there are more questions, and points count.")],
 
   Writing(view, { send, redraw, pad }) {
     if (view.tasks.length === 0) {
-      return [h("h1", {}, "Just in time"), h("p", {}, "The labels are already being written. You can still guess, and you'll be an exhibit in the next half.")];
+      return [job("wait", "You've just joined", "The others are writing. You'll be able to guess in a moment, and write in the next half.")];
     }
     const task = view.tasks.find(t => !t.sent);
     if (!task) {
-      return [h("h1", {}, "All done"), h("p", {}, "The museum opens when everyone has finished."), time()];
+      return [job("wait", "Done! Now wait for the others", "You've answered everything. Next, we'll guess which answers are real."), time()];
     }
     const number = view.tasks.indexOf(task) + 1;
     const wasTakenDown = sentFrom.has(task.id);
     const sent = () => { sentFrom.add(task.id); drafts.delete(task.id); };
     const heading = [
-      h("p", { class: "quiet" }, `${number} of ${view.tasks.length}`), time(),
-      h("h1", { class: task.isAboutYou ? "truth" : "" }, task.isSecret ? "Shh! A secret one about you" : task.isAboutYou ? "About you: tell the truth" : `About ${task.name}: make it up`),
+      view.tasks.length > 1 && h("p", { class: "quiet" }, `Question ${number} of ${view.tasks.length}`),
+      task.isSecret ? job("truth", "This one is about you, and it's secret", "It goes on the TV without your name, and everyone guesses whose it is. Don't tell anyone.")
+        : task.isAboutYou ? job("truth", "This one is about you", `${task.isDrawing ? "Draw" : "Write"} your real answer. Later, the others try to spot it among the fakes.`)
+          : job("fake", `Pretend to be ${task.name}`, `${task.isDrawing ? "Draw" : "Write"} a fake answer that people will think is really ${task.name}'s. You score for each person you fool.`),
+      time(),
       wasTakenDown && h("p", { class: "message" }, "The host took your last one down. Try something else."),
-      h("div", { class: "panel ivory" }, h("p", { class: "ask" }, task.question))
+      question(task.question)
     ];
     if (task.isDrawing) {
-      return [...heading, h("p", {}, task.isAboutYou ? "Draw what's really true for you. No writing." : `Draw what ${task.name} might have drawn. No writing.`), pad(async strokes => {
+      return [...heading, h("p", {}, "No words or numbers in your drawing."), pad(async strokes => {
         const accepted = await send("SubmitSketch", task.id, strokes);
         if (accepted) {
           sent();
@@ -173,9 +182,9 @@ const SCREENS = {
         return accepted;
       })];
     }
-    const box = h("textarea", { id: "label-text", rows: 3, maxlength: view.maxLetters, enterkeyhint: "send", "aria-label": task.question });
+    const box = h("textarea", { id: "label-text", rows: 3, placeholder: task.isAboutYou ? "Type your real answer" : "Type your fake answer", maxlength: view.maxLetters, enterkeyhint: "send", "aria-label": task.question });
     box.value = drafts.get(task.id) ?? "";
-    const button = h("button", { type: "submit", class: "button", disabled: !box.value.trim() }, "Send");
+    const button = h("button", { type: "submit", class: "button", disabled: !box.value.trim() }, task.isAboutYou ? "Send my real answer" : "Send my fake");
     box.addEventListener("input", () => { drafts.set(task.id, box.value); button.disabled = !box.value.trim(); });
     const submit = async event => {
       event.preventDefault();
@@ -187,16 +196,14 @@ const SCREENS = {
       }
     };
     box.addEventListener("keydown", event => { if (event.key === "Enter") { submit(event); } });
-    return [...heading, h("form", { class: "writing", onsubmit: submit }, box, button),
-      h("p", { class: "quiet" }, task.isSecret ? "Tell the truth. This goes on show without your name, and everyone guesses whose it is. Don't let on." : task.isAboutYou ? "Short and surprising is best." : `If people think it's real, you score. ${task.name} will see it too.`)];
+    return [...heading, h("form", { class: "writing", onsubmit: submit }, box, button)];
   },
 
   Perform({ exhibit, isYou }) {
     if (!isYou) {
-      return [h("h1", {}, `${exhibit.name} is on show`), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.question)), h("p", {}, "Listen carefully, and ask awkward questions. You'll choose in a moment.")];
+      return [job("listen", exhibit.isDrawing ? `${exhibit.name} will explain some drawings` : `${exhibit.name} will read out some answers`, "Only one is real. Ask questions, and work out which.", "You'll tap your choice here in a moment."), question(exhibit.question)];
     }
-    return [h("h1", { class: "truth" }, "You're on!"), h("p", {}, exhibit.isDrawing ? "Explain every drawing as if you did them all." : "Read them all out as if every one is true."),
-      h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.question)),
+    return [job("talk", exhibit.isDrawing ? "Explain all of these out loud" : "Read all of these out loud", "Make every one sound true. Don't give away which is your real one."), question(exhibit.question),
       h("div", { class: `guesses ${exhibit.isDrawing ? "sketches" : ""}` }, exhibit.answers.map((answer, i) => h("div", { class: "guess" }, h("b", {}, "ABCDE"[i]), answer.strokes ? drawing(answer.strokes) : h("span", {}, answer.text))))];
   },
 
@@ -204,11 +211,10 @@ const SCREENS = {
     const { exhibit } = view;
     if (view.sent) {
       sentFrom.add(exhibit.id);
-      return [h("h1", {}, "It's in"), h("p", {}, "Don't let anyone see it. The portraits go up in a moment."), time()];
+      return [job("wait", "Done! Now wait for the others", "Don't let anyone see your drawing."), time()];
     }
-    return [time(), h("h1", { class: view.isYou ? "truth" : "" }, view.isYou ? "Draw yourself" : `Draw ${exhibit.name}`),
+    return [view.isYou ? job("draw", "Draw yourself", "Everyone else is drawing you too. You score for each person who spots yours, unless they all do. No words.") : job("draw", `Draw ${exhibit.name} from memory`, `Make it look like ${exhibit.name} drew it. You score for each person you fool. No words, and no peeking.`), time(),
       sentFrom.has(exhibit.id) && h("p", { class: "message" }, "The host took your last one down. Try something else."),
-      h("p", {}, view.isYou ? "You score for each person who spots yours, unless they all do. No writing." : "From memory, and no peeking. You score if anyone thinks yours is the real self-portrait. No writing."),
       pad(strokes => send("SubmitSketch", exhibit.id, strokes))];
   },
 
@@ -217,24 +223,22 @@ const SCREENS = {
     const { pick, chosen } = picker(exhibit.id, view.choice, id => send("ChooseInPair", id), redraw);
     const [one, two] = exhibit.pair.people;
     if (view.isYou) {
-      return [h("p", { class: "quiet" }, "You're the double act. No conferring!"), time(), h("h1", { class: "truth" }, exhibit.question),
-        people(view, [one, two], chosen, pick), h("p", {}, "You each score if you both pick the same person.")];
+      return [job("tap", `Try to pick the same person as ${one.id === view.you.id ? two.name : one.name}`, "You both score if you match. Don't talk to each other."), time(), question(exhibit.question), chosen && picked("Your answer is in."), people(view, [one, two], chosen, pick)];
     }
     const bet = (id, text) => h("button", { type: "button", class: "guess bet", "aria-pressed": String(chosen === id), onclick: () => pick(id) }, text);
-    return [h("p", { class: "quiet" }, `${one.name} and ${two.name} are both answering this:`), time(), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.question)),
-      h("h1", {}, "Will they pick the same person?"), h("div", { class: "guesses" }, bet("match", "Yes, they'll agree"), bet("clash", "No, they won't"))];
+    return [job("tap", "Will they pick the same person?", `${one.name} and ${two.name} are secretly answering the question below. You score if you guess right.`), time(), question(exhibit.question), chosen && picked("Your bet is in."), h("div", { class: "guesses" }, bet("match", "Yes, they'll agree"), bet("clash", "No, they won't"))];
   },
 
   Heist(view, { send, redraw }) {
     const { pick, chosen } = picker("heist", view.target, id => send("Rob", id), redraw);
-    return [h("h1", {}, "Who will you rob?"), time(), h("p", {}, `Steal ${view.loot} points, but only if nobody else picks the same person.`),
+    return [job("tap", "Tap somebody to rob", `You steal up to ${view.loot} points from them. If anyone else picks them too, you both get nothing.`), time(), chosen && picked("You're robbing them."),
       people(view, view.scores.filter(s => s.id !== view.you.id), chosen, pick)];
   },
 
   HeistReveal(view) {
     const { robberies, isOver } = view.heist;
     if (!isOver) {
-      return [h("h1", {}, "Watch the TV"), h("p", {}, "The lights are back on.")];
+      return [watch("Who robbed who?")];
     }
     const yours = robberies.find(r => r.thiefIds.includes(view.you.id));
     const against = robberies.find(r => r.targetId === view.you.id && r.amount > 0);
@@ -247,21 +251,18 @@ const SCREENS = {
   Guess(view, { send, redraw }) {
     const { exhibit } = view;
     if (!view.canGuess) {
-      return [h("h1", {}, "You're on show"), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.question)),
-        h("p", {}, `Keep a straight face. You score for each person who finds your real ${exhibit.isForgery ? "drawing" : "answer"}, unless they all do.`)];
+      return [job("quiet", "Keep a straight face", `Everyone is trying to spot your real ${exhibit.isDrawing ? "drawing" : "answer"}. You score for each person who does, unless they all do.`), question(exhibit.question)];
     }
     const { pick, chosen } = picker(exhibit.id, view.guess, id => send("GuessLabel", id), redraw);
     if (exhibit.isMystery) {
-      return [h("p", { class: "quiet" }, exhibit.question), time(), h("div", { class: "panel ivory" }, h("p", { class: "ask" }, exhibit.clue)),
-        h("h1", {}, "Whose answer is this?"), view.isYou && h("p", { class: "secret" }, "It's yours! Pick somebody else, so nobody suspects."),
+      return [view.isYou ? job("tap", "This is your answer! Tap somebody else", "Don't let anyone know it's yours.") : job("tap", "Tap the person who wrote this", "It's a real answer from somebody in the room."), time(), question(exhibit.clue, exhibit.question), chosen && picked("Your guess is in."),
         h("div", { class: "suspects" }, exhibit.answers.filter(a => a.id !== view.yours).map(answer => suspect(view, answer.suspectId, answer.text, answer.id === chosen, () => pick(answer.id))))];
     }
-    return [h("p", { class: "quiet" }, exhibit.isForgery ? "The rest are forgeries." : `Which is ${exhibit.name}'s real answer?`), time(), h("h1", {}, exhibit.isForgery ? `Which did ${exhibit.name} draw?` : exhibit.question),
+    return [exhibit.isForgery ? job("tap", `Tap the one ${exhibit.name} drew`, "The rest were drawn by other people.") : job("tap", `Tap ${exhibit.name}'s real ${exhibit.isDrawing ? "drawing" : "answer"}`, "Only one is real. The rest are made up."), time(), !exhibit.isForgery && question(exhibit.question), chosen && picked(`You picked ${"ABCDEFGHIJ"[exhibit.answers.findIndex(a => a.id === chosen)]}.`),
       h("div", { class: `guesses ${exhibit.isDrawing ? "sketches" : ""}` }, exhibit.answers.map((answer, i) => h("button", {
         type: "button", class: "guess", disabled: answer.id === view.yours, "aria-pressed": String(answer.id === chosen),
         onclick: () => pick(answer.id)
-      }, h("b", {}, "ABCDEFGHIJ"[i]), answer.strokes ? drawing(answer.strokes) : h("span", {}, answer.text), answer.id === view.yours && h("small", {}, "Yours")))),
-      h("p", { class: "quiet" }, chosen ? "You can change your mind until the reveal." : "Tap the one you believe.")];
+      }, h("b", {}, "ABCDEFGHIJ"[i]), answer.strokes ? drawing(answer.strokes) : h("span", {}, answer.text), answer.id === view.yours && h("small", {}, "Your fake"))))];
   },
 
   Reveal(view) {
@@ -273,11 +274,11 @@ const SCREENS = {
       const { guesses, real } = exhibit.valuation;
       const yours = guesses.find(g => g.id === you.id);
       const won = exhibit.points?.find(p => p.id === you.id)?.amount;
-      return !exhibit.isRevealed ? [h("h1", {}, "Watch the TV"), h("p", {}, "The worst guesses are going first.")]
+      return !exhibit.isRevealed ? [watch("What's the real number?", "The furthest guesses go first.")]
         : [h("h1", {}, exhibit.playerId === you.id ? "Now they know" : yours?.isNearest ? yours.amount === real ? "Spot on!" : "You were nearest!" : `It was ${real.toLocaleString("en-GB")}`), h("p", { class: "earned" }, won ? `+${won}` : "No points this time")];
     }
     if (!exhibit.isRevealed) {
-      return [h("h1", {}, "Watch the TV"), h("p", {}, exhibit.isMystery ? "Suspects are being ruled out." : "The fakes are coming down.")];
+      return [watch(exhibit.isMystery ? "Whose answer was it?" : "Which one was real?", exhibit.isMystery ? "People are ruled out one at a time." : "The fakes go first.")];
     }
     const truth = exhibit.answers.find(a => a.isTrue);
     const earned = exhibit.points.find(p => p.id === you.id)?.amount ?? 0;
@@ -292,7 +293,7 @@ const SCREENS = {
 
   Statues: view => view.statue?.playerId === view.you.id
     ? [h("h1", {}, "That's you!"), h("p", {}, "This is how you'll be remembered. Sorry.")]
-    : [h("h1", {}, "Watch the TV"), h("p", {}, "The museum has decided what to remember about everyone.")],
+    : [watch("See how you'll all be remembered")],
 
   Finish(view) {
     tapped = { exhibit: null, answer: null };

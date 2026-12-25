@@ -849,4 +849,34 @@ public class MuseumTests
         Assert.False(museum.State.IsPractice);
         Assert.Empty(museum.State.Exhibits);
     }
+
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(4, false)]
+    [InlineData(10, false)]
+    [InlineData(5, true)]
+    public void The_tv_always_says_what_to_do_without_giving_anything_away(int count, bool isPractice)
+    {
+        players.AddRange(Enumerable.Range(1, count).Select(i => new Player { Name = $"Player {i}!" }));
+        var museum = MuseumEngine.Start(() => players, history, new Random(3), () => time, isPractice);
+        for (var step = 0; step < 400 && museum.State.Phase is not (MuseumPhase.Finish or MuseumPhase.PracticeOver); step++)
+        {
+            if (museum.State.Phase == MuseumPhase.Writing)
+            {
+                WriteAll(museum);
+            }
+            PlaySpecial(museum);
+            var todo = new MuseumViews(museum).Tv()["todo"];
+            if (museum.HasTimer || museum.State.Phase == MuseumPhase.Perform)
+            {
+                Assert.NotNull(todo);
+            }
+            if (museum.Current is { IsMystery: true } mystery && museum.State.Phase == MuseumPhase.Guess)
+            {
+                Assert.DoesNotContain(mystery.Name, Text(todo!));
+            }
+            Assert.Null(museum.Next());
+        }
+        Assert.True(museum.State.Phase is MuseumPhase.Finish or MuseumPhase.PracticeOver);
+    }
 }

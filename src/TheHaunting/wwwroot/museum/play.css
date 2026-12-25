@@ -36,3 +36,19 @@ div.guess { min-height: 3.6rem; }
 .museum .ruins .guess { display: grid; grid-template-columns: 1fr; gap: .2rem; justify-items: center; padding: .5rem; text-align: center; }
 .museum .ruins .drawing { width: 100%; }
 .museum .ruins small { font-size: 1rem; }
+
+/* The first thing on every screen: what to do now, coloured by the kind of job */
+.job { --job: #8fa3d8; display: grid; gap: .5rem; padding: 0 1rem 1rem; border: .2rem solid var(--job); border-radius: .4rem; background: #0b0d15cc; }
+.job > b { margin: 0 -1rem .3rem; padding: .35rem 1rem; background: var(--job); color: #12131a; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.museum .job h1 { font-size: 1.8rem; line-height: 1.12; }
+.job p { font-size: 1.15rem; line-height: 1.3; }
+.job.truth { --job: #ffd466; }
+.job.fake { --job: #ff9b80; }
+.job.tap { --job: #8fd0ff; }
+.job:is(.draw, .type) { --job: #a6e3a1; }
+.job:is(.talk, .quiet) { --job: #ffc2e2; }
+.job:is(.wait, .watch) { --job: #b4bbcf; }
+.picked { padding: .7rem 1rem; border-radius: .4rem; background: #1f6b3a; color: #fff; }
+.museum textarea::placeholder, .museum .amount input::placeholder { color: #8d95ad; opacity: 1; }
+.simple .museum .job h1 { font-size: 1.7rem; }
+.guesses:not(.sketches) .guess small { grid-column: 2; justify-self: start; }

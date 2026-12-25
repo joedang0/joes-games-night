@@ -6,6 +6,7 @@ import { createGallery, MYSTERY } from "./gallery.js";
 
 const LETTERS = "ABCDEFGHIJ";
 const PRAISE = ["Good as new", "Nobody will notice", "Museum quality", "Expertly done"];
+const WHERE = { phones: "On your phones", listen: "Listen", watch: "Watch the TV" };
 const FAKE_WORDS = ["Fake", "Forgery", "Nonsense", "Utter fib"];
 
 /** Draws the museum over the top of the normal TV page. Call update with every view, and stop when it's over. */
@@ -23,7 +24,8 @@ export function createMuseum(root) {
   const timer = h("div", { class: "clock", role: "timer" });
   const ready = h("div", { class: "ready" });
   const fromId = (words, id) => words[[...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % words.length];
-  const coach = h("p", { class: "coach" });
+  const todo = h("div", { class: "todo", role: "status" });
+  let shownTodo = "";
 
   const setTimer = createTimer((seconds, paused) => {
     timer.textContent = seconds === null ? "" : clock(seconds);
@@ -43,7 +45,7 @@ export function createMuseum(root) {
     root.hidden = false;
     if (isNew) {
       gallery ??= createGallery();
-      root.replaceChildren(gallery.canvas, h("div", { class: "vignette" }), panel, timer, ready, coach);
+      root.replaceChildren(gallery.canvas, h("div", { class: "vignette" }), panel, timer, ready, todo);
       // The brass plates are drawn with the page's fonts, so those have to be ready first.
       document.fonts.load("700 20px Alegreya").finally(() => { if (view) { gallery.setCast(view.players); arrangeSheets(); } });
     } else {
@@ -52,8 +54,7 @@ export function createMuseum(root) {
     root.dataset.phase = view.phase;
     setTimer(view.timer);
     showReady();
-    coach.hidden = !view.tutorial?.tip;
-    coach.replaceChildren(...view.tutorial?.tip ? [h("b", {}, "Practice"), h("span", {}, view.tutorial.tip)] : []);
+    showTodo();
     const { exhibit, statue } = view;
     const latest = [["Perform", "Duel", "Reveal"].includes(view.phase) ? "Guess" : view.phase, view.half, exhibit?.id, statue?.playerId, view.restoration?.work.id].join();
     // Anything on screen that is secret again is left over from before the host went back.
@@ -80,10 +81,6 @@ export function createMuseum(root) {
     }
     if (exhibit) {
       updateLabels(exhibit);
-      const pitch = panel.querySelector(".pitch");
-      if (pitch) {
-        pitch.hidden = view.phase !== "Perform";
-      }
     }
     const mood = { Reveal: exhibit?.isRevealed ? "gallery" : "hush", Perform: "hush", Duel: "hush", Value: "gallery", Heist: "hush", HeistReveal: "hush", Guess: exhibit?.isMystery ? "hush" : "gallery", Finish: "result" }[view.phase] ?? "gallery";
     setMusic(view.musicOff || view.paused ? null : "museum", mood);
@@ -104,10 +101,30 @@ export function createMuseum(root) {
     }
   }
 
+  /** What everyone should be doing right now. It only moves when it changes, so it catches the eye. */
+  function showTodo() {
+    const words = JSON.stringify([view.todo, Boolean(view.tutorial)]);
+    todo.hidden = !view.todo;
+    if (words === shownTodo) {
+      return;
+    }
+    shownTodo = words;
+    if (view.todo) {
+      todo.className = `todo ${view.todo.where}`;
+      todo.replaceChildren(h("h2", {}, WHERE[view.todo.where], view.tutorial && h("small", {}, "Practice")),
+        ...view.todo.jobs.map(({ who, text }) => h("p", {}, who && h("b", {}, `${who}: `), text)));
+      todo.getAnimations().forEach(a => a.cancel());
+      todo.animate([{ opacity: 0, scale: .85 }, { opacity: 1, scale: 1.04, offset: .7 }, { opacity: 1, scale: 1 }], { duration: 500, delay: 250, easing: "ease-out", fill: "backwards" });
+    }
+  }
+
   function showReady() {
     const before = new Set([...ready.querySelectorAll(".done")].map(v => v.dataset.key));
     const hadAnyone = ready.childElementCount > 0;
-    ready.replaceChildren(...view.ready ? view.players.map(p => h("div", { class: `visitor ${view.readyIds.includes(p.id) ? "done" : ""}`, "data-key": p.id }, face(p))) : []);
+    const waiting = view.ready ? view.players.filter(p => !view.readyIds.includes(p.id)) : [];
+    const left = view.ready ? view.ready.total - view.ready.done : 0;
+    const caption = !view.ready ? null : left === 0 ? "Everyone's done!" : left <= 2 && waiting.length === left ? `Waiting for ${waiting.map(p => p.name).join(" and ")}` : `${view.ready.done} of ${view.ready.total} done`;
+    ready.replaceChildren(...view.ready ? [h("p", {}, caption), ...view.players.map(p => h("div", { class: `visitor ${view.readyIds.includes(p.id) ? "done" : ""}`, "data-key": p.id }, face(p)))] : []);
     if (hadAnyone) {
       ready.querySelectorAll(".done").forEach(v => before.has(v.dataset.key) || pop(v, 1.5, 450));
     }
@@ -176,7 +193,7 @@ export function createMuseum(root) {
   function valuationPanel({ exhibit }) {
     return h("section", { class: "exhibit valuation" }, heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.question),
       h("div", { class: "prices" }, exhibit.valuation.guesses ? exhibit.valuation.guesses.map((g, i) => h("div", { class: "price", "data-id": g.id, style: `--n: ${i}` }, playerOf(g.id) && face(playerOf(g.id)), h("span", {}, g.name), h("b", {}, g.amount.toLocaleString("en-GB"))))
-        : h("p", { class: "lead" }, `Only ${exhibit.name} knows. Everyone else, guess the number on your phone.`)),
+        : null),
       h("div", { class: "real-number" }, h("span", {}, "The real number"), h("b", {}, "?")), h("div", { class: "points" }));
   }
 
@@ -242,7 +259,7 @@ export function createMuseum(root) {
     }
   }
 
-  const ruinPanel = ({ worst }) => h("section", { class: `exhibit sketches sketching forgery ruins ${worst.length > 6 ? "crowded" : ""}` }, h("p", { class: "number" }, "Vote on your phone"), h("h1", {}, "Which is the worst restoration?"),
+  const ruinPanel = ({ worst }) => h("section", { class: `exhibit sketches sketching forgery ruins ${worst.length > 6 ? "crowded" : ""}` }, h("p", { class: "number" }, "On your phones"), h("h1", {}, "Tap the worst restoration"),
     h("div", { class: "labels" }, worst.map((work, i) => h("div", { class: "label", style: `--n: ${i}` }, h("b", { class: "letter" }, LETTERS[i]), h("div", { class: "words" }, drawing(work.repainted), h("div", { class: "author" }, `${work.name}'s`))))));
 
   function worstPanel({ worst, worstPoints }) {
@@ -286,7 +303,7 @@ export function createMuseum(root) {
       return card;
     });
     return h("section", { class: `exhibit ${exhibit.isDrawing ? "sketches sketching" : ""} ${exhibit.isForgery ? "forgery" : ""} ${labels.length > 6 ? "crowded" : ""}` },
-      heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.isForgery ? `Which did ${exhibit.name} draw?` : exhibit.question), h("div", { class: "labels" }, labels), h("p", { class: "pitch" }, exhibit.isDrawing ? `Explain your art, ${exhibit.name}!` : `Convince us, ${exhibit.name}!`), h("div", { class: "points" }));
+      heading(exhibit), h("h1", { class: exhibit.question.length > 42 ? "long" : "" }, exhibit.isForgery ? `Tap the one ${exhibit.name} really drew` : exhibit.question), h("div", { class: "labels" }, labels), h("div", { class: "points" }));
   }
 
   function updateLabels(exhibit) {
@@ -355,26 +372,20 @@ export function createMuseum(root) {
   const PANELS = {
     Welcome: v => h("section", { class: "welcome" }, h("p", {}, v.tutorial ? "A quick practice" : "The year is 2526"), h("h1", {}, "The Museum of You"),
       h("ol", {}, (v.tutorial
-        ? ["A few of you write something true about yourselves.", "Everyone else writes fakes about them.", "Spot the real label, and fool everyone with yours."]
-        : ["Write one true answer about yourself.", "Write two fakes about other people.", "Spot the real label, and fool everyone with yours."]).map(rule => h("li", {}, rule)))),
-    Writing: v => v.tutorial ? h("section", { class: "welcome" }, h("p", {}, "Practice"), h("h1", {}, "Write your label")) : h("section", { class: "welcome" }, h("p", {}, v.half === 1 ? "The first collection" : "The second collection, for double points"), h("h1", {}, "Write your labels"),
-      h("p", { class: "lead" }, "One truth about you. Two fakes about other people.")),
+        ? ["A few of you answer a question about yourselves. Tell the truth.", "Everyone else makes up an answer about one of them.", "Spot the real answers, and fool everyone with your fakes."]
+        : ["Answer a question about yourself. Tell the truth.", "Make up answers about two other people.", "Spot the real answers, and fool everyone with your fakes."]).map(rule => h("li", {}, rule)))),
+    Writing: v => v.tutorial ? h("section", { class: "welcome" }, h("p", {}, "Practice"), h("h1", {}, "Answer the question")) : h("section", { class: "welcome" }, h("p", {}, v.half === 1 ? "The first collection" : "The second collection, for double points"), h("h1", {}, "Answer the questions")),
     Perform: exhibitPanel,
     Duel: exhibitPanel,
     Value: exhibitPanel,
-    Paint: () => h("section", { class: "welcome" }, h("p", {}, "There's been a leak in the roof"), h("h1", {}, "Botched Restoration"),
-      h("p", { class: "lead" }, "Paint something true about yourself on your phone. No writing!")),
-    Describe: () => h("section", { class: "welcome" }, h("p", {}, "The labels have fallen off"), h("h1", {}, "What on earth is it?"),
-      h("p", { class: "lead" }, "You've got somebody else's painting. Say what you think it is.")),
-    Repaint: () => h("section", { class: "welcome" }, h("p", {}, "Now the paint has run"), h("h1", {}, "Can you fix it?"),
-      h("p", { class: "lead" }, "Paint it again, using only the words on your phone.")),
+    Paint: () => h("section", { class: "welcome" }, h("p", {}, "There's been a leak in the roof"), h("h1", {}, "Botched Restoration")),
+    Describe: () => h("section", { class: "welcome" }, h("p", {}, "The labels have fallen off"), h("h1", {}, "What on earth is it?")),
+    Repaint: () => h("section", { class: "welcome" }, h("p", {}, "Now the paint has run"), h("h1", {}, "Can you fix it?")),
     Unveil: restorationPanel,
     WorstVote: ruinPanel,
     Worst: worstPanel,
-    Sketch: ({ exhibit }) => h("section", { class: "exhibit brief" }, heading(exhibit), h("h1", {}, `Everybody draw ${exhibit.name}!`),
-      h("div", { class: "clue" }, h("b", {}, "Do it from memory, on your phone"), h("p", {}, `${exhibit.name} is drawing a self-portrait. Can you spot the real one afterwards?`))),
+    Sketch: ({ exhibit }) => h("section", { class: "exhibit brief" }, heading(exhibit), h("h1", {}, `Everybody draw ${exhibit.name}!`)),
     Heist: v => [h("div", { class: "torch" }), h("section", { class: "heist" }, h("p", {}, "Who turned the lights off?"), h("h1", {}, "The Museum Heist"),
-      h("p", { class: "lead" }, `Choose someone to rob on your phone. It's ${v.loot} points, if you're there alone.`),
       h("ol", {}, v.scores.map(s => h("li", {}, face(playerOf(s.id)), h("span", {}, s.name), h("b", {}, s.score.toLocaleString("en-GB"))))))],
     HeistReveal: () => h("section", { class: "heist caught" }, h("h1", {}, "Caught on camera"), h("ol", { class: "robberies" })),
     Guess: exhibitPanel,
@@ -417,6 +428,7 @@ export function createMuseum(root) {
       root.hidden = true;
       root.replaceChildren();
       view = frame = null;
+      shownTodo = "";
       scene = "";
     }
   }
