@@ -23,11 +23,27 @@ rm -f "$HAUNTING_DATA/server.log"
 ./TheHaunting > "$HAUNTING_DATA/server.log" 2>&1 &
 server=$!
 
+tv_screen="--user-data-dir=$HAUNTING_DATA/browser"
+is_tv_open() { pgrep -f -- "$tv_screen" > /dev/null; }
+
+# A TV screen left over from last time would take over from the new one, which then looks as if it's been closed.
+close_tv() {
+    pkill -f -- "$tv_screen"
+    for _ in $(seq 20); do
+        is_tv_open || return
+        sleep 0.25
+    done
+    pkill -9 -f -- "$tv_screen"
+}
+
 clean_up() {
+    trap '' HUP INT TERM
+    close_tv
     kill "$server" 2> /dev/null
     ./TheHaunting restore-tv > /dev/null 2>&1
 }
 trap clean_up EXIT
+trap exit HUP INT TERM
 
 # The game writes its addresses to the log once it's ready.
 for _ in $(seq 60); do
@@ -44,7 +60,7 @@ if command -v systemd-inhibit > /dev/null; then
     stay_awake=(systemd-inhibit --what=idle:sleep --who="Joe's Games Night" --why="A game is running")
 fi
 
-chrome_options=(--kiosk --no-first-run --autoplay-policy=no-user-gesture-required --user-data-dir="$HAUNTING_DATA/browser" "$url")
+chrome_options=(--kiosk --no-first-run --autoplay-policy=no-user-gesture-required "$tv_screen" "$url")
 browser=()
 for app in chromium brave-browser brave google-chrome; do
     if command -v "$app" > /dev/null; then
@@ -62,7 +78,11 @@ if [ ${#browser[@]} -gt 0 ]; then
     if [ -z "$HAUNTING_KEEP_DISPLAY" ]; then
         ./TheHaunting fill-tv
     fi
+    close_tv
     "${stay_awake[@]}" "${browser[@]}" "${chrome_options[@]}"
+    while is_tv_open && kill -0 "$server" 2> /dev/null; do
+        sleep 1
+    done
     exit
 fi
 

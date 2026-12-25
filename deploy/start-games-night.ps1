@@ -45,6 +45,9 @@ try {
     if ($browser) {
         Write-Host 'Press Alt+F4 on the TV screen to stop.'
         $profileFolder = Join-Path $data 'browser'
+        # A TV screen left over from last time would take over from the new one, which then looks as if it's been closed.
+        Get-CimInstance Win32_Process -Filter "Name = '$(Split-Path $browser -Leaf)'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($profileFolder) } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         Start-Process $browser -Wait -ArgumentList '--kiosk', '--no-first-run', '--autoplay-policy=no-user-gesture-required', "--user-data-dir=`"$profileFolder`"", $url
     } else {
         Start-Process $url
