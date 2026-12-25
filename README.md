@@ -60,6 +60,8 @@ The TV screen opens by itself. Press Alt+F4 to stop the game, or close it from t
 3. The host picks a game on the tablet. It shows what to read aloud, and one big button moves things on.
 4. To change game, choose **Quit to the main menu** from Options. Nobody has to join again.
 
+**Hard to read?** Tap **Big & simple screen** on the phone, at the top before a game or at the bottom during one. The text and buttons get bigger, and the extras disappear. The host can do it for somebody with **Manage** next to their name, or for everyone from **Options**. It stays on for every game.
+
 **First time playing?** Pick a game on the tablet and choose its practice underneath: a practice round, race, visit or experiment. Each one explains itself on the TV and phones, and nothing counts.
 
 You can run a practice before anyone has joined, to show people how a game works. Made-up players fill the empty seats, then leave when it ends. They never appear in a real game.

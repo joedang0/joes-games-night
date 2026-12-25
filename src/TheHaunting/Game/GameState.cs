@@ -99,6 +99,8 @@ public class Player
     public bool IsPretend { get; set; }
     public int PhotoVersion { get; set; }
     public bool RetakeRequested { get; set; }
+    /// <summary>Their phone shows bigger text and fewer extras.</summary>
+    public bool IsSimple { get; set; }
 
     public string? CharacterId { get; set; }
     public Role Role { get; set; }

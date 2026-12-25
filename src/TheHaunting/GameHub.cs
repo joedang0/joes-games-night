@@ -72,6 +72,12 @@ public class GameHub(GameService game) : Hub
         return null;
     });
 
+    public string? SetSimpleScreen(bool on) => AsPlayer((_, player) =>
+    {
+        player.IsSimple = on;
+        return null;
+    });
+
     public string? SubmitAnswers(List<string> answers) => AsPlayer((engine, player) => engine.SubmitAnswers(player, answers));
 
     public string? SubmitDrawing(List<List<int>> strokes) => AsPlayer((engine, player) => engine.State.Phase == Phase.Ghosts ? engine.SubmitLastWords(player, strokes) : engine.SubmitDrawing(player, strokes));
@@ -189,6 +195,14 @@ public class GameHub(GameService game) : Hub
     public string? RemovePlayer(string playerId) => AsHost(() => game.RemovePlayer(playerId));
 
     public string? RenamePlayer(string playerId, string name) => AsHost(() => game.ChangePlayer(playerId, (engine, player) => engine.Rename(player, name ?? "")));
+
+    public string? SetSimpleFor(string playerId, bool on) => AsHost(() => game.ChangePlayer(playerId, (_, player) =>
+    {
+        player.IsSimple = on;
+        return null;
+    }));
+
+    public string? SetSimpleForAll(bool on) => AsHost(e => e.State.Players.ForEach(p => p.IsSimple = on));
 
     public string? RemoveShare(string shareId) => AsHost(e => e.RemoveShare(shareId));
 

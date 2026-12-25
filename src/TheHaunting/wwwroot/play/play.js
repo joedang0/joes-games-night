@@ -18,6 +18,8 @@ let draftKey = "";
 let photo = null;
 /** Whose selfie was skipped on this phone, so that a reload in the middle of a game does not ask again. */
 const SKIPPED = "haunting-no-selfie";
+/** Remembered on the phone too, so the page is already big before they join. */
+const SIMPLE = "haunting-simple";
 let strokes = [];
 let joinName = "";
 let usingSeatCode = false;
@@ -38,6 +40,24 @@ setInterval(() => {
     navigator.vibrate?.([300, 150, 300]);
   }
 }, 3000);
+
+const sizeButton = document.getElementById("text-size");
+const isSimple = () => document.documentElement.classList.contains("simple");
+
+function setSimple(on) {
+  document.documentElement.classList.toggle("simple", on);
+  localStorage.setItem(SIMPLE, on ? "yes" : "");
+  sizeButton.textContent = on ? "Aa  Normal screen" : "Aa  Big & simple screen";
+}
+
+sizeButton.addEventListener("click", async () => {
+  const on = !isSimple();
+  setSimple(on);
+  if (view?.you && !await send("SetSimpleScreen", on)) {
+    setSimple(!on);
+  }
+});
+setSimple(localStorage.getItem(SIMPLE) === "yes");
 
 const setFuse = createTimer(seconds => {
   const element = document.getElementById("fuse");
@@ -67,6 +87,11 @@ const hub = connect({
 /** The TV takes a few seconds to announce a banished player's role, so phones wait for it. */
 function receive(newView) {
   clearTimeout(spoilerTimer);
+  if (newView.isSimple !== undefined && newView.isSimple !== isSimple()) {
+    setSimple(newView.isSimple);
+  }
+  // The styles do the rest, so changing it never redraws a page somebody is typing or drawing on.
+  delete newView.isSimple;
   if (newView.phase === "Banished" && view?.phase === "VoteReveal") {
     spoilerTimer = setTimeout(() => show(newView), Math.max(0, (spoilerEndsAt ??= Date.now() + 5500) - Date.now()));
     return;
@@ -262,7 +287,11 @@ function joinScreen() {
       joinName = "";
       usingSeatCode = false;
       localStorage.setItem(TOKEN, result.token);
+      const wantsSimple = isSimple();
       await hub.invoke("PlayerHello", result.token);
+      if (wantsSimple) {
+        await send("SetSimpleScreen", true);
+      }
     } catch {
       toast("The game isn't answering. Check you're on the right Wi-Fi.");
     }
@@ -368,8 +397,8 @@ function waitingScreen(me) {
     h("div", { class: "panel next-up", role: "status" }, game
       ? [h("p", {}, "Next up"), h("h2", {}, game.title), h("p", {}, game.tagline)]
       : [h("h2", {}, "Which game will it be?"), h("p", {}, "Your host is choosing. Watch the TV.")]),
-    others.length > 0 && h("h2", {}, "Also here"),
-    others.length > 0 && h("div", { class: "people" }, others.map(p => card(p))),
+    others.length > 0 && h("h2", { class: "extra" }, "Also here"),
+    others.length > 0 && h("div", { class: "people extra" }, others.map(p => card(p))),
     h("p", { class: "quiet" }, "Keep this page open. If your phone locks, just open it again.")
   ];
 }
@@ -383,7 +412,7 @@ function gameScreen(me) {
   const messages = view.clues.filter(c => !c.proven);
   return [
     h("div", { class: "me" }, card(me),
-      h("div", {}, h("h1", {}, me.fullName), me.description && h("div", { class: "quiet" }, me.description))),
+      h("div", {}, h("h1", {}, me.fullName), me.description && h("div", { class: "quiet extra" }, me.description))),
     h("h2", {}, heading(me), " ", h("span", { id: "timer", class: "quiet" })),
     view.phase === "Opening" && view.twist && h("div", { class: "panel" }, h("h2", {}, view.twist.title), h("p", {}, view.twist.rule)),
     view.tutorial && h("p", { class: "tip" }, h("b", {}, "Practice:"), ` ${view.tip}`),
@@ -393,7 +422,7 @@ function gameScreen(me) {
       h("ul", { class: "proof" }, proof.map(c => h("li", {}, c.text)))),
     messages.length > 0 && h("div", { class: "panel" }, h("h2", {}, "Ghost messages, may be lies"),
       h("ul", {}, messages.map(c => h("li", {}, `Night ${c.round - 1}: ${c.text}`)))),
-    view.players.length > 1 && h("div", { class: "people" }, view.players.filter(p => p.id !== me.id).map(p => card(p)))
+    view.players.length > 1 && h("div", { class: "people extra" }, view.players.filter(p => p.id !== me.id).map(p => card(p)))
   ];
 }
 

@@ -231,7 +231,8 @@ public partial class GameEngine
                 Id = p.Id,
                 Token = p.Token,
                 Name = p.Name,
-                PhotoVersion = p.PhotoVersion
+                PhotoVersion = p.PhotoVersion,
+                IsSimple = p.IsSimple
             }).ToList()
         };
     }

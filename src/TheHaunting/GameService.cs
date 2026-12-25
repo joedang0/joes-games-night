@@ -605,6 +605,7 @@ public class GameService : BackgroundService
                 player.Token = current.Token;
                 player.PhotoVersion = current.PhotoVersion;
                 player.RetakeRequested = current.RetakeRequested;
+                player.IsSimple = current.IsSimple;
             }
         }
         e.State = earlier;
@@ -861,11 +862,18 @@ public class GameService : BackgroundService
                     : WithMenu(views.ForHost(connectedIds, undo.Count > 0));
                 hostView["awaitingResume"] = awaitingResume;
                 hostView["volume"] = volume;
+                hostView["simpleIds"] = engine.State.Players.Where(p => p.IsSimple).Select(p => p.Id);
                 hostView["musicOff"] = musicOff;
                 return hostView;
             case Screen.Player:
                 var player = engine.Find(connection.PlayerId);
-                return player == null ? null : derby != null ? new DerbyViews(derby).ForPlayer(player) : museum != null ? new MuseumViews(museum).ForPlayer(player) : quiz != null ? new QuizViews(quiz).ForPlayer(player) : party != null ? party.ForPlayer(player) : WithMenu(views.ForPlayer(player));
+                if (player == null)
+                {
+                    return null;
+                }
+                var playerView = derby != null ? new DerbyViews(derby).ForPlayer(player) : museum != null ? new MuseumViews(museum).ForPlayer(player) : quiz != null ? new QuizViews(quiz).ForPlayer(player) : party != null ? party.ForPlayer(player) : WithMenu(views.ForPlayer(player));
+                playerView["isSimple"] = player.IsSimple;
+                return playerView;
             default:
                 var tvView = derby != null ? new DerbyViews(derby).Tv() : museum != null ? new MuseumViews(museum).Tv() : quiz != null ? new QuizViews(quiz).Tv() : party != null ? party.Tv() : WithMenu(views.Tv());
                 tvView["joinUrl"] = JoinUrl;

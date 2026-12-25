@@ -404,6 +404,7 @@ function peopleColumn() {
           h("b", {}, p.fullName), " ", h("span", { class: "quiet" }, status),
           !secret.connected && h("div", { class: "away" }, "Phone asleep or disconnected"),
           secret.waiting && h("div", { class: "waiting" }, "Still choosing"),
+          view.simpleIds.includes(p.id) && h("div", { class: "quiet" }, "Big & simple screen"),
           showSecrets && secret.roleName && h("div", { class: "quiet" }, secret.roleName)),
         button("Manage", () => managePlayer(p, secret), { "aria-label": `Manage ${p.name}` }));
     })));
@@ -416,6 +417,8 @@ function managePlayer(player, secret) {
       h("p", {}, "Open the game on the new phone, choose \"I was already playing on another phone\", and enter:"),
       h("p", { class: "code" }, code)));
   }], ["Ask for a new selfie", () => send("RemovePhoto", player.id, true)]];
+  const isSimple = view.simpleIds.includes(player.id);
+  actions.unshift([isSimple ? "Normal screen" : "Big & simple screen", () => send("SetSimpleFor", player.id, !isSimple)]);
   if (secret.hasPhoto) {
     actions.push(["Remove photo", () => send("RemovePhoto", player.id, false)]);
   }
@@ -440,6 +443,10 @@ async function credits() {
 
 function options() {
   const actions = [["Music and sound credits", credits]];
+  const isEveryoneSimple = view.players.length > 0 && view.players.every(p => view.simpleIds.includes(p.id));
+  if (view.players.length > 0) {
+    actions.unshift([isEveryoneSimple ? "Normal screens for everyone" : "Big & simple screens for everyone", () => send("SetSimpleForAll", !isEveryoneSimple)]);
+  }
   if (view.canGoBack) {
     actions.push(["Go back one step", () => confirmThen("Go back one step?", "Anything chosen since then will be undone.", "Go back", () => send("Back"))]);
   }

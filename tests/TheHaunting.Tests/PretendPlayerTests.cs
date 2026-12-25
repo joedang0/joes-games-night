@@ -12,6 +12,15 @@ public class PretendPlayerTests
         return engine.State.Players.ToList();
     }
 
+    [Fact]
+    public void A_big_and_simple_screen_is_kept_for_the_next_game()
+    {
+        var engine = Bots.NewEngine(8, 1);
+        engine.State.Players[2].IsSimple = true;
+        engine.NewGame();
+        Assert.Equal([false, false, true, false, false, false, false, false], engine.State.Players.Select(p => p.IsSimple));
+    }
+
     [Theory]
     [InlineData(0, 5)]
     [InlineData(2, 5)]
