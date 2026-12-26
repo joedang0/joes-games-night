@@ -1,5 +1,7 @@
 # Joe's Games Night
 
+**[Download the latest version](https://github.com/joedang0/joes-games-night/releases/latest)**
+
 Party games for up to 10 players and a host. The Steam Deck runs them and shows them on the TV, everyone joins on their phone, and the host runs the show from a tablet. No internet is needed, only the same Wi-Fi.
 
 - **The Last Broadcast**, 7 to 10 players: find the murderers before the show ends.
@@ -19,7 +21,7 @@ Pop-up Bingo and Overloaded only ever need one big tap, with no typing and no cl
 
 ## Set up on Windows
 
-1. Download **GamesNight-Windows.zip** from this project's **Releases** page on GitHub.
+1. Download **GamesNight-Windows.zip** from the [latest release](https://github.com/joedang0/joes-games-night/releases/latest).
 2. Right-click the zip and choose **Extract All**.
 3. Open the extracted folder and double-click **Play Games Night**.
 4. If Windows asks about network access, tick **Private networks** and choose **Allow**. Phones can't join without it.
@@ -30,7 +32,7 @@ The TV screen opens by itself, in Chrome, Brave or Edge. Press Alt+F4 to stop th
 
 1. Hold the power button and choose **Switch to Desktop**.
 2. Open the **Discover** store and install **Google Chrome** or **Brave**, if you don't have either.
-3. Download **GamesNight-SteamDeck.zip** from this project's **Releases** page on GitHub.
+3. Download **GamesNight-SteamDeck.zip** from the [latest release](https://github.com/joedang0/joes-games-night/releases/latest).
 4. In the Downloads folder, right-click the zip and extract it there.
 5. Open the extracted **GamesNight-SteamDeck** folder, right-click an empty space and open a terminal there.
 6. Type this and press Enter. Steam + X brings up the keyboard.
